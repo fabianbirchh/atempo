@@ -75,6 +75,19 @@ model, metrics, meta = bundle
 if "nav_to" in st.session_state:
     st.session_state["page"] = st.session_state.pop("nav_to")
 
+# Enlaces del calendario: ?d=AAAA-MM-DD (elegir día) · ?pid=N (abrir ficha)
+_qp = st.query_params
+if "d" in _qp:
+    try:
+        st.session_state["agenda_day"] = date.fromisoformat(_qp["d"])
+    except ValueError:
+        pass
+    st.session_state["page"] = "Agenda"
+    st.query_params.clear()
+if "pid" in _qp:
+    st.session_state.update(patient_id=int(_qp["pid"]), page="Ficha")
+    st.query_params.clear()
+
 # ── Barra lateral ─────────────────────────────────────────────────────
 ui.brand()
 page = st.sidebar.radio("Navegación", PAGES, key="page", label_visibility="collapsed",
@@ -100,7 +113,7 @@ def patient_selector(label="Paciente"):
     cur = st.session_state.get("patient_id")
     ids = list(opts)
     pid = st.selectbox(label, ids, index=ids.index(cur) if cur in ids else 0,
-                       format_func=lambda i: f"{LIGHT_ICON.get(patients.set_index('patient_id').loc[i, 'traffic_light'])} {opts[i]}")
+                       format_func=lambda i: opts[i])
     st.session_state["patient_id"] = int(pid)
     return int(pid)
 
@@ -139,97 +152,134 @@ if page == "Agenda":
     agenda.ensure_table(conn)
     agenda.seed_demo(conn, patients)
     today = date.today()
-    wk = st.session_state.setdefault("wk", 0)
     sel = st.session_state.setdefault("agenda_day", today)
-    monday = today - timedelta(days=today.weekday()) + timedelta(weeks=wk)
+    first = sel.replace(day=1)
+    nxt = (first + timedelta(days=32)).replace(day=1)
+    last = nxt - timedelta(days=1)
+    prv = (first - timedelta(days=1)).replace(day=1)
 
-    h1, h2 = st.columns([4, 1.6])
+    h1, h2 = st.columns([4, 1.5])
     with h1:
-        ui.page_header(f"{DIAS[today.weekday()]}, {today.day} de {MESES[today.month - 1]}", "Agenda")
+        ui.page_header("Agenda", f"{MESES[first.month - 1].capitalize()} {first.year}")
     with h2:
         st.markdown("<div style='height:22px'></div>", unsafe_allow_html=True)
-        n1, n2, n3 = st.columns([1, 1.4, 1])
-        if n1.button("←", use_container_width=True, help="Semana anterior"):
-            st.session_state["wk"] -= 1
+        n1, n2, n3 = st.columns([1, 1.5, 1])
+        if n1.button("‹", use_container_width=True, help="Mes anterior"):
+            st.session_state["agenda_day"] = prv
             st.rerun()
         if n2.button("Hoy", use_container_width=True):
-            st.session_state.update(wk=0, agenda_day=today)
+            st.session_state["agenda_day"] = today
             st.rerun()
-        if n3.button("→", use_container_width=True, help="Semana siguiente"):
-            st.session_state["wk"] += 1
+        if n3.button("›", use_container_width=True, help="Mes siguiente"):
+            st.session_state["agenda_day"] = nxt
             st.rerun()
 
-    week = agenda.between(conn, monday, monday + timedelta(days=6), patients)
-    weekend_used = (len(week) and (pd.to_datetime(week["day"]).dt.weekday >= 5).any()) or \
-                   (wk == 0 and today.weekday() >= 5)
-    ndays = 7 if weekend_used else 5
+    g0 = first - timedelta(days=first.weekday())
+    weeks = ((last - g0).days // 7) + 1
+    g1 = g0 + timedelta(days=7 * weeks - 1)
+    ev = agenda.month_events(conn, g0, g1, patients, today)
     snap = clinical_snapshot(conn)
+    prio = {"rojo": 0, "amarillo": 1, "gris": 2, "verde": 3}
 
-    left, right = st.columns([2.3, 1.25], gap="medium")
+    rows_html = []
+    for w in range(weeks):
+        cells = []
+        for k in range(7):
+            d = g0 + timedelta(days=7 * w + k)
+            de = ev[ev["day"] == d.isoformat()] if len(ev) else ev
+            if len(de):
+                de = de.assign(_p=de["traffic_light"].map(prio).fillna(4)).sort_values(["past", "_p", "time"])
+            items = []
+            for _, r in de.head(3).iterrows():
+                past = bool(r["past"])
+                hi = (not past) and r["traffic_light"] == "rojo"
+                bar = "#E2E8F0" if past else ui.LIGHT_COLOR.get(r["traffic_light"], "#E2E8F0")
+                label = ui.esc(r["alias"]) if past else f"{r['time']} {ui.esc(r['alias'])}"
+                items.append(f'<div class="ev{" hi" if hi else ""}{" past" if past else ""}">'
+                             f'<i style="background:{bar}"></i>{label}</div>')
+            if len(de) > 3:
+                items.append(f'<div class="more">{len(de) - 3} más</div>')
+            cls = " ".join(c for c in ["today" if d == today else "", "sel" if d == sel else "",
+                                       "out" if d.month != first.month else ""] if c)
+            cells.append(f'<td class="{cls}"><a class="cell" href="?d={d.isoformat()}" target="_self">'
+                         f'<div class="num">{d.day}</div>{"".join(items)}</a></td>')
+        rows_html.append("<tr>" + "".join(cells) + "</tr>")
+    head = "".join(f"<th>{x}</th>" for x in ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"])
+
+    left, right = st.columns([2.35, 1.15], gap="medium")
     with left:
-        with st.container(border=True, key="agenda"):
-            last = monday + timedelta(days=ndays - 1)
-            st.markdown(f"### Semana del {monday.day} de {MESES[monday.month - 1]} al {last.day} de "
-                        f"{MESES[last.month - 1]}", unsafe_allow_html=True)
-            cols = st.columns(ndays, gap="small")
-            for i, col in enumerate(cols):
-                d = monday + timedelta(days=i)
-                is_today, is_sel = d == today, d == sel
-                bg = "#4F46E5" if is_today else ("#EEF2FF" if is_sel else "transparent")
-                fg = "white" if is_today else ("#4F46E5" if is_sel else "#0F172A")
-                dd = week[week["day"] == d.isoformat()].sort_values("time") if len(week) else week
-                with col:
-                    st.markdown(
-                        f"<div style='text-align:center;margin-bottom:6px'>"
-                        f"<div style='font-size:.72rem;color:#94A3B8;font-weight:600;text-transform:uppercase'>"
-                        f"{DIAS[d.weekday()][:3]}</div><div style='display:inline-flex;width:34px;height:34px;"
-                        f"border-radius:50%;align-items:center;justify-content:center;font-weight:700;"
-                        f"background:{bg};color:{fg}'>{d.day}</div>"
-                        f"<div style='font-size:.7rem;color:#94A3B8'>{len(dd)} citas</div></div>",
+        with st.container(border=True):
+            st.markdown(f'<table class="cal"><thead><tr>{head}</tr></thead><tbody>{"".join(rows_html)}</tbody></table>',
                         unsafe_allow_html=True)
-                    if st.button("Ver día", key=f"day{d}", use_container_width=True, type="tertiary"):
-                        st.session_state["agenda_day"] = d
-                        st.rerun()
-                    for _, r in dd.iterrows():
-                        if st.button(f"{LIGHT_ICON.get(r['traffic_light'], '·')} {r['time']}  {r['alias']}",
-                                     key=f"ap{r['appt_id']}", use_container_width=True):
-                            go("Ficha", r["patient_id"])
-        st.markdown("<div class='pg-note' style='margin-top:8px'>Haz clic en una cita para abrir la ficha del "
-                    "paciente. El color es el semáforo de su último pronóstico.</div>", unsafe_allow_html=True)
 
     with right:
-        day_df = agenda.between(conn, sel, sel, patients)
-        title = "Tu consulta de hoy" if sel == today else f"{DIAS[sel.weekday()].capitalize()}, {sel.day} de {MESES[sel.month - 1]}"
+        day_ev = ev[ev["day"] == sel.isoformat()] if len(ev) else ev
         with st.container(border=True):
-            st.markdown(f"<div class='pg-kicker'>Resumen del día</div>"
-                        f"<div style='font-size:1.25rem;font-weight:800;letter-spacing:-0.02em;color:#0F172A;"
-                        f"margin-bottom:10px'>{ui.esc(title)}</div>", unsafe_allow_html=True)
-            pl = agenda.day_payload(day_df, snap)
-            key = ("brief", sel.isoformat(), len(day_df), meta["version"])
-            if key not in st.session_state:
-                with st.spinner("Preparando el resumen del día…"):
-                    st.session_state[key] = agenda.briefing(pl)
-            text, used = st.session_state[key]
-            st.markdown(text)
-            st.markdown(f"<div class='pg-note'>Redactado con: {used}. Solo usa los pronósticos del modelo.</div>",
-                        unsafe_allow_html=True)
+            title = "Hoy" if sel == today else f"{DIAS[sel.weekday()].capitalize()} {sel.day}"
+            st.markdown(f"<div class='pg-kicker'>{ui.esc(DIAS[sel.weekday()])}, {sel.day} de "
+                        f"{MESES[sel.month - 1]}</div><div style='font-size:1.5rem;font-weight:800;"
+                        f"letter-spacing:-0.025em;color:#0F172A'>{ui.esc(title)}</div>", unsafe_allow_html=True)
+            if day_ev.empty:
+                st.markdown("<div class='pg-note' style='margin-top:10px'>Sin visitas este día.</div>",
+                            unsafe_allow_html=True)
+            else:
+                future = day_ev[~day_ev["past"].astype(bool)]
+                n_hi = int((future["traffic_light"] == "rojo").sum())
+                if len(future):
+                    sub = f"{len(future)} visitas" + (f" · {n_hi} prioritarias" if n_hi else "")
+                else:
+                    sub = f"{len(day_ev)} visitas realizadas"
+                st.markdown(f"<div class='pg-sub' style='margin:2px 0 8px'>{sub}</div>", unsafe_allow_html=True)
+                d2 = day_ev.merge(snap, on="patient_id", how="left").merge(
+                    patients[["patient_id", "safe_window_months"]], on="patient_id", how="left")
+                d2 = d2.assign(_p=d2["traffic_light"].map(prio).fillna(4)).sort_values(["_p", "time"])
+                html_rows = []
+                for _, r in d2.iterrows():
+                    past = bool(r["past"])
+                    if past:
+                        info = "Visita realizada"
+                    else:
+                        info = ACTION.get(r["traffic_light"], "Revisión")
+                        w = r["safe_window_months"]
+                        if w is not None and not pd.isna(w):
+                            info += " · ya con VNI" if w == 0 else f" · ventana ≈ {w:.0f} m"
+                    bar = "#E2E8F0" if past else ui.LIGHT_COLOR.get(r["traffic_light"], "#E2E8F0")
+                    html_rows.append(
+                        f'<a class="row-link" href="?pid={int(r["patient_id"])}" target="_self">'
+                        f'<span style="width:4px;height:34px;border-radius:2px;background:{bar};flex:none"></span>'
+                        f'<span class="row-time">{r["time"] or "—"}</span>'
+                        f'<span class="row-main"><div class="row-name">{ui.esc(r["alias"])}</div>'
+                        f'<div class="row-sub">{ui.esc(info)}</div></span><span class="row-chev">›</span></a>')
+                st.markdown('<div class="rows">' + "".join(html_rows) + "</div>", unsafe_allow_html=True)
+
+                if len(future):
+                    pl = agenda.day_payload(day_ev[~day_ev["past"].astype(bool)].drop(columns=["alias", "traffic_light"])
+                                            .merge(patients, on="patient_id", how="left"), snap)
+                    key = ("brief", sel.isoformat(), len(future), meta["version"])
+                    if key not in st.session_state:
+                        st.session_state[key] = agenda.briefing(pl)
+                    text, used = st.session_state[key]
+                    with st.expander("Resumen del día"):
+                        st.markdown(text)
+                        st.markdown(f"<div class='pg-note'>Redactado con: {used}.</div>", unsafe_allow_html=True)
 
         @st.dialog("Nueva cita")
         def new_appt():
             opts = patients.set_index("patient_id")["alias"].to_dict()
             pid_ = st.selectbox("Paciente", list(opts), format_func=lambda i: opts[i])
             c1, c2 = st.columns(2)
-            d_ = c1.date_input("Día", value=sel)
+            d_ = c1.date_input("Día", value=max(sel, today))
             t_ = c2.selectbox("Hora", agenda.SLOTS)
             kind = st.selectbox("Tipo", ["Revisión", "Primera visita", "Hablar de la gastrostomía", "Control respiratorio"])
             if st.button("Guardar cita", type="primary", use_container_width=True):
                 agenda.add(conn, pid_, d_, t_, kind)
                 for k in [k for k in st.session_state if isinstance(k, tuple) and k[0] == "brief"]:
                     del st.session_state[k]
+                st.session_state["agenda_day"] = d_
                 st.rerun()
 
-        st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
-        if st.button("＋  Nueva cita", type="primary", use_container_width=True):
+        st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
+        if st.button("＋  Nueva cita", use_container_width=True):
             new_appt()
 
 elif page == "Pacientes":
@@ -275,7 +325,7 @@ elif page == "Pacientes":
         return "Ya con VNI" if w == 0 else f"≈ {w:.0f} meses"
 
     view = pd.DataFrame({
-        " ": p["traffic_light"].map(LIGHT_ICON),
+        "Prioridad": p["traffic_light"].map({"rojo": "Alta", "amarillo": "Media", "verde": "Baja", "gris": "—"}),
         "Paciente": p["alias"],
         "Edad": (today.year - p["birth_year"]).astype(str) + " · " + p["sex"].map({"F": "M", "M": "H"}).fillna(""),
         "Inicio": p["onset_site"].str.capitalize(),
@@ -293,7 +343,7 @@ elif page == "Pacientes":
             view, hide_index=True, on_select="rerun", selection_mode="single-row", use_container_width=True,
             height=min(640, 38 + 35 * max(len(view), 1)),
             column_config={
-                " ": st.column_config.TextColumn(width=34),
+                "Prioridad": st.column_config.TextColumn(width=75),
                 "Paciente": st.column_config.TextColumn(width=80),
                 "Edad": st.column_config.TextColumn(width=70),
                 "Inicio": st.column_config.TextColumn(width=70),
@@ -596,14 +646,14 @@ elif page == "Nueva visita":
         st.success("Visita guardada y pronóstico recalculado con toda la historia del paciente.")
         c = st.columns(3)
         if before is not None:
-            c[0].metric("Semáforo", f"{LIGHT_ICON[p2['traffic_light']]} {p2['traffic_light']}",
+            c[0].metric("Semáforo", ui.LIGHT_LABEL[p2['traffic_light']],
                         f"antes: {before['traffic_light']}", delta_color="off")
             c[1].metric("Sonda a 6 m", f"{100 * p2['p_n_6m']:.0f} %", f"{100 * (p2['p_n_6m'] - before['p_n_6m']):+.0f} pp",
                         delta_color="inverse")
             c[2].metric("VNI a 6 m", f"{100 * p2['p_r_6m']:.0f} %", f"{100 * (p2['p_r_6m'] - before['p_r_6m']):+.0f} pp",
                         delta_color="inverse")
         else:
-            c[0].metric("Semáforo", f"{LIGHT_ICON[p2['traffic_light']]} {p2['traffic_light']}")
+            c[0].metric("Semáforo", ui.LIGHT_LABEL[p2['traffic_light']])
             c[1].metric("Sonda a 6 m", f"{100 * p2['p_n_6m']:.0f} %")
             c[2].metric("VNI a 6 m", f"{100 * p2['p_r_6m']:.0f} %")
         st.info(p2["message"])

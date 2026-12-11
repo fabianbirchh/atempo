@@ -22,7 +22,7 @@ import pandas as pd
 from pegasus import config, explain, narrator
 
 SLOTS = [f"{h:02d}:{m:02d}" for h in range(9, 14) for m in (0, 30)]
-SEED_VERSION = "2"
+SEED_VERSION = "3"
 PRIORITY = {"rojo": 0, "amarillo": 1, "gris": 2, "verde": 3}
 
 
@@ -79,12 +79,6 @@ def seed_demo(conn, patients: pd.DataFrame, today: date | None = None) -> None:
     for pid in todays["patient_id"]:
         book(pid, today, "Revisión")
     rest = p[~p["patient_id"].isin(todays["patient_id"])]
-    # Días anteriores de esta semana: consultas ya hechas (pacientes estables)
-    past = [today - timedelta(days=k) for k in range(1, today.weekday() + 1) if (today - timedelta(days=k)).weekday() < 5]
-    calm = rest[rest["traffic_light"].isin(["verde", "gris"])]
-    for i, pid in enumerate(calm["patient_id"].head(3 * len(past))):
-        book(pid, past[i % len(past)], "Revisión")
-    rest = rest[~rest["patient_id"].isin(calm["patient_id"].head(3 * len(past)))]
     horizon = {"rojo": (1, 5), "amarillo": (3, 20), "gris": (10, 40), "verde": (15, 60)}
     days = _workdays(today + timedelta(days=1), 60)
     for _, r in rest.iterrows():
@@ -215,3 +209,17 @@ def briefing(pl: dict) -> tuple[str, str]:
         except Exception as e:  # noqa: BLE001
             return _template(pl), f"plantillas ({provider} no disponible: {type(e).__name__})"
     return _template(pl), "plantillas"
+
+
+def month_events(conn, first: date, last: date, patients: pd.DataFrame, today: date) -> pd.DataFrame:
+    """Eventos del calendario: visitas ya hechas (tabla visits) + citas futuras (appointments)."""
+    ensure_table(conn)
+    v = pd.read_sql_query("SELECT patient_id, visit_date AS day FROM visits WHERE visit_date BETWEEN ? AND ?",
+                          conn, params=(first.isoformat(), min(last, today - timedelta(days=1)).isoformat()))
+    v = v.assign(time="", kind="Visita realizada", past=True, appt_id=None)
+    a = pd.read_sql_query("SELECT appt_id, patient_id, day, time, kind FROM appointments WHERE day BETWEEN ? AND ?",
+                          conn, params=(max(first, today).isoformat(), last.isoformat())).assign(past=False)
+    ev = pd.concat([v, a], ignore_index=True)
+    if ev.empty:
+        return ev.assign(alias=[], traffic_light=[])
+    return ev.merge(patients[["patient_id", "alias", "traffic_light"]], on="patient_id", how="left")

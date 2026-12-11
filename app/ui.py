@@ -18,10 +18,11 @@ LINE = "#E8EBF0"
 ACCENT = "#4F46E5"
 C_N = "#D97706"   # nutrición (ámbar), igual que viz.py
 C_R = "#2563EB"   # respiración (azul), igual que viz.py
-LIGHT_COLOR = {"rojo": "#E5484D", "amarillo": "#F5A524", "verde": "#30A46C", "gris": "#94A3B8", None: "#CBD5E1"}
-LIGHT_SOFT = {"rojo": "#FEF2F2", "amarillo": "#FFF8EB", "verde": "#EFFAF3", "gris": "#F1F5F9", None: "#F8FAFC"}
+# Un solo color de acento: cuanto más intenso, más prioridad
+LIGHT_COLOR = {"rojo": "#4F46E5", "amarillo": "#A5B4FC", "verde": "#CBD5E1", "gris": "#94A3B8", None: "#E2E8F0"}
+LIGHT_SOFT = {"rojo": "#EEF2FF", "amarillo": "#F5F6FF", "verde": "#FFFFFF", "gris": "#FFFFFF", None: "#FFFFFF"}
 LIGHT_LABEL = {"rojo": "Plantear gastrostomía", "amarillo": "Vigilar de cerca",
-               "verde": "Seguimiento habitual", "gris": "Ya con sonda", None: "Sin pronóstico"}
+               "verde": "Estable", "gris": "Con sonda", None: "Sin pronóstico"}
 
 CSS = """
 <style>
@@ -117,7 +118,7 @@ div[data-testid="stMetricValue"] { font-weight: 700; letter-spacing: -0.02em; }
 
 
 def inject_css() -> None:
-    st.markdown(CSS + AGENDA_CSS, unsafe_allow_html=True)
+    st.markdown(CSS + CAL_CSS, unsafe_allow_html=True)
 
 
 def esc(x) -> str:
@@ -126,7 +127,7 @@ def esc(x) -> str:
 
 def dot(light, size: int = 9) -> str:
     c = LIGHT_COLOR.get(light, LIGHT_COLOR[None])
-    return f'<span class="pg-dot" style="background:{c};width:{size}px;height:{size}px;box-shadow:0 0 0 3px {c}22"></span>'
+    return f'<span class="pg-dot" style="background:{c};width:{size}px;height:{size}px;"></span>'
 
 
 def page_header(kicker: str, title: str, sub: str | None = None) -> None:
@@ -166,9 +167,9 @@ def hero(light, message: str, chips: list[str]) -> None:
 
 def factor(text: str, up: bool) -> str:
     if up:
-        tag = '<span class="pg-factor-tag" style="background:#FEF2F2;color:#E5484D">↑ aumenta el riesgo</span>'
+        tag = '<span class="pg-factor-tag" style="background:#EEF2FF;color:#4F46E5">↑ aumenta el riesgo</span>'
     else:
-        tag = '<span class="pg-factor-tag" style="background:#EFFAF3;color:#30A46C">↓ reduce el riesgo</span>'
+        tag = '<span class="pg-factor-tag" style="background:#F1F5F9;color:#64748B">↓ reduce el riesgo</span>'
     return f'<div class="pg-factor"><span>{esc(text)}</span>{tag}</div>'
 
 
@@ -293,5 +294,42 @@ AGENDA_CSS = """
   font-size: .72rem; justify-content: center; padding: 0; }
 .st-key-agenda .stButton > button p { font-size: .78rem; }
 .st-key-agenda [data-testid="stVerticalBlock"] { gap: .35rem; }
+</style>
+"""
+
+
+# ── Calendario mensual ────────────────────────────────────────────────
+CAL_CSS = """
+<style>
+.cal { width:100% !important; border-collapse:separate !important; border-spacing:0; table-layout:fixed; border:none !important; margin:0 !important; }
+.cal tr, .cal thead tr { background:transparent !important; border:none !important; }
+.cal th, .cal td { border:none !important; background:transparent !important; }
+.cal th { font-size:.7rem; font-weight:600; color:#94A3B8; text-transform:uppercase; letter-spacing:.06em;
+  text-align:left; padding:0 10px 10px; }
+.cal td { vertical-align:top; height:104px; padding:8px 8px 6px !important; border-top:1px solid #EEF1F5 !important; }
+.cal td:not(:last-child) { border-right:1px solid #EEF1F5 !important; }
+.cal th { padding:0 10px 10px !important; }
+.cal a.cell { display:block; height:100%; text-decoration:none !important; color:inherit; border-radius:12px;
+  margin:-4px; padding:4px; transition:background .15s ease; }
+.cal a.cell:hover { background:#F8FAFC; }
+.cal .sel a.cell { background:#F5F6FF; }
+.cal .num { font-size:.85rem; font-weight:600; color:#0F172A; width:26px; height:26px; display:flex;
+  align-items:center; justify-content:center; border-radius:50%; margin-bottom:4px; }
+.cal .out .num { color:#CBD5E1; }
+.cal .today .num { background:#4F46E5; color:#fff; }
+.cal .ev { font-size:.72rem; color:#334155; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  padding:2px 6px; border-radius:6px; margin-bottom:2px; display:flex; gap:6px; align-items:center; }
+.cal .ev i { width:3px; height:12px; border-radius:2px; flex:none; }
+.cal .ev.hi { background:#EEF2FF; color:#3730A3; font-weight:600; }
+.cal .ev.past { color:#94A3B8; }
+.cal .more { font-size:.68rem; color:#94A3B8; padding-left:6px; }
+.row-link { display:flex; align-items:center; gap:14px; padding:12px 6px; border-bottom:1px solid #F1F5F9;
+  text-decoration:none !important; color:inherit; border-radius:10px; transition:background .15s ease; }
+.row-link:hover { background:#F8FAFC; }
+.row-time { font-variant-numeric:tabular-nums; font-weight:600; color:#0F172A; width:46px; font-size:.9rem; }
+.row-main { flex:1; min-width:0; }
+.row-name { font-weight:600; color:#0F172A; font-size:.92rem; }
+.row-sub { color:#64748B; font-size:.8rem; margin-top:2px; }
+.row-chev { color:#CBD5E1; font-size:1.1rem; }
 </style>
 """
