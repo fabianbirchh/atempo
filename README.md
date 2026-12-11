@@ -55,23 +55,27 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 │   ├── 03_datos.md          ← fuentes de datos, acceso y restricciones
 │   ├── 04_producto.md       ← vistas, ideas creativas y guion de la demo
 │   ├── 05_etica.md          ← caso médico: límites, comunicación, privacidad
-│   └── 06_plan.md           ← plan por horas, reparto, riesgos y preguntas al IDIBELL
+│   ├── 06_plan.md           ← plan por horas, reparto, riesgos y preguntas al IDIBELL
+│   └── 07_guia_desarrollo.md← 👈 EMPEZAD AQUÍ: puesta en marcha, mapa del código, orden de tareas
 ├── data/                    ← ⚠ los datos reales NUNCA se suben (ver data/README.md)
+│   └── synthetic/           ← 3.000 pacientes sintéticos con formato PRO-ACT
+├── src/pegasus/             ← código: load → events → features → models → evaluate, viz
+├── app/app.py               ← interfaz (Streamlit, 3 vistas)
+├── tests/                   ← test de eventos contra la "verdad" sintética
 ├── notebooks/               ← exploración y experimentos
-├── src/                     ← código: preparación, eventos, variables, modelos
-├── app/                     ← interfaz (Streamlit)
 ├── tools/                   ← utilidades (generador de datos sintéticos)
 └── reports/figures/         ← figuras para la demo
 ```
 
 ## Cómo ejecutarlo
 
-> 🚧 En construcción durante la hackathon.
+> 🚧 En construcción durante la hackathon. Guía completa en [docs/07_guia_desarrollo.md](docs/07_guia_desarrollo.md).
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-streamlit run app/app.py
+pytest -q                  # tests (se saltan hasta que se implementen los módulos)
+streamlit run app/app.py   # interfaz
 ```
 
 ## Datos
