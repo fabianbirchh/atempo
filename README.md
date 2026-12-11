@@ -60,6 +60,7 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 ├── notebooks/               ← exploración y experimentos
 ├── src/                     ← código: preparación, eventos, variables, modelos
 ├── app/                     ← interfaz (Streamlit)
+├── tools/                   ← utilidades (generador de datos sintéticos)
 └── reports/figures/         ← figuras para la demo
 ```
 
@@ -77,7 +78,7 @@ streamlit run app/app.py
 
 - **PRO-ACT** (principal): acceso con registro individual. **Los datos no se suben al repositorio ni se usan con asistentes de IA públicos**, porque así lo exigen sus condiciones.
 - **VOC-ALS** (extra opcional): voz de personas con ELA (Synapse).
-- **Datos sintéticos** con el mismo formato, para desarrollar y para la demo pública.
+- **Datos sintéticos** con el mismo formato (3.000 pacientes) en [`data/synthetic/`](data/synthetic/README.md), para desarrollar y para la demo pública.
 
 Más detalle en [docs/03_datos.md](docs/03_datos.md).
 
