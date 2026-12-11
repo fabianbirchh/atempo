@@ -1,0 +1,117 @@
+# 10 · Paso a paso
+
+El código ya está en el repo (commit `d95226c`), pero **lo vamos a recorrer paso a paso**: en cada paso lo entendemos, lo probamos, lo ajustamos y solo entonces pasamos al siguiente.
+
+**Cómo usar esta hoja:**
+- Un paso cada vez, en orden. Cada uno tiene **qué hacemos**, **dónde está** y **cuándo está hecho**.
+- Cuando un paso está hecho, marcad la casilla `[x]` y haced commit.
+- Si en un paso decidimos cambiar algo, se cambia ahí y no se avanza hasta que funcione.
+- Todos los pasos se pueden hacer con los datos **sintéticos**. Los pasos con 🔒 usan los **reales** de PRO-ACT: solo en local, sin IA y sin subir nada.
+
+---
+
+## Paso 0 · Tener claro qué resolvemos
+
+- [ ] **0.1 La pregunta.** Para cada paciente y en cada visita: ¿cuándo necesitará sonda (N) y cuándo VNI (R)? ¿Cuál llegará antes?
+  - Por qué importa: si la respiración falla antes, la gastrostomía se vuelve arriesgada. Hay que hacerla dentro de la "ventana segura".
+  - Dónde: [01_reto.md](01_reto.md) y [09_novedades_slack.md](09_novedades_slack.md).
+  - Hecho cuando: todo el equipo lo explica en 30 segundos.
+- [ ] **0.2 Las definiciones.**
+  - N = ítem 3 ≤ 1, o se puntúa el ítem 5b.
+  - R = ítem 12 ≤ 3.
+  - El fallecimiento es un evento que compite con los dos.
+
+  Hecho cuando: el IDIBELL las confirma o nos dice qué cambiar (tarea #12).
+- [ ] **0.3 Las 6 preguntas del mentor** sobre sesgos. Dónde: README. Hecho cuando: sabemos responder cada una con nuestras palabras.
+
+## Paso 1 · Los datos
+
+- [ ] **1.1 Entorno.** `pip install -r requirements.txt` y luego `pytest -q`. Hecho cuando: 11 tests en verde en cada portátil.
+- [ ] **1.2 Datos sintéticos.** Abrir `data/synthetic/` y ver las tablas (ALSFRS, FVC, peso, datos demográficos, historia, fallecimiento). Hecho cuando: sabemos qué es cada columna.
+- [ ] **1.3 🔒 Datos reales en local.** Descomprimir el zip de PRO-ACT en `data/raw/` y ejecutar `python tools/check_data.py`. Hecho cuando: las 7 tablas salen ✅. Si alguna sale ❌, se ajusta `src/pegasus/load.py` con el mensaje de error.
+- [ ] **1.4 Limpieza.** Leer `load.py`:
+  - escala antigua frente a revisada;
+  - FVC en % del teórico;
+  - peso en kg;
+  - valores imposibles fuera.
+
+  Hecho cuando: entendemos cada transformación y estamos de acuerdo.
+
+## Paso 2 · Los eventos
+
+- [ ] **2.1 Detectar N, R y fallecimiento** con `src/pegasus/events.py`. Hecho cuando: `pytest tests/test_events.py` pasa. Ese test compara nuestra detección con la "verdad" de los sintéticos.
+- [ ] **2.2 🔒 Contar en datos reales.** ¿Cuántos pacientes tienen N, R, los dos o ninguno? ¿Cuántos ya lo tenían en la primera visita? Hecho cuando: tenemos esos números para la diapositiva.
+- [ ] **2.3 Eventos de "necesidad"** (pérdida de peso ≥ 10 %, FVC < 50 %). Decidir si los usamos como análisis secundario. Hecho cuando: hay una decisión tomada.
+
+## Paso 3 · Las variables (sin mirar al futuro)
+
+- [ ] **3.1 Entender el *landmarking*.** Cada visita es un punto de predicción que solo usa datos hasta ese día. Dónde: `src/pegasus/features.py`. Hecho cuando: entendemos por qué así no hay trampa y el test `test_no_future_leakage` pasa.
+- [ ] **3.2 Revisar las 24 variables candidatas** (edad, inicio bulbar, ΔFS, subescalas, FVC, peso, pendientes…).
+  - No usamos el ítem que define el evento: el 5b para N y el 12 para R.
+  - Hecho cuando: el equipo, y si puede el IDIBELL, está de acuerdo con la lista.
+- [ ] **3.3 Partición por paciente**: 80 % para entrenar y 20 % para probar. Ningún paciente está en las dos. Test: `test_split_is_by_patient`.
+
+## Paso 4 · Los modelos (de lo simple a lo complejo)
+
+- [ ] **4.1 Línea base:** ΔFS + inicio bulbar. Es el número a batir. Hecho cuando: tenemos su C-index.
+- [ ] **4.2 Lizio 2026:** aplicar la fórmula publicada tal cual (edad, subescala bulbar, FVC). Hecho cuando: tenemos su C-index en nuestros datos (validación externa).
+- [ ] **4.3 Modelo principal:** Cox por causa con LASSO, que elige las variables por sí solo. Dónde: `src/pegasus/models.py`. Hecho cuando: sabemos qué variables elige y qué significa cada hazard ratio.
+- [ ] **4.4 Probabilidad de que la respiración llegue antes que la deglución, y ventana segura.**
+  - Hecho cuando: entendemos cómo se calcula la ventana: meses hasta que el riesgo de VNI llega al 25 %.
+  - Lo decidimos nosotros: **¿25 % es razonable? Preguntarlo al IDIBELL.**
+
+## Paso 5 · Evaluar como en medicina (no *accuracy*)
+
+- [ ] **5.1 Discriminación:** C-index y AUC a 3, 6 y 12 meses. Responde a: ¿ordena bien quién va antes?
+- [ ] **5.2 Calibración:** cuando dice 30 %, ¿pasa en el 30 % de los casos? Se mira con el gráfico de calibración.
+- [ ] **5.3 Utilidad clínica:** con la curva de decisión, ¿usar el modelo es mejor que intervenir a todos o a nadie?
+- [ ] **5.4 Umbral del semáforo:** se elige en entrenamiento para tener sensibilidad ≥ 85 % (preferimos no dejarnos a nadie) y se mide en prueba la sensibilidad, la especificidad y los valores predictivos (VPP y VPN).
+- [ ] **5.5 🔒 Entrenar con datos reales:** `python tools/train.py --data raw --tune --promote`. Hecho cuando: tenemos la tabla de resultados reales, que es agregada y se puede compartir.
+
+## Paso 6 · La app del médico (pantalla a pantalla)
+
+`streamlit run app/app.py`. Al principio trae 40 pacientes de demo sintéticos.
+
+- [ ] **6.1 📋 Pacientes:** lista ordenada por urgencia, con el semáforo.
+- [ ] **6.2 🧑‍⚕️ Ficha:** evolución, curvas de riesgo, ventana segura y "¿por qué?".
+- [ ] **6.3 ➕ Nueva visita:** al guardar, el pronóstico se recalcula con toda la historia.
+- [ ] **6.4 👤 Nuevo paciente:** solo con un alias, nunca datos identificativos.
+- [ ] **6.5 🧠 Modelo:** métricas, gráficos y variables.
+
+Hecho cuando: cada pantalla se entiende y la hemos probado nosotros. Apuntad lo que haya que cambiar.
+
+## Paso 7 · Explicar el resultado
+
+- [ ] **7.1 Plantillas** para médico, paciente y familia, en castellano o catalán. Dónde: `src/pegasus/explain.py`. Hecho cuando: los textos nos parecen correctos y humanos, idealmente revisados por el IDIBELL.
+- [ ] **7.2 (Opcional) Narrador con Gemini:** poner `GEMINI_API_KEY` en `.env` y `LLM_PROVIDER=gemini`. Recibe solo la salida del modelo y no puede inventarse cifras. Hecho cuando: redacta bien y, si falla, salen las plantillas.
+
+## Paso 8 · Extras (solo si todo lo anterior está hecho)
+
+- [ ] **8.1 Máquina del tiempo:** en la ficha, ver qué habría dicho el modelo en una visita antigua.
+- [ ] **8.2 Simulador "¿y si…?":** cambiar el ítem 3, la FVC o el peso y ver cómo se mueve el pronóstico.
+- [ ] **8.3 Modelo adaptativo:** entrenar un candidato, pasar la puerta de calidad y promoverlo o volver atrás.
+
+## Paso 9 · Demo y entrega (domingo antes de las 12:00)
+
+- [ ] **9.1 Elegir 1–2 pacientes de demo** que cuenten la historia (por ejemplo, el semáforo pasa a rojo porque la respiración llega antes).
+- [ ] **9.2 Diapositiva de resultados:** línea base frente a Lizio frente a PEGasus, con calibración.
+- [ ] **9.3 Guion de 3 minutos y ensayarlo tres veces.** Cada uno explica su parte (datos, modelo, app).
+- [ ] **9.4 Vídeo de respaldo** por si algo falla en directo.
+- [ ] **9.5 Devpost** (obligatorio) y **repo público**, sin datos reales.
+
+---
+
+## Estado
+
+| Paso | Código | Revisado por el equipo |
+|---|---|---|
+| 0 · Qué resolvemos | — | ⬜ |
+| 1 · Datos | ✅ | ⬜ |
+| 2 · Eventos | ✅ | ⬜ |
+| 3 · Variables | ✅ | ⬜ |
+| 4 · Modelos | ✅ | ⬜ |
+| 5 · Evaluación | ✅ (sintéticos) | ⬜ · 🔒 reales pendientes |
+| 6 · App | ✅ | ⬜ |
+| 7 · Explicación | ✅ plantillas | ⬜ · Gemini opcional |
+| 8 · Extras | ✅ | ⬜ |
+| 9 · Demo y entrega | — | ⬜ |

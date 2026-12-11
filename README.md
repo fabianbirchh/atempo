@@ -76,7 +76,8 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 │   ├── 06_plan.md           ← plan por horas, reparto, riesgos y preguntas al IDIBELL
 │   ├── 07_guia_desarrollo.md← 👈 EMPEZAD AQUÍ: puesta en marcha, mapa del código, orden de tareas
 │   ├── 08_arquitectura.md   ← app del médico, BD, modelo adaptativo, métricas, narrador LLM
-│   └── 09_novedades_slack.md← 🆕 datos recibidos, sesgos que pide el mentor, línea base de Lizio
+│   ├── 09_novedades_slack.md← datos recibidos, sesgos que pide el mentor, línea base de Lizio
+│   └── 10_paso_a_paso.md    ← 👣 HOJA DE RUTA: lo recorremos paso a paso
 ├── data/                    ← ⚠ los datos reales NUNCA se suben (ver data/README.md)
 │   └── synthetic/           ← 3.000 pacientes sintéticos con formato PRO-ACT
 ├── src/pegasus/             ← código: datos → eventos → modelo → evaluación · BD · versiones/reentreno · predicción · explicación · narrador
@@ -88,6 +89,8 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 ```
 
 ## Cómo ejecutarlo
+
+> 👣 **Vamos paso a paso:** [docs/10_paso_a_paso.md](docs/10_paso_a_paso.md) es la hoja de ruta (qué hacemos, dónde está y cuándo está hecho).
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
