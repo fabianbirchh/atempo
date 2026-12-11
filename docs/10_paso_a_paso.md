@@ -30,7 +30,7 @@ El código ya está en el repo (commit `d95226c`), pero **lo vamos a recorrer pa
 - [ ] **1.2 Datos sintéticos.** Abrir `data/synthetic/` y ver las tablas (ALSFRS, FVC, peso, datos demográficos, historia, fallecimiento). Hecho cuando: sabemos qué es cada columna.
 - [x] **1.3 🔒 Datos reales en local.** ✅ 11/12: cargados en `data/raw/`; las 7 tablas ✅ tras corregir FVC en litros, SVC e inicio bulbar. Ver [11_datos_reales.md](11_datos_reales.md).
 - [x] **1.5 Decisiones sobre los datos reales.** ✅ 11/12: tomadas y justificadas, con análisis de sensibilidad donde había duda. Ver [11_datos_reales.md §6](11_datos_reales.md).
-- [ ] **1.6 Revisar a mano 5-10 pacientes reales** (trayectoria y eventos detectados), como pide la organización.
+- [x] **1.6 Revisar a mano pacientes reales.** ✅ 11/12: comprobaciones sobre todo el dataset + 8 pacientes de perfiles distintos. Se encontraron eventos falsos por valores aislados → regla de confirmación. Ver [11_datos_reales.md §7](11_datos_reales.md).
 - [ ] **1.4 Limpieza.** Leer `load.py`:
   - escala antigua frente a revisada;
   - FVC en % del teórico;
@@ -42,7 +42,7 @@ El código ya está en el repo (commit `d95226c`), pero **lo vamos a recorrer pa
 ## Paso 2 · Los eventos
 
 - [ ] **2.1 Detectar N, R y fallecimiento** con `src/pegasus/events.py`. Hecho cuando: `pytest tests/test_events.py` pasa. Ese test compara nuestra detección con la "verdad" de los sintéticos.
-- [x] **2.2 🔒 Contar en datos reales.** ✅ 11/12: N nuevas 1.648, R nuevas 1.533, ambas 580 (la respiración antes en 267, la deglución en 156). Ver [11_datos_reales.md](11_datos_reales.md).
+- [x] **2.2 🔒 Contar en datos reales.** ✅ 11/12: N nuevas 1.594, R nuevas 1.493, ambas 555 (la respiración antes en 250, la deglución en 150). Ver [11_datos_reales.md](11_datos_reales.md).
 - [ ] **2.3 Eventos de "necesidad"** (pérdida de peso ≥ 10 %, FVC < 50 %). Decidir si los usamos como análisis secundario. Hecho cuando: hay una decisión tomada.
 
 ## Paso 3 · Las variables (sin mirar al futuro)
@@ -109,7 +109,7 @@ Hecho cuando: cada pantalla se entiende y la hemos probado nosotros. Apuntad lo 
 | Paso | Código | Revisado por el equipo |
 |---|---|---|
 | 0 · Qué resolvemos | — | ⬜ |
-| 1 · Datos | ✅ sintéticos y reales cargados · decisiones tomadas | ⬜ · revisión a mano (1.6) pendiente |
+| 1 · Datos | ✅ sintéticos y reales · decisiones · revisión a mano | ⬜ |
 | 2 · Eventos | ✅ contados en reales | ⬜ |
 | 3 · Variables | ✅ | ⬜ |
 | 4 · Modelos | ✅ | ⬜ |

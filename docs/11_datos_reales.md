@@ -50,19 +50,19 @@ Sin usar por ahora: analíticas (149 MB), fuerza muscular, prensión, neurofilam
 
 | | Pacientes |
 |---|---|
-| **N** (sonda: ítem 3 ≤ 1 o ítem 5b) alguna vez | 2.130 · 482 ya en la primera visita · **1.648 nuevos** durante el seguimiento |
-| **R** (VNI: ítem 12 ≤ 3), solo en los 6.144 con escala revisada | 1.867 · 334 ya en la primera visita · **1.533 nuevos** |
-| **Ambos nuevos** | 580 → **la respiración llega antes en 267**, la deglución en 156 y los dos el mismo día en 157 |
-| Qué ocurre primero | ninguno 4.957 · N 1.582 · R 1.429 · los dos a la vez 194 · fallecimiento 1.259 |
-| "Necesidad" (secundarios) | pérdida de peso ≥ 10 %: 2.154 · FVC < 50 %: 2.988 |
+| **N** (sonda: ítem 3 ≤ 1 o ítem 5b) alguna vez | 2.050 · 456 ya en la primera visita · **1.594 nuevos** durante el seguimiento |
+| **R** (VNI: ítem 12 ≤ 3), solo en los 6.144 con escala revisada | 1.810 · 317 ya en la primera visita · **1.493 nuevos** |
+| **Ambos nuevos** | 555 → **la respiración llega antes en 250**, la deglución en 150 y los dos el mismo día en 155 |
+| Qué ocurre primero | ninguno 5.034 · N 1.535 · R 1.389 · los dos a la vez 187 · fallecimiento 1.276 |
+| "Necesidad" (secundarios) | pérdida de peso ≥ 10 %: 1.996 · FVC < 50 %: 2.807 |
 
-**Lo más importante para el reto:** entre quienes acaban necesitando las dos cosas, **la respiración se adelanta a la deglución más a menudo** (267 frente a 156). Ese es el escenario en el que la gastrostomía hay que plantearla antes de que la deglución "lo pida".
+**Lo más importante para el reto:** entre quienes acaban necesitando las dos cosas, **la respiración se adelanta a la deglución más a menudo** (250 frente a 150). Ese es el escenario en el que la gastrostomía hay que plantearla antes de que la deglución "lo pida".
 
 ## 5. Dataset para el modelo (landmarks)
 
-- 83.614 visitas como puntos de predicción, construidas en 15 s.
-- **N:** 68.296 visitas en riesgo (8.608 pacientes) → 9.037 con evento en 12 meses y 6.402 con fallecimiento antes.
-- **R:** 40.557 visitas en riesgo (5.522 pacientes) → 8.313 con evento y 2.617 con fallecimiento antes.
+- 83.614 visitas como puntos de predicción, construidas en 15 s (cifras con la regla de confirmación, decisión 9).
+- **N:** 68.825 visitas en riesgo (8.634 pacientes) → 8.834 con evento y 6.464 con fallecimiento antes.
+- **R:** 40.950 visitas en riesgo (5.539 pacientes) → 8.177 con evento y 2.677 con fallecimiento antes.
 - Variables con más vacíos: ortopnea y pendiente respiratoria (36 %, escala antigua), IMC (34 %), pendiente de peso (33 %), pendiente de FVC (31 %), retraso diagnóstico (31 %). FVC actual: 13 %.
 
 ## 6. Decisiones tomadas (11/12)
@@ -79,8 +79,42 @@ Cada decisión va con su comprobación en los datos y, cuando hay duda, con un *
 | 6 | **Ítem 3 con medios puntos** (94 visitas): se dejan tal cual. N es ítem 3 ≤ 1, así que 1,5 no cuenta | Probablemente son promedios de dos evaluadores. Redondear inventaría precisión | Solo 4 visitas con 1,5 |
 | 7 | **Visitas con día negativo** (378 de cribado, en 318 pacientes): se mantienen | Son visitas reales antes de la aleatorización. El eje es relativo | — |
 | 8 | **El evento ocurre en la visita en que se detecta** (es una cota superior: pudo pasar entre visitas) | Las visitas son mensuales (mediana 1,0 mes), así que el error es como mucho de 1 mes | Es la censura por intervalo que señaló el mentor: lo decimos como limitación |
+| 9 | **Regla de confirmación**: un criterio (ítem 3 ≤ 1 o 5b, ítem 12 ≤ 3, FVC < 50 %, pérdida de peso ≥ 10 %) solo cuenta como evento si **se mantiene en la siguiente medición** (o es la última) | La revisión a mano (§7) encontró eventos falsos por un valor aislado: un «5b» que desaparece en la visita siguiente, o una FVC de 17 % entre dos de ~70 % | Cambia 130 pacientes en N (80 eliminados, 50 retrasados; mediana de retraso 0) y 113 en R. Se puede desactivar con `PEGASUS_EVENT_CONFIRM=0` para comparar |
 
-## 7. Pendiente
+## 7. Revisión de pacientes (paso 1.6, 11/12)
 
-- [ ] Revisar a mano 5-10 pacientes (trayectoria y eventos detectados) para comprobar que todo cuadra, como pide la organización (paso 1.6).
+La organización pide **revisar y comprobar** los resultados. Lo hicimos en dos niveles.
+
+### Comprobaciones sobre todo el dataset
+
+| Comprobación | Resultado | Valoración |
+|---|---|---|
+| Total ALSFRS-R de PRO-ACT frente a la suma de ítems | Coincide en el **99,9 %** de 53.692 visitas | ✅ los ítems se leen bien |
+| Fallecimiento antes de la última visita | 0 pacientes | ✅ fechas coherentes |
+| ¿El evento N se mantiene después? | Sí en el 93 % de las visitas posteriores; 11 % de pacientes vuelve a ítem 3 ≥ 2 sin 5b alguna vez | ✅ con algo de ruido entre evaluadores |
+| ¿El evento R se mantiene después? | Sí en el 92 %; 15 % vuelve a ítem 12 = 4 alguna vez | ✅ (la VNI se puede retirar o no tolerar) |
+| N disparado **solo por 5b** (deglución aún ≥ 2) | 570 pacientes; en 191 el 5b **desaparece** después | ⚠️ algunos son PEG preventivas reales, otros errores de registro → **decisión 9** |
+| Saltos de FVC > 30 puntos entre mediciones | 1.600 de 73.017 (2,2 %), en todas las fuentes | ⚠️ valores aislados → **decisión 9** |
+| Mejoras ≥ 8 puntos en el total entre visitas | 168 visitas (161 pacientes) | ℹ️ ruido; no afecta a los eventos |
+| Filas duplicadas (mismo paciente y día) | 68 | ℹ️ se quedan las del mismo día una vez |
+
+### Revisión a mano de 8 pacientes de perfiles distintos
+
+Se eligieron al azar dentro de cada perfil. Las tablas por visita están en `reports/revision_pacientes_raw.md` (**solo local**, no se sube).
+
+| Perfil | Qué se ve | ¿Cuadra? |
+|---|---|---|
+| A · Inicio bulbar, sonda por deglución | Habla perdida desde el inicio, deglución 2 durante 11 meses y cae a 1; la VNI llega un mes antes | ✅ |
+| B · «5b» con deglución normal | Un único 5b en el mes 2 que desaparece; la deglución cae de verdad en el mes 9, ya con 5b estable | ❌ → ✅ con la decisión 9 (sonda: mes 2,1 → 9,0) |
+| C · La respiración llega antes | FVC baja al 41 % en el mes 4, VNI en el mes 6, sonda en el mes 15 | ✅ caso ideal para la demo |
+| D · Deglución antes que respiración | La "sonda" del mes 1 era un 5b aislado; en realidad la VNI llega primero (mes 4,6) | ❌ → ✅ con la decisión 9 (pasa a "R primero") |
+| E · Estable | Sin eventos en 13 meses; FVC muy alta (124-159 %), probablemente de otra fuente | ✅ eventos; ℹ️ FVC alta |
+| F · Fallece sin eventos (escala antigua) | Deglución 2-3, FVC 35-42 %, fallece en el mes 12 sin VNI detectable | ✅ (sin ítem 12 no se puede ver la VNI: limitación conocida) |
+| G · Escala antigua con sonda | Deglución 0 y 5b desde el mes 2, FVC cae al 35 % | ✅ |
+| H · Capacidad vital por SVC | Una FVC de 17 % aislada en el mes 3 (antes y después ~70 %) | ❌ → ✅ con la decisión 9 (FVC < 50 %: mes 3,3 → 7,1) |
+
+**Conclusión:** la carga y la definición de eventos son correctas. El único problema eran **valores aislados**; la regla de confirmación los corrige sin cambiar los casos buenos.
+
+## 8. Pendiente
+
 - [ ] Al entrenar (paso 5.5), ejecutar también la sensibilidad de R (decisión 1) y comparar.

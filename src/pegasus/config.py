@@ -38,6 +38,10 @@ DAYS_PER_MONTH = 30.44
 # ── Definición de eventos (a validar con el IDIBELL) ──────────────────
 N_SWALLOW_MAX = 1          # N: ítem 3 (deglución) <= 1  → necesita sonda
 N_USE_Q5B = True           # N: también si se puntúa el ítem 5b (ya lleva gastrostomía)
+# Confirmación: un criterio solo cuenta como evento si se mantiene en la siguiente medición
+# disponible (o si es la última). Evita eventos falsos por un valor aislado, p. ej. un «5b»
+# que desaparece en la visita siguiente o una FVC de 17 % entre dos de 70 % (revisión 1.6).
+EVENT_CONFIRM = os.getenv("PEGASUS_EVENT_CONFIRM", "1") != "0"
 R_RESP_INSUF_MAX = 3       # R: ítem 12 (R_3) <= 3 → ya usa VNI
 R_FVC_PCT_MAX = 50         # R alternativo: FVC < 50 % del teórico
 # Definición de R: "item12" (principal, confirmada por el IDIBELL) o "item12_or_fvc"

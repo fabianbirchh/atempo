@@ -100,7 +100,8 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 | Voz VOC-ALS | ✅ Analizada ([docs/12](docs/12_voz_voc_als.md)) |
 | IA | ✅ La organización permite usarla para el código y para analizar los datos, revisando los resultados |
 | Decisiones sobre los datos | ✅ Tomadas y justificadas, con sensibilidad ([docs/11 §6](docs/11_datos_reales.md#6-decisiones-tomadas-1112)) |
-| **Siguiente** | Paso a paso ([docs/10](docs/10_paso_a_paso.md)): revisar 5-10 pacientes a mano (1.6) y entrenar con datos reales (5.5) |
+| Revisión de pacientes | ✅ Hecha: dataset entero + 8 casos a mano; corregidos los eventos falsos por valores aislados ([docs/11 §7](docs/11_datos_reales.md#7-revisión-de-pacientes-paso-16-1112)) |
+| **Siguiente** | Paso a paso ([docs/10](docs/10_paso_a_paso.md)): entrenar con datos reales y evaluar (5.5) |
 
 ## Cómo ejecutarlo
 
