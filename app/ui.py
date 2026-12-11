@@ -280,27 +280,3 @@ def patient_steps(light, lang: str = "es") -> None:
 def questions(lang: str = "es") -> str:
     return "".join(
         f'<div class="pg-factor"><span>{esc(q)}</span></div>' for q in PATIENT_QUESTIONS[lang])
-
-
-# ── Bienvenida ────────────────────────────────────────────────────────
-def welcome_hero() -> None:
-    st.markdown(
-        '<div style="padding:56px 8px 24px 8px;max-width:860px">'
-        '<div style="display:inline-flex;align-items:center;gap:8px;background:#EEF2FF;color:#4F46E5;'
-        'padding:6px 12px;border-radius:999px;font-size:.8rem;font-weight:600">'
-        'bitsxLaMarató 2026 · Reto IDIBELL</div>'
-        '<div style="font-size:3.3rem;font-weight:800;letter-spacing:-0.045em;line-height:1.05;color:#0F172A;'
-        'margin:20px 0 18px">Llegar a tiempo a la<br><span style="background:linear-gradient(90deg,#4F46E5,#7C3AED);'
-        '-webkit-background-clip:text;-webkit-text-fill-color:transparent">gastrostomía en la ELA</span></div>'
-        '<div style="font-size:1.2rem;line-height:1.6;color:#475569;max-width:720px">'
-        'En la ELA empeoran a la vez la capacidad de tragar y la de respirar. La gastrostomía es más segura '
-        'antes de que la respiración se debilite. PEGasus estima, en cada visita, qué llegará antes y '
-        'cuánto margen queda.</div></div>', unsafe_allow_html=True)
-
-
-def feature(icon: str, title: str, text: str) -> str:
-    return (f'<div class="pg-card"><div style="width:40px;height:40px;border-radius:12px;background:#EEF2FF;'
-            f'color:#4F46E5;display:flex;align-items:center;justify-content:center;font-size:1.2rem;'
-            f'font-weight:700">{esc(icon)}</div>'
-            f'<div style="font-weight:700;font-size:1.05rem;color:#0F172A;margin:14px 0 6px">{esc(title)}</div>'
-            f'<div style="color:#64748B;font-size:.92rem;line-height:1.55">{esc(text)}</div></div>')
