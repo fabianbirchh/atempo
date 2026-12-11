@@ -127,7 +127,7 @@ Detalle y porqués en [13_producto_explicabilidad.md](13_producto_explicabilidad
 | 3 · Variables | ✅ | ⬜ |
 | 4 · Modelos | ✅ | ⬜ |
 | 5 · Evaluación | ✅ (sintéticos) | ⬜ · 🔒 reales pendientes |
-| 6 · App (+ 6.b mejoras) | ✅ | ⬜ |
+| 6 · App | ✅ base · ⬜ mejoras 6.b (#20-#26) | ⬜ |
 | 7 · Explicación | ✅ plantillas | ⬜ · Gemini opcional |
 | 8 · Extras | ✅ (voz analizada) | ⬜ |
 | 9 · Demo y entrega | — | ⬜ |
