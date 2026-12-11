@@ -42,3 +42,6 @@ venv/
 *.db
 *.sqlite
 *.sqlite3
+
+# Material del IDIBELL descargado (no se publica)
+R1 *.txt
