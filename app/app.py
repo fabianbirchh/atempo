@@ -26,8 +26,8 @@ from pegasus import config, db, explain, features, narrator, predict, registry, 
 DPM = config.DAYS_PER_MONTH
 LIGHT_ICON = {"rojo": "🔴", "amarillo": "🟡", "verde": "🟢", "gris": "⚪", None: "·"}
 LIGHT_ORDER = {"rojo": 0, "amarillo": 1, "verde": 2, "gris": 3}
-PAGES = ["Pacientes", "Ficha", "Nueva visita", "Nuevo paciente", "Modelo"]
-PAGE_ICON = {"Pacientes": "◫", "Ficha": "◉", "Nueva visita": "＋", "Nuevo paciente": "◌", "Modelo": "◈"}
+PAGES = ["Inicio", "Pacientes", "Ficha", "Nueva visita", "Nuevo paciente", "Modelo"]
+PAGE_ICON = {"Inicio": "⌂", "Pacientes": "◫", "Ficha": "◉", "Nueva visita": "＋", "Nuevo paciente": "◌", "Modelo": "◈"}
 
 st.set_page_config(page_title="PEGasus", page_icon="🐴", layout="wide", initial_sidebar_state="expanded")
 ui.inject_css()
@@ -112,8 +112,41 @@ def fmt_window(w, has_r=False):
     return f"≈ {w:.0f} meses"
 
 
+# ── Inicio ────────────────────────────────────────────────────────────
+if page == "Inicio":
+    ui.welcome_hero()
+    b1, b2, _ = st.columns([1.1, 1, 3])
+    if b1.button("Abrir mis pacientes  →", type="primary", use_container_width=True):
+        go("Pacientes")
+    if b2.button("Ver un caso", use_container_width=True):
+        red = patients[patients["traffic_light"] == "rojo"]
+        go("Ficha", (red if len(red) else patients)["patient_id"].iloc[0])
+    st.markdown("<div style='height:36px'></div>", unsafe_allow_html=True)
+    f1, f2, f3 = st.columns(3)
+    f1.markdown(ui.feature("◷", "Pronóstico en cada visita",
+                           "Probabilidad de necesitar sonda y ventilación a 3, 6 y 12 meses, recalculada con "
+                           "toda la historia del paciente."), unsafe_allow_html=True)
+    f2.markdown(ui.feature("⟷", "La ventana segura",
+                           "Qué llegará antes, la deglución o la respiración, y cuántos meses quedan para una "
+                           "gastrostomía segura."), unsafe_allow_html=True)
+    f3.markdown(ui.feature("◎", "Explicable y para todos",
+                           "Por qué sale cada pronóstico, y un resumen en lenguaje claro para el médico, el "
+                           "paciente y la familia."), unsafe_allow_html=True)
+    st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
+    n_red = int((patients["traffic_light"] == "rojo").sum())
+    ui.kpi_row([
+        ui.kpi("Pacientes en seguimiento", len(patients), "datos de demo sintéticos"),
+        ui.kpi("Necesitan hablarlo ahora", n_red, "semáforo rojo", light="rojo"),
+        ui.kpi("C-index nutrición", f"{metrics['models']['main']['N']['c_index']:.2f}",
+               f"modelo {meta['version']} · {metrics.get('data_source')}"),
+        ui.kpi("C-index respiración", f"{metrics['models']['main']['R']['c_index']:.2f}",
+               "en pacientes que el modelo no vio"),
+    ])
+    st.markdown("<div class='pg-note' style='margin-top:22px'>Prototipo de investigación hecho en 40 horas. "
+                "No es un producto sanitario ni sustituye el criterio clínico.</div>", unsafe_allow_html=True)
+
 # ── Pacientes ─────────────────────────────────────────────────────────
-if page == "Pacientes":
+elif page == "Pacientes":
     p = patients.copy()
     p["orden"] = p["traffic_light"].map(LIGHT_ORDER).fillna(9)
     p = p.sort_values(["orden", "safe_window_months", "p_n_6m"], ascending=[True, True, False], na_position="last")
@@ -165,6 +198,8 @@ elif page == "Ficha":
     top1, top2 = st.columns([3, 2])
     with top2:
         pid = patient_selector()
+        patient_mode = st.toggle("Vista para el paciente", key="patient_mode",
+                                 help="Lenguaje sencillo, sin porcentajes: para enseñarla en la consulta.")
     hist = db.get_patient_history(conn, pid)
     pt = hist["patient"]
     frames = db.history_to_frames(hist)
@@ -178,7 +213,7 @@ elif page == "Ficha":
 
     dates = frames["dates"]
     idx = len(dates) - 1
-    if len(dates) > 1:
+    if len(dates) > 1 and not patient_mode:
         idx = st.select_slider("Máquina del tiempo · ver el pronóstico tal como salió en la visita",
                                options=list(range(len(dates))), value=len(dates) - 1,
                                format_func=lambda i: f"Visita {i + 1} · {dates[i]}")
@@ -189,6 +224,28 @@ elif page == "Ficha":
     pr, f = res["prediction"], res["features"]
     a = frames["alsfrs"]
     light = pr["traffic_light"]
+
+    if patient_mode:
+        lang = st.segmented_control("Idioma", config.LANGUAGES, default="es", key="pm_lang",
+                                    format_func=lambda x: {"es": "Castellano", "ca": "Català"}[x]) or "es"
+        payload = explain.build_payload(pt, res, "paciente", lang)
+        key = ("narr", pid, idx, "paciente", lang, meta["version"])
+        if key not in st.session_state:
+            with st.spinner("Preparando…"):
+                st.session_state[key] = narrator.narrate(payload)
+        text, _used = st.session_state[key]
+        body = "<br><br>".join(ui.esc(x) for x in text.split("\n\n") if x.strip())
+        ui.patient_card(light, ui.PATIENT_TITLE[lang][light], body)
+        st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
+        if light != "gris":
+            with st.container(border=True):
+                st.markdown("### " + ("¿Cuándo conviene hablarlo?" if lang == "es" else "Quan convé parlar-ne?"))
+                ui.patient_steps(light, lang)
+        st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown("### " + ("Preguntas para tu próxima visita" if lang == "es" else "Preguntes per a la propera visita"))
+            st.markdown(ui.questions(lang), unsafe_allow_html=True)
+        st.stop()
 
     if not is_last:
         st.info(f"Estás viendo la visita {idx + 1} de {len(dates)}. En «Evolución», lo que queda a la derecha "

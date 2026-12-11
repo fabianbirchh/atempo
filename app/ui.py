@@ -222,3 +222,85 @@ def window_bar(months_left, light, has_niv: bool = False) -> go.Figure:
                                  showgrid=False, zeroline=False, showline=False, tickfont=dict(color=MUTED, size=11)),
                       yaxis=dict(visible=False, range=[-1, 1]))
     return style_fig(fig)
+
+
+# ── Modo paciente ─────────────────────────────────────────────────────
+PATIENT_TITLE = {
+    "es": {"rojo": "Es un buen momento para hablar de la gastrostomía",
+           "amarillo": "Empezar a hablarlo, sin prisas",
+           "verde": "Por ahora, todo tranquilo",
+           "gris": "Ya te alimentas por sonda"},
+    "ca": {"rojo": "És un bon moment per parlar de la gastrostomia",
+           "amarillo": "Començar a parlar-ne, sense presses",
+           "verde": "De moment, tot tranquil",
+           "gris": "Ja t'alimentes per sonda"},
+}
+PATIENT_STEPS = {
+    "es": ["Ahora", "Próximas visitas", "Más adelante"],
+    "ca": ["Ara", "Properes visites", "Més endavant"],
+}
+PATIENT_QUESTIONS = {
+    "es": ["¿Qué es exactamente la gastrostomía y cómo se coloca?",
+           "¿Por qué es más segura cuando aún respiro bien?",
+           "¿Podré seguir comiendo por la boca si quiero?",
+           "¿Cómo es la recuperación y quién me ayudará en casa?"],
+    "ca": ["Què és exactament la gastrostomia i com es col·loca?",
+           "Per què és més segura quan encara respiro bé?",
+           "Podré continuar menjant per la boca si vull?",
+           "Com és la recuperació i qui m'ajudarà a casa?"],
+}
+
+
+def patient_card(light, title: str, text_html: str) -> None:
+    c = LIGHT_COLOR.get(light, LIGHT_COLOR[None])
+    st.markdown(
+        f'<div style="background:linear-gradient(180deg,#FFFFFF 0%,#FBFAFF 100%);border:1px solid #E8EBF0;'
+        f'border-radius:24px;padding:30px 32px;box-shadow:0 8px 30px rgba(15,23,42,.06)">'
+        f'<div style="display:flex;align-items:center;gap:10px">{dot(light, 12)}'
+        f'<span style="color:{c};font-weight:600;font-size:.85rem">{esc(LIGHT_LABEL.get(light, ""))}</span></div>'
+        f'<div style="font-size:1.7rem;font-weight:800;letter-spacing:-0.025em;color:#0F172A;margin:12px 0 14px;'
+        f'line-height:1.2">{esc(title)}</div>'
+        f'<div style="font-size:1.08rem;line-height:1.65;color:#334155">{text_html}</div></div>',
+        unsafe_allow_html=True)
+
+
+def patient_steps(light, lang: str = "es") -> None:
+    active = {"rojo": 0, "amarillo": 1, "verde": 2}.get(light)
+    cells = []
+    for i, name in enumerate(PATIENT_STEPS[lang]):
+        on = i == active
+        cells.append(
+            f'<div style="flex:1;text-align:center;padding:16px 8px;border-radius:14px;'
+            f'background:{"#EEF2FF" if on else "#F8FAFC"};border:1px solid {"#C7D2FE" if on else "#EEF1F5"}">'
+            f'<div style="font-weight:{700 if on else 500};color:{"#4F46E5" if on else "#94A3B8"};font-size:.98rem">'
+            f'{esc(name)}</div></div>')
+    st.markdown(f'<div style="display:flex;gap:10px">{"".join(cells)}</div>', unsafe_allow_html=True)
+
+
+def questions(lang: str = "es") -> str:
+    return "".join(
+        f'<div class="pg-factor"><span>{esc(q)}</span></div>' for q in PATIENT_QUESTIONS[lang])
+
+
+# ── Bienvenida ────────────────────────────────────────────────────────
+def welcome_hero() -> None:
+    st.markdown(
+        '<div style="padding:56px 8px 24px 8px;max-width:860px">'
+        '<div style="display:inline-flex;align-items:center;gap:8px;background:#EEF2FF;color:#4F46E5;'
+        'padding:6px 12px;border-radius:999px;font-size:.8rem;font-weight:600">'
+        'bitsxLaMarató 2026 · Reto IDIBELL</div>'
+        '<div style="font-size:3.3rem;font-weight:800;letter-spacing:-0.045em;line-height:1.05;color:#0F172A;'
+        'margin:20px 0 18px">Llegar a tiempo a la<br><span style="background:linear-gradient(90deg,#4F46E5,#7C3AED);'
+        '-webkit-background-clip:text;-webkit-text-fill-color:transparent">gastrostomía en la ELA</span></div>'
+        '<div style="font-size:1.2rem;line-height:1.6;color:#475569;max-width:720px">'
+        'En la ELA empeoran a la vez la capacidad de tragar y la de respirar. La gastrostomía es más segura '
+        'antes de que la respiración se debilite. PEGasus estima, en cada visita, qué llegará antes y '
+        'cuánto margen queda.</div></div>', unsafe_allow_html=True)
+
+
+def feature(icon: str, title: str, text: str) -> str:
+    return (f'<div class="pg-card"><div style="width:40px;height:40px;border-radius:12px;background:#EEF2FF;'
+            f'color:#4F46E5;display:flex;align-items:center;justify-content:center;font-size:1.2rem;'
+            f'font-weight:700">{esc(icon)}</div>'
+            f'<div style="font-weight:700;font-size:1.05rem;color:#0F172A;margin:14px 0 6px">{esc(title)}</div>'
+            f'<div style="color:#64748B;font-size:.92rem;line-height:1.55">{esc(text)}</div></div>')
