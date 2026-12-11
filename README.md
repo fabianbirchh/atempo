@@ -49,14 +49,14 @@ Detalle técnico en [docs/08_arquitectura.md](docs/08_arquitectura.md).
 
 ## Por qué es nuevo
 
-Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hacen **una única predicción** y **no modelan juntas** nutrición y respiración. Nosotros:
+Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hacen **una única predicción** y **no modelan juntas** nutrición y respiración. Es justo el hueco que señaló el IDIBELL en la presentación del reto. Nosotros:
 
 | Ellos | PEGasus |
 |---|---|
 | Una predicción en un momento | **Predicción dinámica** que se recalcula en cada visita (*landmarking*) |
 | Solo nutrición | **Nutrición vs. respiración vs. fallecimiento** como **riesgos competitivos** |
 | Cohortes pequeñas | Miles de pacientes de PRO-ACT |
-| Validación interna | **Validación dejando fuera ensayos enteros** + **calibración** |
+| Validación interna | **Validación dejando fuera ensayos enteros** + **calibración** + **validación externa del modelo de Lizio en PRO-ACT** |
 | Número para el médico | **Explicación por paciente** + **narrador para médico, paciente y familia** |
 | Modelo fijo | **Modelo adaptativo**: recalibración local y reentreno con versiones y control de calidad |
 | Artículo científico | **Herramienta de consulta**: pacientes, visitas nuevas, pronóstico al momento |
@@ -75,7 +75,8 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 │   ├── 05_etica.md          ← caso médico: límites, comunicación, privacidad
 │   ├── 06_plan.md           ← plan por horas, reparto, riesgos y preguntas al IDIBELL
 │   ├── 07_guia_desarrollo.md← 👈 EMPEZAD AQUÍ: puesta en marcha, mapa del código, orden de tareas
-│   └── 08_arquitectura.md   ← app del médico, BD, modelo adaptativo, métricas, narrador LLM
+│   ├── 08_arquitectura.md   ← app del médico, BD, modelo adaptativo, métricas, narrador LLM
+│   └── 09_novedades_slack.md← 🆕 datos recibidos, sesgos que pide el mentor, línea base de Lizio
 ├── data/                    ← ⚠ los datos reales NUNCA se suben (ver data/README.md)
 │   └── synthetic/           ← 3.000 pacientes sintéticos con formato PRO-ACT
 ├── src/pegasus/             ← código: datos → eventos → modelo → evaluación · BD · versiones/reentreno · predicción · explicación · narrador
@@ -99,11 +100,24 @@ streamlit run app/app.py   # interfaz
 
 ## Datos
 
-- **PRO-ACT** (principal): acceso con registro individual. **Los datos no se suben al repositorio ni se usan con asistentes de IA públicos**, porque así lo exigen sus condiciones.
-- **VOC-ALS** (extra opcional): voz de personas con ELA (Synapse).
+- **PRO-ACT** (principal): ✅ recibido del IDIBELL tras registrarnos. **Los datos no se suben al repositorio ni se usan con asistentes de IA públicos**, porque así lo exigen sus condiciones.
+- **VOC-ALS** (extra opcional): voz de personas con ELA (Synapse); hoja clínica y acústica recibida.
 - **Datos sintéticos** con el mismo formato (3.000 pacientes) en [`data/synthetic/`](data/synthetic/README.md), para desarrollar y para la demo pública.
 
 Más detalle en [docs/03_datos.md](docs/03_datos.md).
+
+## Las 6 preguntas del mentor (y nuestra respuesta)
+
+El Dr. Caravaca (IDIBELL) pidió responderlas antes de entregar. Las iremos completando con resultados.
+
+| Pregunta | Nuestra respuesta |
+|---|---|
+| 1. ¿Cuál es mi tiempo cero? | Cada **visita** del paciente (*landmark*): el momento en que el clínico tiene los datos |
+| 2. ¿Quién falta en mis datos? | Pacientes que no entran a ensayos: mayores, más inicio bulbar, progresores rápidos y quien ya lleva sonda o VNI. Lo decimos como limitación |
+| 3. ¿Cómo trato la censura y los riesgos competitivos? | Supervivencia con censura; **Cox por causa** + incidencia acumulada (**Aalen–Johansen**), con la **muerte como evento competidor** |
+| 4. ¿Predigo una necesidad o una decisión? | Principal: **la decisión** (ítem 3 ≤ 1 / 5b, ítem 12 ≤ 3). Secundario: **la necesidad** (pérdida de peso ≥ 10 %, FVC < 50 %) |
+| 5. ¿He partido por paciente y sin mirar al futuro? | Sí: partición por paciente, variables solo con datos pasados y **sin los ítems que definen el evento** (5a/5b para N, 12 para R) |
+| 6. ¿Calibra, y servirá fuera de PRO-ACT? | Calibración por horizonte, validación dejando fuera ensayos y comparación con Lizio 2026 (cohorte de consulta). Fuera de PRO-ACT: pendiente de validar con datos de Bellvitge |
 
 ## ⚠️ Aviso
 

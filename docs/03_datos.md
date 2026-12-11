@@ -4,13 +4,19 @@
 
 | Fuente | Qué tiene | Acceso | Uso en PEGasus |
 |---|---|---|---|
-| **[PRO-ACT](https://ncri1.partners.org/ProACT)** | 13.717 pacientes de 44 ensayos; ALSFRS(R) en ~9.750, FVC en ~9.430, constantes vitales, demografía, historia de ELA, fallecimientos, analíticas | Registro individual (en revisión) **o** a través del IDIBELL | **Principal:** eventos, entrenamiento y validación |
-| **[VOC-ALS](https://www.synapse.org/Synapse:syn53009474/files/)** | 153 personas (102 con ELA, 51 controles): vocales A/E/I/O/U y sílabas KA/PA/TA + `VOC-ALS.xlsx` con datos clínicos y acústicos | Cuenta de Synapse | **Extra:** ¿detecta la voz la afectación bulbar? (una sola visita por persona → no sirve para predecir *cuándo*) |
+| **[PRO-ACT](https://ncri1.partners.org/ProACT)** | 13.717 pacientes de 44 ensayos; ALSFRS(R) en ~9.750, FVC en ~9.430, constantes vitales, demografía, historia de ELA, fallecimientos, analíticas | ✅ **Recibido** (11/12) por DM de djg: `2026_07_28_PROACT_ALL_FORMS.zip`. Vía: registro en PRO-ACT + pedir copia a Alejandro o djg | **Principal:** eventos, entrenamiento y validación |
+| **[VOC-ALS](https://www.synapse.org/Synapse:syn53009474/files/)** | 153 personas (102 con ELA, 51 controles): vocales A/E/I/O/U y sílabas KA/PA/TA + `VOC-ALS.xlsx` con datos clínicos y acústicos | ✅ **Recibido** `VOC-ALS.xlsx` por DM de djg (los audios, vía Synapse) | **Extra:** ¿detecta la voz la afectación bulbar? (una sola visita por persona → no sirve para predecir *cuándo*) |
 | **Datos sintéticos** | Mismo formato que PRO-ACT, generados por nosotros | Libre | Desarrollo, pruebas y **demo pública** |
 
 Otras fuentes revisadas y descartadas para este fin de semana:
 - [Longitudinal ALS Cohort (Padua, Zenodo)](https://zenodo.org/records/17671190): sería ideal (ALSFRS-R, gastrostomía, espirometría), pero los datos requieren solicitud formal. El **diccionario de datos** sí es público y sirve de referencia.
 - [Answer ALS](https://data.answerals.org): requiere cuenta y acuerdo de uso.
+
+## Lo que PRO-ACT tiene y no tiene (presentación del IDIBELL)
+
+- **Sí:** ALSFRS y ALSFRS-R, peso, capacidad vital, analíticas, tratamientos, supervivencia.
+- **No:** fechas de gastrostomía ni de VNI, fechas de calendario (todo es relativo al inicio del ensayo), centro ni país.
+- **Criterios de entrada típicos:** 18–75 años, < 36 meses de enfermedad, capacidad vital ≥ 70 %, ítems 3 y 12 ≥ 3. Casi nadie entra con sonda o VNI, y la población es más leve que la de la consulta (supervivencia mediana 3,9 años frente a 2,6 en el registro poblacional).
 
 ## ⚠️ Restricciones de PRO-ACT (obligatorias)
 
@@ -23,7 +29,7 @@ Del acuerdo que se acepta al registrarse:
 - Los datos reales viven solo en `data/raw/` del portátil de quien tiene acceso, y **`.gitignore` impide subirlos**.
 - Todo el código se desarrolla y prueba con **datos sintéticos** y se ejecuta sobre los reales en local.
 - Para pedir ayuda: solo mensajes de error, **nunca filas de datos**.
-- Preguntar al IDIBELL si la copia que nos dan tiene las mismas condiciones.
+- La copia que nos ha pasado el IDIBELL es de PRO-ACT: **aplicamos las mismas condiciones**.
 
 ## Tablas de PRO-ACT que usaremos
 
@@ -43,7 +49,9 @@ Del acuerdo que se acepta al registrarse:
 
 | Problema | Solución |
 |---|---|
-| Fechas relativas (*delta*) | Convertir a días desde el inicio de síntomas |
+| Fechas relativas (*delta*) | Convertir a días desde el inicio de síntomas; entrada retardada si se usa ese eje |
+| No hay fechas de PEG ni VNI | Deducirlas de la escala (ítem 3, 5a/5b, ítem 12) |
+| Abandonos no aleatorios (se va quien empeora) | Decirlo como limitación; mirar si el abandono se asocia a caída rápida |
 | Escala antigua vs. revisada | Usar solo pacientes con ALSFRS-R para R por ítem 12; FVC como alternativa |
 | Seguimiento corto (~12–18 meses) → mucha censura | Modelos de supervivencia (no clasificación ingenua) |
 | Visitas irregulares | Variables con "tiempo desde la última visita"; pendientes robustas |

@@ -1,0 +1,144 @@
+R1
+11–13 de desembre de 2026
+Campus Nord UPC, Barcelona
+REPTE 1 · BITSXLAMARATÓ 2026
+Menjar i respirar amb seguretat
+Quan és el moment de la gastrostomia en l’ELA?
+Proposa
+(~10 s) Benvinguts. Som l’equip de l’IDIBELL i us presentem el Repte 1 que té com objectiu predir, per a cada persona amb ELA, el millor moment per col·locar la gastrostomia, tenint en compte alhora la nutrició i la respiració.
+1
+
+CONTEXTE
+Què és l’ELA?
+Esclerosi lateral amiotròfica: es perden les neurones que mouen els músculs. Cada persona evoluciona diferent: mesos o anys.
+Afecta:
+Moure’s
+Parlar
+Empassar
+Respirar
+Si costa empassar → gastrostomia
+Un tub a l’estómac per alimentar-se i hidratar-se amb seguretat.
+Si costa respirar → VNI
+Ventilació no invasiva: una mascareta que ajuda a respirar, sobretot de nit.
+Repte 1 · bitsxLaMarató 2026
+2
+(~30 s) L’ELA, esclerosi lateral amiotròfica, és una malaltia neurodegenerativa que afecta les motoneurones, les neurones que controlen els músculs. A poc a poc costa més moure’s, parlar, empassar i respirar, i no hi ha dues persones que evolucionin igual: en unes la deglució o la respiració s’afecten en pocs mesos, en altres triguen anys. Quan empassar es fa difícil, apareixen pèrdua de pes i risc d’aspiració, i la gastrostomia, un petit tub a l’estómac, permet mantenir la nutrició i la hidratació. Quan es debiliten els músculs respiratoris, la ventilació no invasiva ajuda a respirar amb una mascareta, sobretot de nit. Aquests dos esdeveniments són els que voldrem predir.
+2
+
+Guia EAN 2024
+CONTEXTE
+Ni massa aviat, ni massa tard
+Si s’espera massa
+La persona pot arribar desnodrida i amb una respiració tan feble que la intervenció esdevé arriscada.
+Si es fa massa aviat
+S’avança un procediment que potser encara no calia.
+Funció respiratòria
+Deglució i nutrició
+Nutrició compromesa
+Criteris de VNI
+Finestra per a la gastrostomia
+Temps →
+Esquema conceptual
+Repte 1 · bitsxLaMarató 2026
+4
+(~30 s) El problema és quan col·locar la gastrostomia. Alhora que costa més empassar, la respiració també s’afebleix i molts pacients necessitaran VNI. Si esperem massa, la persona arriba desnodrida i amb una respiració tan feble que la intervenció esdevé arriscada; si ens avancem, fem un procediment que potser encara no calia i retardem la intervenció per altres pacients que sí ho necessiten.
+
+Les guies estableixen recomanacions i hi ha models publicats (Lizio et al., 2026), però amb pocs pacients, una sola predicció i sense mirar nutrició i respiració alhora.
+3
+
+DADES
+ALSFRS-R: 12 ítems de 0 a 4 punts
+Bulbar
+Ítems 1–3 · 0–12
+1 Parla
+2 Salivació
+3 Deglució
+Motor fi
+Ítems 4–6 · 0–12
+4 Escriptura
+5a / 5b Tallar el menjar, sense / amb gastrostomia
+6 Vestir-se i higiene
+Motor gros
+Ítems 7–9 · 0–12
+7 Girar-se al llit
+8 Caminar
+9 Pujar escales
+Respiratori
+Ítems 10–12 · 0–12
+10 Dispnea
+11 Ortopnea
+12 Insuficiència respiratòria
+Gastrostomia: ítem 3 ≤ 1 (alimentació per sonda); el pas del 5a al 5b ho confirma.
+VNI: ítem 12 ≤ 3 (ús de BiPAP; 0 = invasiva).
+Compte: dades censurades per intervals entre visites.
+Repte 1 · bitsxLaMarató 2026
+3
+Revisió crítica de l’ALSFRS-Rwww.acpuchades.com
+(~30 s) L’ALSFRS-R és una escala funcional que hi trobareu a la majoria de conjunts de dades en que treballeu.
+
+Té 12 ítems de 0 a 4 (total 0–48, més baix és pitjor), agrupats en quatre subdominis de 3 ítems: bulbar, motor fi, motor gros i respiratori. Tres ítems us interessen especialment:
+
+- Per a la gastrostomia, el marcador principal és l’ítem 3, deglució: un 1 vol dir que necessita alimentació suplementària per sonda i un 0, alimentació exclusivament per sonda, de manera que ≤ 1 indica que ja s’alimenta per sonda. L’ítem 5 ho confirma: té dues versions, el 5a per a qui no porta gastrostomia i el 5b per a qui sí, i el canvi del 5a al 5b ens serveix de comprovació creuada.
+
+- L’ítem 12 puntua 3 si fa servir BiPAP de manera intermitent, 2 si és continu de nit, 1 si és continu dia i nit i 0 si hi ha ventilació invasiva: per tant, ≤ 3 marca l’inici de la VNI. L’ítem 11 (ortopnea) és un dels criteris per iniciar-la.
+
+Compte: només sabem que l’esdeveniment ha passat entre dues visites, i alguns assajos antics de PRO-ACT fan servir l’ALSFRS original, amb un sol ítem respiratori i sense ítem 12.
+4
+
+EL REPTE
+Podem anticipar, per a cada persona amb ELA, quan arribarà el moment de la gastrostomia i si la respiració es deteriorarà abans?
+Proposa: Institut d’Investigació Biomèdica de Bellvitge (IDIBELL)
+Repte 1 · bitsxLaMarató 2026
+5
+(~10 s) Aquesta és la pregunta central. Dues parts: quan caldrà la gastrostomia per motius nutricionals, i si la respiració arribarà abans als criteris de ventilació, cas en què convindria avançar-la.
+5
+
+Un model publicat: Lizio 2026
+EL REPTE
+Què us proposem construir
+1
+Predir la nutrició
+Quan començaran els problemes nutricionals importants, a partir de dades de consulta: ALSFRS-R, pes, funció respiratòria…
+2
+Predir la respiració
+Quan s’arribarà als criteris de VNI, i si serà abans que els problemes nutricionals.
+3
+Actualitzar a cada visita
+Aprofitar tota la informació acumulada per refinar la predicció.
+4
+Fer-ho entenedor
+Per al neuròleg, el pacient i la família: una app, un tauler, una visualització…
+Qualsevol enfocament val: estadística, ML, IA… i les solucions parcials també compten.
+Repte 1 · bitsxLaMarató 2026
+6
+(~35 s) Llavors dins d’aquest repte us fem quatre propostes:
+
+1. Predir quan apareixeran problemes nutricionals importants amb dades que es recullen habitualment.
+2. Predir quan la funció respiratòria arribarà als criteris de VNI i si passarà abans; en aquest cas, potser convindria avançar la gastrostomia.
+3. Que la predicció s’actualitzi a cada nova visita.
+4. Presentar-ho de manera entenedora també per al pacient, per tal d’ajudar al pacient a prendre una decisió més informada.
+6
+
+DADES
+Conjunts de dades
+PRO-ACT
+La base oberta més gran d’assajos clínics d’ELA: milers de pacients seguits en el temps.
+ALSFRS-R · pes · capacitat pulmonar · ventilació · supervivència
+Accés amb el vostre registre
+VOC-ALS
+Enregistraments de veu de persones amb ELA: la parla com a senyal de la deglució.
+Accés via Synapse
+Altres fonts
+Qualsevol altra font de dades oberta que us sigui útil, indicant-ne l’origen.
+Encara no us heu registrat a PRO-ACT o VOC-ALS, o l’accés no us ha arribat? Parleu amb nosaltres.
+Repte 1 · bitsxLaMarató 2026
+7
+Bibliografia i recursos adicionals
+(~20 s) No cal fer servir cap conjunt concret.
+
+PRO-ACT és el punt de partida natural: milers de pacients d’assajos amb ALSFRS-R, pes, capacitat vital, preguntes de respiració, ús de ventilació i supervivència. No hi consten directament les dates de gastrostomia ni d’inici de VNI, però es poden deduir de l’escala funcional (per exemple, el pas a l’ítem 5b de l’ALSFRS-R per a la gastrostomia i l’ítem 12 (R-3) per a la ventilació) i us ajudarem a fer-ho.
+
+VOC-ALS té enregistraments de veu, útils si voleu explorar la parla com a senyal de la deglució.
+
+Tots dos requereixen de registre gratuït, que us vam recomanar de fer abans de la hackathon; si algú encara no s’hi ha registrat o no té accés, que vingui a parlar amb nosaltres.
+7

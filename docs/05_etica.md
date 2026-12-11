@@ -19,7 +19,10 @@
 ## Limitaciones que diremos abiertamente
 
 - **Población de ensayo:** los pacientes de PRO-ACT son seleccionados (más jóvenes y de progresión más lenta que en la consulta). Los resultados pueden no trasladarse tal cual.
+- **Población de ensayo (en cifras, según el IDIBELL):** los criterios de entrada excluyen de media al 60 % de pacientes; la supervivencia mediana en ensayo es de 3,9 años frente a 2,6 en el registro poblacional. El modelo puede aprender una ELA más lenta y menos bulbar que la de la consulta.
 - **Eventos deducidos:** N y R se deducen de la escala, no son la fecha real de la intervención o del inicio de VNI.
+- **La etiqueta es una decisión, no biología:** el ítem 3 ≤ 1 o el 12 ≤ 3 dicen que el paciente *recibió* sonda o BiPAP, lo cual depende de la práctica del centro, la época y sus preferencias. Un modelo que aprende la práctica de ayer puede perpetuar sus retrasos. Por eso añadimos el análisis de "necesidad" y la decisión final es siempre compartida.
+- **Abandonos que no son al azar:** en los ensayos se va más quien empeora.
 - **Seguimiento corto:** los ensayos duran poco; las predicciones a largo plazo son menos fiables.
 - **Prototipo de 40 horas:** necesitaría validación externa con datos de práctica clínica (p. ej. de Bellvitge) antes de cualquier uso real.
 

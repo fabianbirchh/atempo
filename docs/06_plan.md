@@ -40,16 +40,23 @@
 | El LLM inventa cosas o no hay internet/clave | Media | *Prompt* cerrado + comprobación de cifras + **plantillas como plan B** |
 | Demasiado alcance (app + modelo + LLM + adaptativo) | Alta | Respetar el orden de prioridad; el adaptativo y el LLM son extras |
 
-## Preguntas para el IDIBELL (hacer ya)
+## Preguntas para el IDIBELL
 
-1. ¿Validan nuestras definiciones de N (ítem 3 ≤ 1 o 5b) y R (ítem 12 ≤ 3)? ¿Prefieren FVC < 50 % u ortopnea para R?
-2. ¿Qué horizonte es útil clínicamente: 3, 6 o 12 meses?
-3. ¿Tratamos la muerte como evento competidor?
-4. ¿Qué variables usa Lizio et al. 2026? ¿Tienen el artículo?
-5. ¿Qué querría ver un neurólogo en pantalla en una consulta de 15 minutos?
-6. ¿Los datos que nos facilitan tienen las mismas condiciones que PRO-ACT (prohibición de IA)?
-7. ¿Es aceptable usar un LLM (externo o local) para **redactar** los resultados del modelo, sin enviarle datos de PRO-ACT?
-8. ¿Podemos enseñar en la demo métricas de un modelo entrenado con PRO-ACT?
+Ya respondidas por el material del reto ([09_novedades_slack.md](09_novedades_slack.md)):
+- ✅ Definiciones de N (ítem 3 ≤ 1, 5b lo confirma) y R (ítem 12 ≤ 3): confirmadas.
+- ✅ Muerte: sí, **evento competidor** (Aalen–Johansen, causa-específico, Fine–Gray).
+- ✅ Lizio 2026: edad, subescala bulbar y FVC %, con la ecuación publicada. Artículo en la carpeta de bibliografía.
+- ✅ Datos: recibidos por DM de djg. Son PRO-ACT, así que mismas condiciones.
+
+Pendientes (preguntar a Alejandro en el canal del reto o en persona):
+1. ¿Qué horizonte es útil clínicamente: 3, 6 o 12 meses?
+2. ¿Podemos usar los valores del **ítem 3 previos al evento** como predictor de N? (Excluimos 5a/5b para N y el 12 para R.)
+3. Para "necesidad" frente a "procedimiento": ¿les parece bien pérdida de peso ≥ 10 % y FVC < 50 %?
+4. ¿Qué querría ver un neurólogo en pantalla en una consulta de 15 minutos?
+5. ¿Es aceptable usar un LLM (externo o local) para **redactar** los resultados del modelo, sin enviarle datos de PRO-ACT?
+6. ¿Podemos enseñar en la demo métricas de un modelo entrenado con PRO-ACT?
+
+Mentor de estadística disponible: **Sergi Ramírez** (FIB), para dudas de supervivencia y riesgos competitivos.
 
 ## Entrega (obligatorio para premio y créditos)
 - [ ] Proyecto subido a **Devpost** de la edición.

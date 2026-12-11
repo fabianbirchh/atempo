@@ -80,7 +80,7 @@ db ─────────────────────────�
 
 ## 5. Datos reales: protocolo
 
-1. Quien tiene acceso a PRO-ACT copia los CSV a `data/raw/` **en su portátil**.
+1. Quien tiene acceso descarga de Slack (DM de djg) `2026_07_28_PROACT_ALL_FORMS.zip`, lo descomprime y copia los CSV a `data/raw/` **en su portátil**. Ni el zip ni los CSV se suben (el `.gitignore` bloquea `data/raw/` y los `.zip`).
 2. Verifica nombres de columnas contra el diccionario y ajusta `load.py` si hace falta.
 3. Cambia `DATA_SOURCE = "raw"` en `config.py` **solo en local** (no subir ese cambio).
 4. Ejecuta el flujo. Los resultados agregados (métricas, figuras sin datos individuales) sí se pueden compartir.
