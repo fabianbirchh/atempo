@@ -148,6 +148,8 @@ Objetivo de recaudación: **4004 €** (1001 << 2; el 1001 viene de "Milú" ≈ 
 | 3. Plan Better | Sant Pau | Planificación con restricciones + producto | Sintéticos (24 sem., 10 pacientes) | Media | Bajo | Planificador en vivo |
 | 4. MuscleDecode | Vall d'Hebron | Visión + sistema basado en conocimiento | Desconocido (preguntar) | Alta | Alto (datos) | Muy vistosa si sale |
 
+> ✅ **Decisión final del equipo (11/12): Reto 1, ELA y gastrostomía (IDIBELL)** → proyecto **PEGasus**. Lo que sigue es el análisis previo a la decisión.
+
 ## Recomendación (actualizada tras las presentaciones)
 
 - **Reto 2 (EM):** el que mejor encaja con experiencia en apps de seguimiento de hábitos. Riesgo bajo, demo fuerte y puntúa diseño y usabilidad. El diferencial está en el arranque en frío, en un modelo por persona explicable y en un módulo de costes bien hecho.
