@@ -10,6 +10,16 @@
 
 ---
 
+## Pantallas de la app
+
+| Pantalla | Qué hace |
+|---|---|
+| **📋 Pacientes** | Lista de los pacientes del neurólogo con su semáforo, ordenada por urgencia de la ventana segura (*"3 pacientes entran en zona roja en los próximos 3 meses"*). Buscador. |
+| **🧑‍⚕️ Ficha** | Todo lo de la *Vista 1* (abajo) + historial de visitas + botón **"Explicar para…"** médico / paciente / familia. |
+| **➕ Nueva visita** | Formulario: 12 ítems ALSFRS-R (con 5a/5b), FVC %, peso. **Validación** (ítems 0–4; aviso al pasar de 5a a 5b: *"¿ya lleva gastrostomía?"*; alerta si la FVC cae > 10 puntos). Al guardar → **el modelo recalcula al momento** y se ve el cambio. |
+| **👤 Nuevo paciente** | Alias (sin nombre real), sexo, año de nacimiento, fecha de inicio y de diagnóstico, inicio bulbar/espinal, riluzol. |
+| **🧠 Modelo** | Versión vigente y su historial; métricas clínicas (C-index, calibración, curva de decisión, sensibilidad en el umbral); variables con hazard ratio e IC; botón **"Reentrenar con los datos nuevos"** → candidato vs. vigente → **"Promover"** (aprobación humana). |
+
 ## Vista 1 · Consulta (neurólogo)
 
 1. **Cabecera del paciente:** edad, tipo de inicio, meses desde el inicio, ΔFS.
@@ -23,7 +33,9 @@
 6. **¿Por qué?** Los 3 factores que más pesan, en frases.
 7. **Comparación con pacientes similares:** "de 100 pacientes parecidos, a los 6 meses…" (icon array).
 
-## Vista 2 · Paciente y familia
+## Vista 2 · Paciente y familia (redactada por el narrador)
+
+El texto lo redacta el **narrador** (Gemini, Ollama local o plantillas) a partir de la salida estructurada del modelo. **El narrador no sabe nada por sí mismo: solo pone en palabras lo que ha calculado el modelo** (ver [08_arquitectura.md §6](08_arquitectura.md)).
 
 Principios: **lenguaje claro, nada de porcentajes alarmantes, orientado a la acción**, sin curvas de supervivencia.
 
@@ -41,6 +53,8 @@ Principios: **lenguaje claro, nada de porcentajes alarmantes, orientado a la acc
 
 ## 💡 Ideas creativas (por orden de valor/esfuerzo)
 
+0. **🔄 Modelo adaptativo:** la predicción cambia con cada visita; el modelo se recalibra con el hospital y se reentrena con versiones y control de calidad. Mensaje: *"PEGasus aprende de cada hospital que lo usa, sin perder rigor"*.
+
 1. **🪟 "La ventana segura"**: en lugar de dos números sueltos, un concepto único y visual: *¿cuánto margen me queda para hacer la PEG con seguridad?* Es nuestra seña de identidad.
 2. **⏪ Máquina del tiempo:** un control deslizante que recorre las visitas pasadas del paciente y muestra cómo habría cambiado la predicción. Demuestra que es dinámica y **que habría avisado a tiempo**.
 3. **🔮 Simulador "¿y si…?":** *"Si en la próxima visita el ítem 3 baja a 2 y pierde 2 kg, ¿cómo cambia?"*. Ayuda al médico a entender el modelo.
@@ -50,12 +64,13 @@ Principios: **lenguaje claro, nada de porcentajes alarmantes, orientado a la acc
 
 ---
 
-## 🎬 Guion de la demo (3 minutos)
+## 🎬 Guion de la demo (3–4 minutos)
 
 1. **Gancho (20 s):** *"Cada comida puede ser un esfuerzo. Si la gastrostomía llega tarde, la operación se vuelve peligrosa. Si llega pronto, ocupa el hueco de otro paciente. ¿Cuándo es el momento?"*
 2. **Paciente real (sintético) (60 s):** se abre la vista de consulta y se recorre con la máquina del tiempo. En la visita 4 el semáforo pasa a 🔴: *"La respiración fallará antes. La ventana segura se cierra en ~4 meses."* Se muestran los factores.
-3. **Vista paciente (30 s):** el mismo mensaje, en lenguaje humano y en catalán.
-4. **Rigor (40 s):** una diapositiva: modelo vs. línea base vs. literatura, calibración, validación dejando fuera ensayos enteros.
-5. **Honestidad y futuro (30 s):** limitaciones (población de ensayo), siguiente paso (validar con datos de Bellvitge), extra de la voz.
+3. **Nueva visita en directo (30 s):** se añade una visita (baja el ítem 3, pierde 2 kg) → el pronóstico se recalcula al momento.
+4. **"Explicar para…" (30 s):** el mismo pronóstico redactado para el médico y para la familia, en catalán. *"El narrador no sabe medicina: solo explica lo que ha calculado el modelo."*
+5. **Modelo adaptativo + rigor (40 s):** pantalla 🧠 Modelo: métricas clínicas (no *accuracy*), calibración, curva de decisión; botón "Reentrenar" → v2 vs. v1 → promover.
+6. **Honestidad y futuro (20 s):** limitaciones (población de ensayo), siguiente paso (validar con datos de Bellvitge), extra de la voz.
 
 > En la DemoFair **se valora la demo, no el pitch**: que todo funcione en vivo con datos sintéticos (los reales no se pueden enseñar en público).

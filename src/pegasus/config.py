@@ -46,3 +46,26 @@ TRAFFIC_LIGHT = {
     "red_p6": 0.4,
     "yellow_p6": 0.2,
 }
+
+# ── App: base de datos y modelos ──────────────────────────────────────
+DB_PATH = ROOT / "data" / "pegasus.db"          # SQLite local (NO se sube)
+MODELS_DIR = ROOT / "models"                     # versiones del modelo (NO se sube)
+SEED_DEMO_PATIENTS = 40                          # pacientes sintéticos precargados en la BD
+
+# ── Modelo adaptativo: puerta de calidad para promover una versión ────
+PROMOTION_MAX_CINDEX_DROP = 0.01     # el candidato no puede perder más de esto de C-index
+PROMOTION_MAX_BRIER_INCREASE = 0.005 # ni empeorar la calibración más de esto
+RECALIBRATION_MIN_OUTCOMES = 30      # resultados locales mínimos para recalibrar
+
+# ── Semáforo: umbral elegido priorizando sensibilidad ─────────────────
+TARGET_SENSITIVITY = 0.85
+
+# ── Narrador LLM (ver .env.example) ───────────────────────────────────
+import os  # noqa: E402
+
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "templates")   # templates | gemini | ollama
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
+AUDIENCES = ["medico", "paciente", "familia"]
+LANGUAGES = ["es", "ca"]

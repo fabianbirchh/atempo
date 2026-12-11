@@ -37,3 +37,8 @@ venv/
 .DS_Store
 .idea/
 .vscode/
+
+# Base de datos local de la app (pacientes y visitas)
+*.db
+*.sqlite
+*.sqlite3

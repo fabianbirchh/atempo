@@ -12,6 +12,10 @@
    - recordar siempre que hable con su equipo médico.
 6. **Privacidad.** Datos solo en local; nada de datos reales en GitHub ni en herramientas de IA; cumplimiento de las condiciones de PRO-ACT.
 
+7. **El narrador LLM no decide ni sabe medicina.** Solo redacta la salida del modelo; *prompt* cerrado, comprobación automática de que las cifras coinciden y plantillas como plan B.
+8. **Minimización de datos hacia APIs externas (Gemini):** solo la salida estructurada del modelo, **sin nombre, historia clínica ni fechas exactas**; **nunca datos de PRO-ACT**. Para máxima privacidad, narrador local (Ollama).
+9. **Modelo adaptativo con control:** una versión nueva solo sustituye a la vigente si no empeora, con **aprobación humana**, historial de versiones y posibilidad de volver atrás; cada predicción guarda qué versión la hizo. En uso real, cada cambio requeriría validación clínica y el marco regulatorio de software sanitario.
+
 ## Limitaciones que diremos abiertamente
 
 - **Población de ensayo:** los pacientes de PRO-ACT son seleccionados (más jóvenes y de progresión más lenta que en la consulta). Los resultados pueden no trasladarse tal cual.
@@ -24,3 +28,5 @@
 - [ ] Rendimiento por **sexo, edad y tipo de inicio** (¿funciona igual para todos?).
 - [ ] **Análisis de sensibilidad** con definiciones alternativas de eventos.
 - [ ] Revisión de los textos de la vista paciente con el IDIBELL o un mentor clínico.
+- [ ] Probar el narrador con casos límite (riesgo muy alto, datos incompletos) y verificar que no inventa cifras ni recomendaciones.
+- [ ] Confirmar con el IDIBELL que usar un LLM (externo o local) para redactar resultados es aceptable.

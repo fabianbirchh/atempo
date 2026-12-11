@@ -9,3 +9,6 @@ plotly
 streamlit
 jupyter
 pytest
+google-genai
+python-dotenv
+requests

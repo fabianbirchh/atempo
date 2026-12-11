@@ -25,7 +25,9 @@ class CauseSpecificCox:
     """Modelo principal: un Cox por causa (N y R), tratando el otro evento y la muerte como censura.
 
     TODO:
-      - fit: CoxPHFitter para N y otro para R (con penalización ligera, p. ej. penalizer=0.1).
+      - fit: CoxPHFitter para N y otro para R con **LASSO** (penalizer=λ, l1_ratio=1.0) para
+        quedarse con pocas variables (8-10). Elegir λ por validación cruzada POR PACIENTE.
+      - summary: hazard ratio + IC 95 % de las variables que sobreviven (para la pantalla 🧠 Modelo).
       - predict_cumulative_incidence: a partir de los dos riesgos por causa, la incidencia
         acumulada de cada evento hasta h meses (con eventos que compiten, NO es 1 - S(t) de un
         solo modelo; ver Aalen-Johansen / fórmula de la incidencia acumulada).
@@ -44,6 +46,10 @@ class CauseSpecificCox:
         raise NotImplementedError
 
     def top_factors(self, row: pd.Series, k: int = 3) -> list[tuple[str, float]]:
+        raise NotImplementedError
+
+    def summary(self) -> pd.DataFrame:
+        """Variables seleccionadas con hazard ratio, IC 95 % y p-valor, por evento."""
         raise NotImplementedError
 
 

@@ -13,13 +13,29 @@ En la ELA empeoran a la vez **la capacidad de tragar** y **la de respirar**. La 
 
 ## Nuestra respuesta
 
-Una herramienta de **apoyo a la decisión**, no de decisión, que en cada visita:
+**La herramienta que el neurólogo tendría en la consulta.** Una aplicación web local donde están **sus pacientes**, puede **añadir pacientes y visitas nuevas**, y un **modelo entrenado y explicable** da al momento el pronóstico. Es de **apoyo a la decisión**, no de decisión.
+
+En cada visita:
 
 1. Estima la probabilidad de **necesitar soporte nutricional** (N) y **ventilación no invasiva** (R) en los próximos 3, 6 y 12 meses.
 2. Calcula **qué es más probable que llegue antes**, y por tanto **cuánto margen queda para una gastrostomía segura**: lo llamamos la **"ventana segura"**.
-3. **Explica** qué factores pesan en ese paciente concreto.
-4. **Se actualiza en cada visita** con toda la historia acumulada.
-5. Lo muestra de dos formas: una **vista para el neurólogo** y una **vista para el paciente y la familia**, en lenguaje humano.
+3. **Explica** qué factores pesan en ese paciente concreto (modelo de Cox con LASSO: pocas variables, hazard ratios con intervalo de confianza).
+4. Un **narrador LLM** (Gemini, local con Ollama, o plantillas) lo **redacta** para el **médico**, el **paciente** o la **familia**. *El LLM no sabe nada de medicina ni decide nada: solo pone en palabras lo que el modelo ha calculado.*
+5. **Es adaptativo** 🔄:
+   - la predicción de cada paciente **se actualiza en cada visita**;
+   - el modelo **se recalibra** con los pacientes del propio hospital;
+   - **se reentrena** cuando se conocen resultados nuevos, con **versiones** y una **puerta de calidad**: la versión nueva solo sustituye a la vigente si no empeora, y lo aprueba un humano.
+
+Lo evaluamos con **métricas clínicas, no *accuracy***: discriminación (C-index, AUC a 3/6/12 meses), **calibración** y **utilidad clínica** (curva de decisión), priorizando la **sensibilidad** en el semáforo.
+
+```
+📋 Pacientes ─► 🧑‍⚕️ Ficha: evolución + pronóstico + ventana segura + explicación
+                  ▲
+➕ Nueva visita ──┘ (ALSFRS-R, FVC, peso) → el modelo recalcula al momento
+🧠 Modelo: métricas, versiones, "reentrenar con datos nuevos" → candidato vs. vigente → promover
+```
+
+Detalle técnico en [docs/08_arquitectura.md](docs/08_arquitectura.md).
 
 ```
    Visita 1        Visita 2        Visita 3        Visita 4  ← hoy
@@ -41,7 +57,9 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 | Solo nutrición | **Nutrición vs. respiración vs. fallecimiento** como **riesgos competitivos** |
 | Cohortes pequeñas | Miles de pacientes de PRO-ACT |
 | Validación interna | **Validación dejando fuera ensayos enteros** + **calibración** |
-| Número para el médico | **Explicación por paciente** + **vista para paciente y familia** |
+| Número para el médico | **Explicación por paciente** + **narrador para médico, paciente y familia** |
+| Modelo fijo | **Modelo adaptativo**: recalibración local y reentreno con versiones y control de calidad |
+| Artículo científico | **Herramienta de consulta**: pacientes, visitas nuevas, pronóstico al momento |
 
 ## Estructura del repositorio
 
@@ -56,11 +74,12 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 │   ├── 04_producto.md       ← vistas, ideas creativas y guion de la demo
 │   ├── 05_etica.md          ← caso médico: límites, comunicación, privacidad
 │   ├── 06_plan.md           ← plan por horas, reparto, riesgos y preguntas al IDIBELL
-│   └── 07_guia_desarrollo.md← 👈 EMPEZAD AQUÍ: puesta en marcha, mapa del código, orden de tareas
+│   ├── 07_guia_desarrollo.md← 👈 EMPEZAD AQUÍ: puesta en marcha, mapa del código, orden de tareas
+│   └── 08_arquitectura.md   ← app del médico, BD, modelo adaptativo, métricas, narrador LLM
 ├── data/                    ← ⚠ los datos reales NUNCA se suben (ver data/README.md)
 │   └── synthetic/           ← 3.000 pacientes sintéticos con formato PRO-ACT
-├── src/pegasus/             ← código: load → events → features → models → evaluate, viz
-├── app/app.py               ← interfaz (Streamlit, 3 vistas)
+├── src/pegasus/             ← código: datos → eventos → modelo → evaluación · BD · versiones/reentreno · predicción · explicación · narrador
+├── app/app.py               ← la app del médico (Pacientes · Ficha · Nueva visita · Nuevo paciente · Modelo)
 ├── tests/                   ← test de eventos contra la "verdad" sintética
 ├── notebooks/               ← exploración y experimentos
 ├── tools/                   ← utilidades (generador de datos sintéticos)

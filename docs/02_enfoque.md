@@ -58,7 +58,8 @@ Un modelo **estático** desde la primera visita, al estilo de los publicados (Li
 1. Cada visita *t* de cada paciente es un **punto de referencia** (*landmark*).
 2. Desde ahí, el tiempo hasta N, R o D, truncado a 12 meses.
 3. **Cox por causa** (*cause-specific Cox*), uno para N y otro para R, tratando el otro evento y la muerte como censura. Con ellos se calcula la **incidencia acumulada** de cada evento.
-   - Interpretable: los coeficientes se pueden explicar a un neurólogo.
+   - **Con penalización LASSO** (`CoxPHFitter(penalizer=…, l1_ratio=1.0)`): se queda solo con las variables que aportan → modelo pequeño (8–10 variables) que cabe en una pantalla. El `penalizer` se elige por validación cruzada por paciente.
+   - Interpretable: **hazard ratio con intervalo de confianza** por variable; se puede explicar a un neurólogo.
    - Librerías: `lifelines`, `scikit-survival`.
 4. `P(R antes que N)` se obtiene combinando las dos curvas.
 
@@ -77,18 +78,28 @@ Ajustar una curva por paciente (lineal o por tramos) a la FVC y al ítem 3, y **
 | Partición | **Por paciente** (nunca por visita) |
 | Validación externa | **Dejar fuera ensayos enteros** (*leave-one-trial-out*): ¿funciona con pacientes de otro estudio? |
 | Discriminación | C-index; **AUC dependiente del tiempo** a 3, 6 y 12 meses |
-| **Calibración** | Gráfico de calibración + Brier: si dice 40 %, ¿pasa ~40 % de las veces? |
+| **Calibración** | Gráfico de calibración, pendiente de calibración y Brier: si dice 40 %, ¿pasa ~40 % de las veces? |
 | Utilidad clínica | **Curva de decisión** (*decision curve analysis*): ¿mejor que "operar a todos" o "a nadie"? |
+| Umbral del semáforo | **Sensibilidad** (prioritaria), especificidad, VPP y VPN en el umbral elegido |
+
+> **Por qué no *accuracy*:** es un pronóstico en el tiempo con censura, no una clasificación. La mayoría de visitas no tienen evento en 6 meses: un modelo que siempre dijera "no" sacaría buena *accuracy* y no serviría para nada. Y no es un **diagnóstico** (¿tiene la enfermedad?) sino un **pronóstico** (¿cuándo necesitará X?).
 | Equidad | Rendimiento por sexo, edad y tipo de inicio |
 | Comparativa | Línea base vs. modelo estático vs. modelo dinámico |
 
 ## 6. Explicabilidad
+- Global: **hazard ratios con intervalo de confianza** de las variables que sobreviven a LASSO. "Significativo" no basta (con miles de pacientes casi todo lo es): importa el **tamaño del efecto**.
 - Por paciente: los 3 factores que más empujan el riesgo, en lenguaje claro ("caída rápida del ítem de deglución", "8 % de peso perdido en 3 meses").
 - Global: importancia de variables + curvas de efecto (p. ej. cómo cambia el riesgo según la pendiente de la FVC).
 
-## 7. Pila tecnológica
+## 7. Modelo adaptativo y narrador
+
+- **Adaptativo** en tres niveles (paciente en cada visita · recalibración con el hospital · reentreno con versiones y puerta de calidad): ver [08_arquitectura.md §3](08_arquitectura.md).
+- **Narrador LLM** que solo redacta la salida del modelo para médico, paciente o familia: ver [08_arquitectura.md §6](08_arquitectura.md).
+
+## 8. Pila tecnológica
 - Python, `pandas`, `numpy`
 - `lifelines`, `scikit-survival`, `scikit-learn`, `lightgbm`, `shap`
 - `plotly` para gráficos interactivos
-- `streamlit` para la interfaz
-- Todo **en local**: los datos no salen del portátil.
+- `streamlit` para la interfaz + **SQLite** para pacientes y visitas
+- `google-genai` (Gemini) u **Ollama** (local) para el narrador; plantillas como plan B
+- Todo **en local**: los datos no salen del portátil (al LLM externo solo le llega la salida del modelo, sin datos identificativos).

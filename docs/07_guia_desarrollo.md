@@ -12,48 +12,64 @@ streamlit run app/app.py  # esqueleto de la interfaz
 ```
 
 - **LightGBM** (opcional, solo para el extra) necesita `brew install libomp` en Mac. Alternativa sin instalar nada: `sklearn.ensemble.HistGradientBoostingClassifier`.
+- Narrador: copiad `.env.example` a `.env`. Por defecto `LLM_PROVIDER=templates` (no necesita nada). Para Gemini, poned vuestra `GEMINI_API_KEY`; para local, instalad [Ollama](https://ollama.com) y `ollama pull llama3.2:3b`.
 - Para usar el paquete desde un notebook: `import sys; sys.path.insert(0, "../src")` y luego `from pegasus import load, events`.
 
 ## 2. Mapa del código
 
 ```
 src/pegasus/
-├── config.py    ← rutas, umbrales de eventos, horizontes (DATA_SOURCE: synthetic/raw)
+├── config.py    ← rutas, umbrales de eventos, horizontes, BD, LLM (DATA_SOURCE: synthetic/raw)
 ├── load.py      ← paso 1a: cargar y limpiar tablas
 ├── events.py    ← paso 1b: detectar N, R, muerte      ← EMPEZAR AQUÍ
 ├── features.py  ← paso 2: dataset de landmarks (variables por visita, sin mirar al futuro)
-├── models.py    ← paso 3: línea base, Cox por causa, (extra) gradient boosting
-├── evaluate.py  ← paso 4: C-index, AUC, calibración, comparativa
+├── models.py    ← paso 3: línea base, Cox por causa con LASSO, (extra) gradient boosting
+├── evaluate.py  ← paso 4: C-index, AUC, calibración, curva de decisión, métricas en el umbral
+├── registry.py  ← versiones del modelo: guardar, listar, cargar vigente, promover
+├── retrain.py   ← modelo adaptativo: recalibrar / reentrenar + puerta de calidad
+├── db.py        ← SQLite: pacientes, visitas, predicciones, resultados
+├── predict.py   ← pronóstico de un paciente de la BD con el modelo vigente
+├── explain.py   ← salida estructurada (JSON) + textos con plantillas
+├── narrator.py  ← LLM que redacta: Gemini · Ollama · plantillas
 └── viz.py       ← gráficos plotly para notebooks y app
-app/app.py       ← interfaz Streamlit (3 vistas)
+app/app.py       ← interfaz Streamlit (Pacientes · Ficha · Nueva visita · Nuevo paciente · Modelo)
 tests/           ← tests (events contra la verdad sintética)
 tools/           ← generador de datos sintéticos
+.env.example     ← LLM_PROVIDER, GEMINI_API_KEY… (copiar a .env, que no se sube)
 ```
+
+Arquitectura completa: [08_arquitectura.md](08_arquitectura.md).
 
 Cada función tiene un docstring con **qué recibe, qué devuelve y qué debe hacer** (`TODO`). Implementarla = sustituir `raise NotImplementedError`.
 
 ## 3. Orden de trabajo y dependencias
 
 ```
-load.py ──► events.py ──► features.py ──► models.py ──► evaluate.py
-   │            │                             │
-   └────────────┴──► viz.py ──► app/app.py ◄──┘
+load ─► events ─► features ─► models ─► evaluate ─► registry ─► retrain
+                                 │                     │
+db ──────────────────────────► predict ◄───────────────┘
+                                 │
+                              explain ─► narrator
+                                 │
+                       viz ─► app/app.py
 ```
 
 | # | Tarea | Depende de | Hecho cuando… |
 |---|---|---|---|
 | 1 | `load.py` | — | Las 5 tablas cargan con `subject_id` y `day` |
 | 2 | `events.py` | 1 | `pytest tests/test_events.py` pasa ✅ |
-| 3 | `viz.plot_trajectory` + vista Evolución | 1, 2 | Se ve la línea temporal de un paciente con eventos |
-| 4 | `features.py` | 1, 2 | Dataset de landmarks sin fugas de futuro; partición por paciente |
-| 5 | `BaselineModel` | 4 | C-index de la línea base calculado |
-| 6 | `CauseSpecificCox` | 4 | Curvas de N y R + P(R antes que N) por visita |
-| 7 | `evaluate.py` | 5, 6 | Tabla comparativa + gráfico de calibración |
-| 8 | App: riesgo, ventana segura, semáforo, factores | 6 | Demo de la vista consulta funcionando |
-| 9 | App: vista paciente + máquina del tiempo | 8 | Demo completa |
-| 10 | Datos reales | 2–7 | Mismo flujo con `DATA_SOURCE = "raw"` |
+| 3 | `db.py` + pantallas Pacientes / Nuevo paciente / Nueva visita | — | Se crean pacientes y visitas y se ven en la lista |
+| 4 | `viz.plot_trajectory` + ficha | 3 | Se ve la evolución de un paciente de la BD |
+| 5 | `features.py` | 1, 2 | Landmarks sin fugas de futuro; partición por paciente |
+| 6 | Línea base + Cox LASSO | 5 | Curvas de N y R + P(R antes que N); HR con IC |
+| 7 | `evaluate.py` | 6 | C-index, AUC, calibración, curva de decisión, sensibilidad en el umbral |
+| 8 | `registry.py` + `predict.py` | 3, 6 | Al guardar una visita, sale el pronóstico con el modelo vigente |
+| 9 | `explain.py` (plantillas) | 8 | Texto para médico, paciente y familia sin LLM |
+| 10 | `narrator.py` | 9 | Gemini u Ollama redactan; si fallan, plantillas |
+| 11 | `retrain.py` + pantalla 🧠 Modelo | 7, 8 | v2 vs. v1 y botón "Promover" |
+| 12 | Datos reales | 2–7 | Mismo flujo con `DATA_SOURCE = "raw"` |
 
-**En paralelo desde el minuto 0:** 1–2 (datos), bocetos de la app (3, 8), textos de la vista paciente, lectura sobre Cox por causa.
+**En paralelo desde el minuto 0:** 1–2 (datos), 3 (BD y pantallas, no depende del modelo), textos de las plantillas, lectura sobre Cox por causa y LASSO.
 
 ## 4. Cómo trabajamos con git
 
