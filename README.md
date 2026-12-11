@@ -77,7 +77,8 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 │   ├── 07_guia_desarrollo.md← 👈 EMPEZAD AQUÍ: puesta en marcha, mapa del código, orden de tareas
 │   ├── 08_arquitectura.md   ← app del médico, BD, modelo adaptativo, métricas, narrador LLM
 │   ├── 09_novedades_slack.md← datos recibidos, sesgos que pide el mentor, línea base de Lizio
-│   └── 10_paso_a_paso.md    ← 👣 HOJA DE RUTA: lo recorremos paso a paso
+│   ├── 10_paso_a_paso.md    ← 👣 HOJA DE RUTA: lo recorremos paso a paso
+│   └── 11_datos_reales.md   ← 📊 PRO-ACT: qué contiene, problemas resueltos, pacientes y eventos
 ├── data/                    ← ⚠ los datos reales NUNCA se suben (ver data/README.md)
 │   └── synthetic/           ← 3.000 pacientes sintéticos con formato PRO-ACT
 ├── src/pegasus/             ← código: datos → eventos → modelo → evaluación · BD · versiones/reentreno · predicción · explicación · narrador
@@ -100,7 +101,7 @@ python tools/train.py --tune       # entrena con datos sintéticos (~1 min) → 
 streamlit run app/app.py           # la app del médico (si no hay modelo, lo entrena sola)
 ```
 
-**Con los datos reales de PRO-ACT** (en local, sin IA y sin subir nada; ver [docs/07](docs/07_guia_desarrollo.md#5-datos-reales-protocolo)):
+**Con los datos reales de PRO-ACT** (en local y sin subir nada; ver [docs/07](docs/07_guia_desarrollo.md#5-datos-reales-protocolo)):
 
 ```bash
 python tools/check_data.py                          # ¿están las tablas y columnas? (solo nombres y recuentos)
@@ -124,7 +125,7 @@ La app sigue mostrando pacientes **sintéticos** de demo; el modelo que predice 
 
 ## Datos
 
-- **PRO-ACT** (principal): ✅ recibido del IDIBELL tras registrarnos. **Los datos no se suben al repositorio ni se usan con asistentes de IA públicos**, porque así lo exigen sus condiciones.
+- **PRO-ACT** (principal): ✅ recibido del IDIBELL tras registrarnos. **Los datos no se suben al repositorio.** Análisis descriptivo en [docs/11_datos_reales.md](docs/11_datos_reales.md).
 - **VOC-ALS** (extra opcional): voz de personas con ELA (Synapse); hoja clínica y acústica recibida.
 - **Datos sintéticos** con el mismo formato (3.000 pacientes) en [`data/synthetic/`](data/synthetic/README.md), para desarrollar y para la demo pública.
 

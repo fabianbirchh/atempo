@@ -47,6 +47,7 @@ FILE_KEYWORDS = {
     "history": ["alshistory", "als_history", "history"],
     "death": ["death"],
     "riluzole": ["riluzole"],
+    "svc": ["svc", "slowvital"],
 }
 
 ID_ALIASES = ["subject_id", "Subject_ID", "SubjectID", "subjectid", "SUBJECT_ID"]
@@ -136,17 +137,80 @@ def load_alsfrs(data_dir: Path | None = None) -> pd.DataFrame:
 
 
 # ── FVC ───────────────────────────────────────────────────────────────
+def _best(df: pd.DataFrame, pattern: str) -> pd.Series:
+    cols = [c for c in df.columns if re.search(pattern, c, re.I)]
+    return df[cols].apply(_num).max(axis=1) if cols else pd.Series(np.nan, index=df.index)
+
+
+# Factor para que Crapo 1981 coincida con el teórico que trae PRO-ACT (`subject_normal`):
+# en los 1.743 pacientes con ambos, mediana subject_normal / Crapo = 0,96 (correlación 0,93).
+CRAPO_TO_PROACT = 0.96
+
+
+def crapo_fvc_liters(height_cm, age, male):
+    """FVC teórica en litros (Crapo 1981)."""
+    return np.where(male == 1, 0.0600 * height_cm - 0.0214 * age - 4.650,
+                    0.0491 * height_cm - 0.0216 * age - 3.590)
+
+
 def load_fvc(data_dir: Path | None = None) -> pd.DataFrame:
-    """Una fila por medición: subject_id, day, fvc_pct (mejor de los intentos)."""
+    """Capacidad vital en % del teórico: subject_id, day, fvc_pct, vc_source.
+
+    En PRO-ACT muchas mediciones de FVC vienen SOLO en litros. Para pasarlas a %:
+      1. `pct_of_Normal_*` si existe                                 → "fvc_pct"
+      2. litros / teórico, con el teórico del propio paciente
+         (`subject_normal`, o deducido de sus filas con litros y %)  → "fvc_litros"
+      3. litros / (Crapo 1981 × 0,96) con talla, edad y sexo         → "fvc_crapo"
+    Pacientes sin ninguna FVC usable: capacidad vital LENTA (SVC, mismo concepto
+    clínico, valores algo más altos)                                 → "svc"
+    """
+    data_dir = Path(data_dir or config.DATA_DIR)
     f = load_table("fvc", data_dir)
     dc = _col(f, "Forced_Vital_Capacity_Delta", "FVC_Delta", "Delta")
     f = f.rename(columns={dc: "day"})
     f["day"] = _num(f["day"])
-    pct_cols = [c for c in f.columns if re.search(r"pct.*normal|percent", c, re.I)]
-    f["fvc_pct"] = f[pct_cols].apply(_num).max(axis=1) if pct_cols else np.nan
+    pct = _best(f, r"pct.*normal|percent")
+    liters = _best(f, r"liters")
+    nc = _col(f, "subject_normal", "Subject_Normal")
+    normal = _num(f[nc]) if nc else pd.Series(np.nan, index=f.index)
+    normal = normal.where(normal.between(1, 8))
+    normal = normal.fillna((liters / pct * 100).where(pct.between(5, 200)))
+    normal = normal.fillna(f["subject_id"].map(normal.groupby(f["subject_id"]).median()))
+    f["fvc_pct"], f["vc_source"] = pct, np.where(pct.notna(), "fvc_pct", None)
+    from_l = f["fvc_pct"].isna() & liters.notna() & normal.notna()
+    f.loc[from_l, "fvc_pct"] = liters[from_l] / normal[from_l] * 100
+    f.loc[from_l, "vc_source"] = "fvc_litros"
+
+    rest = f["fvc_pct"].isna() & liters.notna()
+    if rest.any():  # teórico de Crapo con talla, edad y sexo
+        try:
+            ref = (load_weight(data_dir).groupby("subject_id")["height_cm"].median().to_frame()
+                   .join(load_patients(data_dir).set_index("subject_id")[["age", "male"]]).dropna())
+            pred = pd.Series(crapo_fvc_liters(ref["height_cm"], ref["age"], ref["male"]) * CRAPO_TO_PROACT,
+                             index=ref.index)
+            crapo = f["subject_id"].map(pred.where(pred > 0.5))
+            ok = rest & crapo.notna()
+            f.loc[ok, "fvc_pct"] = liters[ok] / crapo[ok] * 100
+            f.loc[ok, "vc_source"] = "fvc_crapo"
+        except FileNotFoundError:
+            pass
+
     f.loc[(f["fvc_pct"] < 5) | (f["fvc_pct"] > 200), "fvc_pct"] = np.nan
     f = f.dropna(subset=["day", "fvc_pct"])
-    f = f.groupby(["subject_id", "day"], as_index=False)["fvc_pct"].max()
+    f = f.sort_values("fvc_pct").groupby(["subject_id", "day"], as_index=False).last()[
+        ["subject_id", "day", "fvc_pct", "vc_source"]]
+
+    try:  # SVC para quien no tiene ninguna FVC
+        s = load_table("svc", data_dir)
+        sdc = _col(s, "Slow_vital_Capacity_Delta", "SVC_Delta", "Delta")
+        s = pd.DataFrame({"subject_id": s["subject_id"], "day": _num(s[sdc]),
+                          "fvc_pct": _best(s, r"pct.*normal|percent"), "vc_source": "svc"})
+        s = s[~s["subject_id"].isin(f["subject_id"]) & s["fvc_pct"].between(5, 200)].dropna(subset=["day"])
+        s = s.groupby(["subject_id", "day"], as_index=False).agg(fvc_pct=("fvc_pct", "max"),
+                                                                 vc_source=("vc_source", "first"))
+        f = pd.concat([f, s], ignore_index=True)
+    except FileNotFoundError:
+        pass
     return f.sort_values(["subject_id", "day"]).reset_index(drop=True)
 
 
@@ -207,12 +271,18 @@ def load_patients(data_dir: Path | None = None) -> pd.DataFrame:
     pats = pd.DataFrame({"age": _first_valid(d, "age"), "male": _first_valid(d, "male")})
 
     h = load_table("history", data_dir)
-    sc = _col(h, "Site_of_Onset", "Site_of_Onset___Bulbar")
+    # Inicio: texto ("Onset: Bulbar", "Spinal"…) o columnas sí/no (Site_of_Onset___Bulbar…).
+    # "Limb and Bulbar" cuenta como bulbar (hay afectación bulbar desde el inicio).
+    h["bulbar_onset"] = np.nan
+    sc = _col(h, "Site_of_Onset")
     if sc:
         site = h[sc].astype(str).str.lower()
         h["bulbar_onset"] = np.where(h[sc].isna(), np.nan, site.str.contains("bulbar").astype(float))
-    else:
-        h["bulbar_onset"] = np.nan
+    flag = lambda name: _num(h[_col(h, name)]).fillna(0) > 0 if _col(h, name) else pd.Series(False, index=h.index)  # noqa: E731
+    bulb = flag("Site_of_Onset___Bulbar") | flag("Site_of_Onset___Limb_and_Bulbar")
+    other = flag("Site_of_Onset___Limb") | flag("Site_of_Onset___Spine") | flag("Site_of_Onset___Other")
+    h.loc[h["bulbar_onset"].isna() & bulb, "bulbar_onset"] = 1.0
+    h.loc[h["bulbar_onset"].isna() & other & ~bulb, "bulbar_onset"] = 0.0
     oc, dgc = _col(h, "Onset_Delta"), _col(h, "Diagnosis_Delta")
     h["onset_day"] = _num(h[oc]) if oc else np.nan
     h["diagnosis_day"] = _num(h[dgc]) if dgc else np.nan

@@ -15,7 +15,7 @@ except ImportError:  # pragma: no cover
     pass
 
 # ── Datos ─────────────────────────────────────────────────────────────
-# "synthetic" para desarrollar; "raw" para los datos reales (NUNCA con IA, NUNCA a GitHub)
+# "synthetic" para desarrollar; "raw" para los datos reales (NUNCA a GitHub)
 import os  # noqa: E402
 
 DATA_SOURCE = os.getenv("PEGASUS_DATA", "synthetic")   # o `PEGASUS_DATA=raw` sin tocar el código
@@ -30,6 +30,7 @@ FILES = {
     "history": "PROACT_ALSHISTORY.csv",
     "death": "PROACT_DEATHDATA.csv",
     "riluzole": "PROACT_RILUZOLE.csv",
+    "svc": "PROACT_SVC.csv",
 }
 
 DAYS_PER_MONTH = 30.44

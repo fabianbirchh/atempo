@@ -85,14 +85,14 @@ db ─────────────────────────�
 2. `python tools/check_data.py`: muestra solo nombres de archivo, columnas y recuentos. Si algo falla, ajustad `FILE_KEYWORDS` / `ITEM_COLUMNS` en `load.py` (esa salida sí se puede compartir).
 3. `python tools/train.py --data raw --tune --promote`: entrena, evalúa y activa el modelo. No hace falta tocar `config.py` (también vale `PEGASUS_DATA=raw`).
 4. Los resultados agregados (`reports/resultados_raw.md`, la tabla que imprime el script) sí se pueden compartir; `data/processed/`, `models/` y la BD se quedan en local.
-5. **Nada de IA con los datos reales.** Para pedir ayuda con un error: el mensaje de error, nunca filas.
+5. **IA con los datos reales:** la organización lo autorizó el 11/12 (*"Podéis utilizar IA para analizar los datos sin ningún problema, siempre que reviséis los resultados y comprobéis que sean correctos"*). Revisamos y comprobamos todo lo que salga. Los datos siguen sin subirse a GitHub.
 
 ## 6. Regla de la hackathon sobre IA
 
 > **Actualización (11/12):** la organización ha confirmado que **se puede usar IA para escribir el código**. El código de `src/`, `app/` y `tools/` lo ha escrito Claude con nosotros, comentado en castellano.
 
 Lo que **no cambia**:
-- **PRO-ACT prohíbe** usar asistentes de IA públicos con sus datos. La IA no ve, no abre y no analiza los datos reales: los ejecutamos nosotros en local y solo compartimos métricas agregadas, nombres de columnas o mensajes de error.
+- **Datos reales:** la organización autorizó (11/12) usar IA para analizar los datos, revisando y comprobando los resultados. Los datos no salen del portátil ni se suben a GitHub; lo que se publica son resultados agregados.
 - **Todo el equipo debe entender el código** (lo evalúa el jurado: "aprendizaje"). Reparto para explicarlo en la demo: datos y eventos · modelo y métricas · app y narrador.
 
 ## 7. Definición de "listo para la demo"

@@ -8,6 +8,6 @@
 
 ## Normas
 1. Los datos reales **no salen del portátil de quien tiene acceso**. Las condiciones de PRO-ACT prohíben compartir el acceso y divulgar los datos.
-2. **No se usan asistentes de IA públicos con los datos reales** (lo prohíbe el acuerdo de IA de PRO-ACT). Desarrollad y depurad con `synthetic/`; los datos reales los ejecuta solo quien tiene la cuenta.
+2. **IA con los datos reales:** la organización autorizó (11/12) usar IA para analizar los datos, revisando y comprobando los resultados.
 3. Para pedir ayuda con un error, pegad el mensaje de error, **nunca filas de datos**.
 4. Cuando se use otra fuente abierta, indicad su origen en `docs/03_datos.md`, tal como piden las bases.

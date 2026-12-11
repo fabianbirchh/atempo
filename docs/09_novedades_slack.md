@@ -10,7 +10,7 @@ Resumen de lo que ha pasado en el Slack de bitsxLaMarató 2026 y de las dos pres
   - `2026_07_28_PROACT_ALL_FORMS.zip`: copia de PRO-ACT (todas las tablas, versión del 28/07/2026).
   - `VOC-ALS.xlsx`: datos clínicos y acústicos de VOC-ALS.
 - Cómo se consiguen (lo dicen en el canal del reto): registrarse en PRO-ACT y **pedir una copia por DM a Alejandro o a djg**. Para VOC-ALS, registrarse en Synapse (suele ser automático) o pedirles una copia.
-- ⚠️ **Siguen valiendo las normas de PRO-ACT**: nada de IA con esos datos y nada en GitHub. Ver [03_datos.md](03_datos.md) y el protocolo de [07_guia_desarrollo.md §5](07_guia_desarrollo.md).
+- ⚠️ **Nada en GitHub.** Sobre IA: la organización autorizó (11/12) usar IA para analizar los datos, revisando y comprobando los resultados. Ver [03_datos.md](03_datos.md) y el protocolo de [07_guia_desarrollo.md §5](07_guia_desarrollo.md).
 
 **Qué hacer:** quien tiene acceso descarga los dos archivos desde Slack y los descomprime en `data/raw/` **de su portátil**. Después, verificar los nombres reales de tablas y columnas y ajustar `load.py` (issue #1 y #11).
 

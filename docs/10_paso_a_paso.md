@@ -6,7 +6,7 @@ El código ya está en el repo (commit `d95226c`), pero **lo vamos a recorrer pa
 - Un paso cada vez, en orden. Cada uno tiene **qué hacemos**, **dónde está** y **cuándo está hecho**.
 - Cuando un paso está hecho, marcad la casilla `[x]` y haced commit.
 - Si en un paso decidimos cambiar algo, se cambia ahí y no se avanza hasta que funcione.
-- Todos los pasos se pueden hacer con los datos **sintéticos**. Los pasos con 🔒 usan los **reales** de PRO-ACT: solo en local, sin IA y sin subir nada.
+- Todos los pasos se pueden hacer con los datos **sintéticos**. Los pasos con 🔒 usan los **reales** de PRO-ACT: solo en local y sin subir nada (la organización autorizó (11/12) usar IA para analizar los datos, revisando y comprobando los resultados).
 
 ---
 
