@@ -1,5 +1,7 @@
 # 04 · Producto, ideas y demo
 
+> 🧭 **Revisión del 11/12:** hallazgos, decisiones y propuestas priorizadas en [13_producto_explicabilidad.md](13_producto_explicabilidad.md). Si algo de aquí no coincide, manda el documento 13.
+
 ## Para quién
 
 | Persona | Qué necesita | Cuándo lo usa |

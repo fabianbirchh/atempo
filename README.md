@@ -79,7 +79,8 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 │   ├── 09_novedades_slack.md← datos recibidos, sesgos que pide el mentor, línea base de Lizio
 │   ├── 10_paso_a_paso.md    ← 👣 HOJA DE RUTA: lo recorremos paso a paso
 │   ├── 11_datos_reales.md   ← 📊 PRO-ACT: qué contiene, problemas resueltos, pacientes y eventos
-│   └── 12_voz_voc_als.md    ← 🎙️ VOC-ALS: ¿la voz avisa antes de que falle la deglución?
+│   ├── 12_voz_voc_als.md    ← 🎙️ VOC-ALS: ¿la voz avisa antes de que falle la deglución?
+│   └── 13_producto_explicabilidad.md ← 🧭 revisión de la app: decisiones, propuestas P0/P1/P2
 ├── data/                    ← ⚠ los datos reales NUNCA se suben (ver data/README.md)
 │   └── synthetic/           ← 3.000 pacientes sintéticos con formato PRO-ACT
 ├── src/pegasus/             ← código: datos → eventos → modelo → evaluación · BD · versiones/reentreno · predicción · explicación · narrador
@@ -101,7 +102,8 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 | IA | ✅ La organización permite usarla para el código y para analizar los datos, revisando los resultados |
 | Decisiones sobre los datos | ✅ Tomadas y justificadas, con sensibilidad ([docs/11 §6](docs/11_datos_reales.md#6-decisiones-tomadas-1112)) |
 | Revisión de pacientes | ✅ Hecha: dataset entero + 8 casos a mano; corregidos los eventos falsos por valores aislados ([docs/11 §7](docs/11_datos_reales.md#7-revisión-de-pacientes-paso-16-1112)) |
-| **Siguiente** | Paso a paso ([docs/10](docs/10_paso_a_paso.md)): entrenar con datos reales y evaluar (5.5) |
+| Revisión de producto y explicabilidad | ✅ Hecha: 13 hallazgos, 12 decisiones, propuestas priorizadas en las issues #20-#31 ([docs/13](docs/13_producto_explicabilidad.md)) |
+| **Siguiente** | Sábado: entrenar con datos reales y evaluar (5.5) → mejoras P0 (#20-#26) → congelar → demo |
 
 ## Cómo ejecutarlo
 
