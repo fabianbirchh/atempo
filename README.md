@@ -81,22 +81,43 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 │   └── synthetic/           ← 3.000 pacientes sintéticos con formato PRO-ACT
 ├── src/pegasus/             ← código: datos → eventos → modelo → evaluación · BD · versiones/reentreno · predicción · explicación · narrador
 ├── app/app.py               ← la app del médico (Pacientes · Ficha · Nueva visita · Nuevo paciente · Modelo)
-├── tests/                   ← test de eventos contra la "verdad" sintética
+├── tests/                   ← eventos contra la "verdad" sintética + pipeline y app
 ├── notebooks/               ← exploración y experimentos
-├── tools/                   ← utilidades (generador de datos sintéticos)
-└── reports/figures/         ← figuras para la demo
+├── tools/                   ← train.py (entrenar), check_data.py (comprobar datos reales), generador sintético
+└── reports/                 ← resultados agregados del entrenamiento (resultados_synthetic.md)
 ```
 
 ## Cómo ejecutarlo
 
-> 🚧 En construcción durante la hackathon. Guía completa en [docs/07_guia_desarrollo.md](docs/07_guia_desarrollo.md).
-
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-pytest -q                  # tests (se saltan hasta que se implementen los módulos)
-streamlit run app/app.py   # interfaz
+pytest -q                          # 11 tests: eventos, sin fugas, probabilidades válidas, app, narrador
+python tools/train.py --tune       # entrena con datos sintéticos (~1 min) → models/v1 + reports/
+streamlit run app/app.py           # la app del médico (si no hay modelo, lo entrena sola)
 ```
+
+**Con los datos reales de PRO-ACT** (en local, sin IA y sin subir nada; ver [docs/07](docs/07_guia_desarrollo.md#5-datos-reales-protocolo)):
+
+```bash
+python tools/check_data.py                          # ¿están las tablas y columnas? (solo nombres y recuentos)
+python tools/train.py --data raw --tune --promote   # entrena, evalúa y activa el modelo real
+```
+
+La app sigue mostrando pacientes **sintéticos** de demo; el modelo que predice es el que esté activo.
+
+### Qué hay implementado
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Datos | `load.py` | Lee las tablas de PRO-ACT (nombres de columna flexibles), unifica escala antigua/revisada, FVC, peso |
+| Eventos | `events.py` | N (ítem 3 ≤ 1 o 5b), R (ítem 12 ≤ 3), muerte; eventos de "necesidad" (peso −10 %, FVC < 50 %) |
+| Variables | `features.py` | 24 candidatas por visita usando **solo el pasado** (landmarking); ΔFS, pendientes, FVC, peso, King's |
+| Modelos | `models.py` | **Cox por causa + LASSO** (riesgos competitivos N/R/muerte) · línea base ΔFS · **Lizio 2026 AF-PM** |
+| Evaluación | `evaluate.py` | C-index, AUC dependiente del tiempo, Brier IPCW e IPA, calibración (Aalen–Johansen), curva de decisión, sensibilidad/VPP/VPN en el umbral |
+| Versiones | `registry.py`, `retrain.py` | v1, v2… con métricas; recalibración, reentreno, **puerta de calidad**, promoción humana, vuelta atrás, deriva |
+| App | `db.py`, `predict.py`, `app/app.py` | Pacientes (SQLite), visitas, semáforo, ventana segura, máquina del tiempo, simulador "¿y si…?" |
+| Explicación | `explain.py`, `narrator.py` | Plantillas es/ca para médico, paciente y familia; Gemini u Ollama con control de cifras |
 
 ## Datos
 

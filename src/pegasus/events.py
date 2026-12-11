@@ -1,54 +1,113 @@
 """
-Paso 1b · Detección de eventos  ← PRIMERA TAREA DEL EQUIPO
+Paso 1b · Detección de eventos.
 
-Para cada paciente, el PRIMER día en que ocurre cada evento (o NaN), y si ya lo
-tenía en la primera visita.
+Para cada paciente, el PRIMER día en que la escala muestra cada evento (o NaN),
+y si ya lo tenía en la primera visita. Definiciones confirmadas por el IDIBELL:
 
-Comprobad vuestro resultado con:  pytest tests/test_events.py
-(compara con data/synthetic/_GROUND_TRUTH.csv)
+  N (nutrición, la "decisión"): ítem 3 <= 1 (se alimenta por sonda) o ítem 5b puntuado.
+  R (respiración, la "decisión"): ítem 12 (R_3) <= 3 (usa BiPAP / VNI).
+
+Y, como análisis secundario de "necesidad" (docs/09 §4):
+  N_need: pérdida de peso >= 10 % respecto a la primera medición.
+  R_need: FVC < 50 % del teórico.
+
+Ojo: el evento real ocurrió en algún momento ENTRE la visita anterior y esta
+(censura por intervalo). Usamos la fecha de la visita en que se observa.
+
+Comprobación:  pytest tests/test_events.py  (compara con data/synthetic/_GROUND_TRUTH.csv)
 """
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
 from . import config
 
 
+def _first_day(df: pd.DataFrame, mask: pd.Series, index: pd.Index) -> pd.Series:
+    return df[mask].groupby("subject_id")["day"].min().reindex(index)
+
+
 def detect_nutrition_event(alsfrs: pd.DataFrame) -> pd.DataFrame:
-    """Evento N (soporte nutricional).
-
-    Entrada: salida de `load.load_alsfrs()`.
-    Salida: DataFrame con columnas [subject_id, N_day, N_at_baseline].
-
-    Regla (config): primera visita con ítem 3 <= N_SWALLOW_MAX
-                    o (si N_USE_Q5B) con el ítem 5b puntuado.
-    N_at_baseline = True si ya ocurre en la primera visita del paciente.
-    Pacientes sin evento: N_day = NaN.
-    """
-    raise NotImplementedError
+    """Evento N. Salida: [subject_id, N_day, N_at_baseline]."""
+    first = alsfrs.groupby("subject_id")["day"].min()
+    mask = alsfrs["q3"] <= config.N_SWALLOW_MAX
+    if config.N_USE_Q5B:
+        mask |= alsfrs["has_q5b"]
+    n_day = _first_day(alsfrs, mask, first.index)
+    return pd.DataFrame({
+        "subject_id": first.index,
+        "N_day": n_day.values,
+        "N_at_baseline": (n_day == first).values,
+    })
 
 
 def detect_respiratory_event(alsfrs: pd.DataFrame, fvc: pd.DataFrame | None = None,
                              use_fvc: bool = False) -> pd.DataFrame:
-    """Evento R (ventilación no invasiva).
+    """Evento R. Salida: [subject_id, R_day, R_at_baseline, R_definable].
 
-    Salida: [subject_id, R_day, R_at_baseline, R_definable].
-
-    Regla principal: primera visita con R_3_Respiratory_Insufficiency <= R_RESP_INSUF_MAX.
-    Solo es definible en pacientes con escala revisada (R_definable).
-    Alternativa (use_fvc=True): primera FVC < R_FVC_PCT_MAX.
+    Por el ítem 12 solo es definible con la escala revisada. Con `use_fvc=True`
+    se usa en su lugar la primera FVC < R_FVC_PCT_MAX (definible si hay FVC).
     """
-    raise NotImplementedError
+    first = alsfrs.groupby("subject_id")["day"].min()
+    if use_fvc:
+        if fvc is None:
+            raise ValueError("use_fvc=True necesita la tabla de FVC")
+        r_day = _first_day(fvc, fvc["fvc_pct"] < config.R_FVC_PCT_MAX, first.index)
+        definable = fvc.groupby("subject_id").size().reindex(first.index).fillna(0) > 0
+    else:
+        r_day = _first_day(alsfrs, alsfrs["r3"] <= config.R_RESP_INSUF_MAX, first.index)
+        definable = alsfrs.groupby("subject_id")["revised"].any().reindex(first.index).fillna(False)
+    r_day = r_day.where(definable)
+    return pd.DataFrame({
+        "subject_id": first.index,
+        "R_day": r_day.values,
+        "R_at_baseline": (r_day <= first).values,
+        "R_definable": definable.values.astype(bool),
+    })
+
+
+def detect_need_events(alsfrs: pd.DataFrame, fvc: pd.DataFrame,
+                       weight: pd.DataFrame) -> pd.DataFrame:
+    """Eventos de "necesidad" (análisis secundario): [subject_id, Nneed_day, Rneed_day]."""
+    idx = alsfrs.groupby("subject_id")["day"].min().index
+    w = weight.dropna(subset=["weight_kg"]).copy()
+    w["w0"] = w.groupby("subject_id")["weight_kg"].transform("first")
+    w["loss_pct"] = 100 * (w["w0"] - w["weight_kg"]) / w["w0"]
+    n_need = _first_day(w, w["loss_pct"] >= config.WEIGHT_LOSS_PCT, idx)
+    r_need = _first_day(fvc, fvc["fvc_pct"] < config.R_FVC_PCT_MAX, idx)
+    return pd.DataFrame({"subject_id": idx, "Nneed_day": n_need.values, "Rneed_day": r_need.values})
 
 
 def build_event_table(alsfrs: pd.DataFrame, fvc: pd.DataFrame,
-                      patients: pd.DataFrame) -> pd.DataFrame:
+                      patients: pd.DataFrame, weight: pd.DataFrame | None = None) -> pd.DataFrame:
     """Tabla final, una fila por paciente:
 
-    subject_id, last_day (última observación), N_day, R_day, death_day,
-    N_at_baseline, R_at_baseline, R_definable,
-    first_event ∈ {"N", "R", "D", "none"}, first_event_day.
+    subject_id, first_day, last_day (última visita con escala), N_day, R_day, death_day,
+    N_at_baseline, R_at_baseline, R_definable, first_event, first_event_day
+    (+ Nneed_day, Rneed_day si se pasa `weight`).
 
-    Ojo con los empates N y R en la misma visita: decidid una regla y documentadla.
+    first_event ∈ {"N", "R", "both", "D", "none"}.
+      - "both": N y R se observan en la misma visita (no sabemos cuál fue antes).
+      - "D": muere sin haber tenido ni N ni R observados.
     """
-    raise NotImplementedError
+    days = alsfrs.groupby("subject_id")["day"].agg(first_day="min", last_day="max")
+    ev = days.reset_index()
+    ev = ev.merge(detect_nutrition_event(alsfrs), on="subject_id", how="left")
+    ev = ev.merge(detect_respiratory_event(alsfrs), on="subject_id", how="left")
+    ev = ev.merge(patients[["subject_id", "death_day"]], on="subject_id", how="left")
+    if weight is not None:
+        ev = ev.merge(detect_need_events(alsfrs, fvc, weight), on="subject_id", how="left")
+
+    n, r, d = ev["N_day"], ev["R_day"], ev["death_day"]
+    inf = np.inf
+    nn, rr, dd = n.fillna(inf), r.fillna(inf), d.fillna(inf)
+    first_day = np.minimum(np.minimum(nn, rr), dd)
+    first = np.select(
+        [np.isinf(first_day), (nn == rr) & (nn == first_day), nn == first_day, rr == first_day],
+        ["none", "both", "N", "R"],
+        default="D",
+    )
+    ev["first_event"] = first
+    ev["first_event_day"] = np.where(np.isinf(first_day), np.nan, first_day)
+    return ev

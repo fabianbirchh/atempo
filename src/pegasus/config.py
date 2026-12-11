@@ -8,9 +8,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
+try:  # carga .env si existe (claves de API; .env NO se sube a GitHub)
+    from dotenv import load_dotenv
+    load_dotenv(ROOT / ".env")
+except ImportError:  # pragma: no cover
+    pass
+
 # ── Datos ─────────────────────────────────────────────────────────────
 # "synthetic" para desarrollar; "raw" para los datos reales (NUNCA con IA, NUNCA a GitHub)
-DATA_SOURCE = "synthetic"
+import os  # noqa: E402
+
+DATA_SOURCE = os.getenv("PEGASUS_DATA", "synthetic")   # o `PEGASUS_DATA=raw` sin tocar el código
 DATA_DIR = ROOT / "data" / DATA_SOURCE
 PROCESSED_DIR = ROOT / "data" / "processed"
 
@@ -40,12 +48,14 @@ MAX_FOLLOWUP_MONTHS = 12   # truncado desde cada landmark
 RANDOM_STATE = 42
 TEST_SIZE = 0.2            # partición POR PACIENTE
 
-# ── Semáforo de la ventana segura (a calibrar) ────────────────────────
-TRAFFIC_LIGHT = {
-    "red_p_r_before_n": 0.5,   # P(R antes que N) por encima → rojo si además el riesgo a 6 m es alto
-    "red_p6": 0.4,
-    "yellow_p6": 0.2,
-}
+# ── Semáforo y ventana segura ─────────────────────────────────────────
+# Rojo: P(N a 6 m) >= umbral elegido por sensibilidad (se guarda con el modelo) o ventana <= 3 m.
+# Amarillo: P(N a 6 m) >= la mitad del umbral, P(N a 12 m) >= umbral o ventana <= 6 m.
+SAFE_WINDOW_R_RISK = 0.25      # ventana segura = meses hasta que P(criterios de VNI) llega al 25 %
+RED_WINDOW_MONTHS = 3
+YELLOW_WINDOW_MONTHS = 6
+R_FIRST_ALERT = 0.5            # P(R antes que N) >= esto → "valorar adelantar la gastrostomía"
+DEFAULT_THRESHOLD_N6 = 0.2     # si el modelo no trae umbral
 
 # ── App: base de datos y modelos ──────────────────────────────────────
 DB_PATH = ROOT / "data" / "pegasus.db"          # SQLite local (NO se sube)
@@ -61,7 +71,6 @@ RECALIBRATION_MIN_OUTCOMES = 30      # resultados locales mínimos para recalibr
 TARGET_SENSITIVITY = 0.85
 
 # ── Narrador LLM (ver .env.example) ───────────────────────────────────
-import os  # noqa: E402
 
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "templates")   # templates | gemini | ollama
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")

@@ -7,8 +7,9 @@ git clone https://github.com/fabianbirchh/bitsxmarato-pegasus.git
 cd bitsxmarato-pegasus
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-pytest -q                 # al principio: todo "skipped" (falta implementar)
-streamlit run app/app.py  # esqueleto de la interfaz
+pytest -q                 # 11 tests
+python tools/train.py     # entrena el modelo con datos sintéticos
+streamlit run app/app.py  # la app del médico
 ```
 
 - **LightGBM** (opcional, solo para el extra) necesita `brew install libomp` en Mac. Alternativa sin instalar nada: `sklearn.ensemble.HistGradientBoostingClassifier`.
@@ -40,7 +41,7 @@ tools/           ← generador de datos sintéticos
 
 Arquitectura completa: [08_arquitectura.md](08_arquitectura.md).
 
-Cada función tiene un docstring con **qué recibe, qué devuelve y qué debe hacer** (`TODO`). Implementarla = sustituir `raise NotImplementedError`.
+Todo está implementado y comentado en castellano. Cada función tiene un docstring con qué recibe, qué devuelve y por qué. Antes de la demo, cada uno debería poder explicar su parte (ver §6).
 
 ## 3. Orden de trabajo y dependencias
 
@@ -81,16 +82,18 @@ db ─────────────────────────�
 ## 5. Datos reales: protocolo
 
 1. Quien tiene acceso descarga de Slack (DM de djg) `2026_07_28_PROACT_ALL_FORMS.zip`, lo descomprime y copia los CSV a `data/raw/` **en su portátil**. Ni el zip ni los CSV se suben (el `.gitignore` bloquea `data/raw/` y los `.zip`).
-2. Verifica nombres de columnas contra el diccionario y ajusta `load.py` si hace falta.
-3. Cambia `DATA_SOURCE = "raw"` en `config.py` **solo en local** (no subir ese cambio).
-4. Ejecuta el flujo. Los resultados agregados (métricas, figuras sin datos individuales) sí se pueden compartir.
+2. `python tools/check_data.py`: muestra solo nombres de archivo, columnas y recuentos. Si algo falla, ajustad `FILE_KEYWORDS` / `ITEM_COLUMNS` en `load.py` (esa salida sí se puede compartir).
+3. `python tools/train.py --data raw --tune --promote`: entrena, evalúa y activa el modelo. No hace falta tocar `config.py` (también vale `PEGASUS_DATA=raw`).
+4. Los resultados agregados (`reports/resultados_raw.md`, la tabla que imprime el script) sí se pueden compartir; `data/processed/`, `models/` y la BD se quedan en local.
 5. **Nada de IA con los datos reales.** Para pedir ayuda con un error: el mensaje de error, nunca filas.
 
 ## 6. Regla de la hackathon sobre IA
 
-> Se puede usar IA como ayuda, pero **no para generar directamente el código final**, y todo el equipo debe entender el código.
+> **Actualización (11/12):** la organización ha confirmado que **se puede usar IA para escribir el código**. El código de `src/`, `app/` y `tools/` lo ha escrito Claude con nosotros, comentado en castellano.
 
-Usadla para entender conceptos, diseñar, revisar y depurar. El código de `src/` y `app/` lo escribís vosotros.
+Lo que **no cambia**:
+- **PRO-ACT prohíbe** usar asistentes de IA públicos con sus datos. La IA no ve, no abre y no analiza los datos reales: los ejecutamos nosotros en local y solo compartimos métricas agregadas, nombres de columnas o mensajes de error.
+- **Todo el equipo debe entender el código** (lo evalúa el jurado: "aprendizaje"). Reparto para explicarlo en la demo: datos y eventos · modelo y métricas · app y narrador.
 
 ## 7. Definición de "listo para la demo"
 

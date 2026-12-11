@@ -2,34 +2,97 @@
 Narrador LLM: "el modelo no sabe nada, solo explica".
 
 El LLM NO calcula, NO predice y NO decide. Recibe el JSON de `explain.build_payload`
-y lo redacta para la audiencia. Proveedores: gemini (API) · ollama (local) · templates.
-Si algo falla → `explain.render_template` (plan B). Ver docs/08_arquitectura.md §6.
+(sin datos identificativos y nunca datos de PRO-ACT) y lo redacta para la audiencia.
+Proveedores: gemini (API de Google) · ollama (local) · templates.
+Si algo falla, o el texto trae una cifra que no está en el JSON → plantillas (plan B).
 """
 from __future__ import annotations
+
+import json
+import os
+import re
 
 from . import config, explain
 
 SYSTEM_PROMPT = """Eres un asistente que REDACTA resultados de un modelo de pronóstico de ELA.
 Reglas:
 - Usa SOLO la información del JSON. No añadas diagnósticos, tratamientos, cifras ni datos que no estén.
-- Adapta el tono a la audiencia indicada ("medico", "paciente", "familia") y al idioma ("es" o "ca").
-- Para "paciente" y "familia": lenguaje sencillo, sin porcentajes, sin hablar de supervivencia, orientado a la conversación con el equipo médico.
+- Adapta el tono a la audiencia indicada ("medico", "paciente", "familia") y escribe en el idioma indicado ("es" = castellano, "ca" = catalán).
+- "medico": conciso y técnico (riesgos a 6 y 12 meses, probabilidad de que la respiración llegue antes, ventana segura, factores, versión del modelo).
+- "paciente" y "familia": lenguaje sencillo y cálido, SIN porcentajes ni números de riesgo, sin hablar de supervivencia ni de muerte, orientado a la conversación con el equipo médico. Para la familia, añade qué observar en casa y qué preguntar en la próxima visita.
+- Máximo 150 palabras.
 - Termina siempre recordando que la decisión la toma el equipo médico junto al paciente.
 """
 
+NUM_RE = re.compile(r"\d+(?:[.,]\d+)?")
 
-def narrate(payload: dict, provider: str = config.LLM_PROVIDER) -> tuple[str, str]:
-    """Devuelve (texto, proveedor_usado).
 
-    TODO:
-      - provider == "gemini": cliente `google.genai` con GEMINI_API_KEY (de .env, con python-dotenv).
-      - provider == "ollama": POST a f"{OLLAMA_URL}/api/chat" con OLLAMA_MODEL.
-      - Validar con `numbers_match`; si no coincide, hay error o falta la clave → plantillas.
-    """
-    raise NotImplementedError
+def _user_prompt(payload: dict) -> str:
+    return "Redacta la explicación a partir de este JSON:\n" + json.dumps(payload, ensure_ascii=False, indent=1)
+
+
+def _gemini(payload: dict) -> str:
+    key = os.getenv("GEMINI_API_KEY")
+    if not key:
+        raise RuntimeError("Falta GEMINI_API_KEY en .env")
+    from google import genai
+    from google.genai import types
+    client = genai.Client(api_key=key)
+    resp = client.models.generate_content(
+        model=config.GEMINI_MODEL, contents=_user_prompt(payload),
+        config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, temperature=0.2,
+                                           max_output_tokens=600))
+    return (resp.text or "").strip()
+
+
+def _ollama(payload: dict) -> str:
+    import requests
+    r = requests.post(f"{config.OLLAMA_URL}/api/chat", timeout=90, json={
+        "model": config.OLLAMA_MODEL, "stream": False, "options": {"temperature": 0.2},
+        "messages": [{"role": "system", "content": SYSTEM_PROMPT},
+                     {"role": "user", "content": _user_prompt(payload)}]})
+    r.raise_for_status()
+    return r.json()["message"]["content"].strip()
+
+
+def narrate(payload: dict, provider: str | None = None) -> tuple[str, str]:
+    """Devuelve (texto, proveedor_usado). Ante cualquier problema → plantillas."""
+    provider = provider or config.LLM_PROVIDER
+    if provider in ("gemini", "ollama"):
+        try:
+            text = _gemini(payload) if provider == "gemini" else _ollama(payload)
+            if text and numbers_match(text, payload):
+                return text, provider
+            reason = "cifras que no están en el JSON" if text else "respuesta vacía"
+            return explain.render_template(payload), f"plantillas (el LLM devolvió {reason})"
+        except Exception as e:  # noqa: BLE001 — sin clave, sin red, sin Ollama…
+            return explain.render_template(payload), f"plantillas ({provider} no disponible: {type(e).__name__})"
+    return explain.render_template(payload), "plantillas"
+
+
+def _payload_numbers(obj) -> set[str]:
+    out = set()
+    if isinstance(obj, dict):
+        for v in obj.values():
+            out |= _payload_numbers(v)
+    elif isinstance(obj, (list, tuple)):
+        for v in obj:
+            out |= _payload_numbers(v)
+    elif isinstance(obj, bool) or obj is None:
+        pass
+    elif isinstance(obj, (int, float)):
+        out |= {str(int(round(obj))), f"{obj:g}".replace(".", ","), f"{obj:g}"}
+    else:
+        out |= set(NUM_RE.findall(str(obj)))
+        out |= {str(int(n)) for n in re.findall(r"\d+", str(obj))}
+    return out
 
 
 def numbers_match(text: str, payload: dict) -> bool:
-    """Comprobación de seguridad: todos los números que aparecen en el texto deben
-    existir en el payload (p. ej. 35 %, 4 meses). Si el LLM se inventa una cifra → False."""
-    raise NotImplementedError
+    """Comprobación de seguridad: todos los números del texto deben estar en el payload.
+    Se permiten además los horizontes (3, 6, 12 meses) y el ítem de la escala (1-12)."""
+    allowed = _payload_numbers(payload) | {str(h) for h in config.HORIZONS_MONTHS} | {str(i) for i in range(1, 13)}
+    for n in NUM_RE.findall(text):
+        if n not in allowed and n.replace(",", ".") not in allowed and str(int(float(n.replace(",", ".")))) not in allowed:
+            return False
+    return True

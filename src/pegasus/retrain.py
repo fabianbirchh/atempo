@@ -1,43 +1,264 @@
 """
-Modelo adaptativo: recalibrar y reentrenar con control de calidad
-(docs/08_arquitectura.md §3).
+Entrenamiento, evaluación y modelo adaptativo (docs/08_arquitectura.md §3).
 
-Nivel 1 (cada visita) ya lo da el landmarking en `predict.py`.
-Aquí están los niveles 2 (recalibración local) y 3 (reentreno).
+  Nivel 1 (cada visita): el landmarking de `predict.py` ya usa toda la historia.
+  Nivel 2 (hospital):    `recalibrate` ajusta la escala de riesgo a lo observado.
+  Nivel 3 (modelo):      `train_candidate` + `passes_quality_gate` + promoción humana.
 """
 from __future__ import annotations
 
-from . import config
+import copy
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from . import config, events, evaluate as E, features, load, models
+
+DPM = config.DAYS_PER_MONTH
 
 
-def collect_training_data(conn) -> "tuple":
-    """Une los datos base (PRO-ACT o sintéticos) con las visitas y `outcomes` de la BD.
+# ── Datos base ────────────────────────────────────────────────────────
+def landmarks_for_source(source: str | None = None, use_cache: bool = True) -> pd.DataFrame:
+    """Dataset de landmarks de una fuente ("synthetic" o "raw"), con caché en data/processed/
+    (carpeta que NO se sube a GitHub)."""
+    source = source or config.DATA_SOURCE
+    cache = config.PROCESSED_DIR / f"landmarks_{source}.pkl"
+    if use_cache and cache.exists():
+        return pd.read_pickle(cache)
+    d = load.load_all(config.ROOT / "data" / source)
+    ev = events.build_event_table(d["alsfrs"], d["fvc"], d["patients"], d["weight"])
+    lm = features.build_landmark_dataset(d["alsfrs"], d["fvc"], d["weight"], d["patients"], ev)
+    config.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    lm.to_pickle(cache)
+    return lm
 
-    ⚠ Solo sirven para reentrenar los pacientes cuyo resultado ya se conoce
-    (o que llevan suficiente seguimiento sin evento = censura).
+
+# ── Entrenar y evaluar ────────────────────────────────────────────────
+def evaluate_model(model, test: pd.DataFrame, train: pd.DataFrame) -> dict:
+    """Métricas de N y R de un modelo de supervivencia en el conjunto de prueba."""
+    p = model.predict_cumulative_incidence(test)
+    return {ev: E.evaluate_event(test, p, ev, train) for ev in ["N", "R"]}
+
+
+def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | None = None,
+                       tune: bool = False, extra_train: pd.DataFrame | None = None,
+                       split: tuple[pd.DataFrame, pd.DataFrame] | None = None,
+                       verbose: bool = True) -> tuple[models.CauseSpecificCox, dict]:
+    """Entrena el modelo principal y lo compara con la línea base y con Lizio 2026.
+
+    Devuelve (modelo, métricas). Las métricas solo contienen valores AGREGADOS
+    (se pueden compartir aunque el modelo se entrene con PRO-ACT).
     """
-    raise NotImplementedError
+    t0 = time.time()
+    log = print if verbose else (lambda *a, **k: None)
+    train, test = split or features.patient_split(lm)
+    if extra_train is not None and len(extra_train):
+        train = pd.concat([train, extra_train], ignore_index=True)
+    log(f"Entrenamiento: {train['subject_id'].nunique()} pacientes · prueba: {test['subject_id'].nunique()}")
+
+    tuning = None
+    if tune:
+        log("Eligiendo la fuerza de LASSO (validación cruzada por paciente)…")
+        penalizer, tuning = models.choose_penalizer(train)
+    penalizer = penalizer or 0.02
+
+    main = models.CauseSpecificCox(penalizer=penalizer).fit(train)
+    base = models.BaselineModel().fit(train)
+    lizio = models.LizioAFPM().fit(train)
+    log(f"Modelos ajustados en {time.time() - t0:.0f} s")
+
+    p_main = main.predict_cumulative_incidence(test)
+    p_base = base.predict_cumulative_incidence(test)
+    p_liz = pd.DataFrame({"p_N_6m": lizio.predict_p6(test)}, index=test.index)
+
+    res = {"main": evaluate_model(main, test, train), "baseline": evaluate_model(base, test, train)}
+    res["lizio"] = {"N": {"c_index": E.c_index(test, p_liz["p_N_6m"], "N"),
+                          "auc_6m": E.auc_at_horizon(test, p_liz["p_N_6m"], "N", 6, train),
+                          "brier_6m": E.brier_at_horizon(test, p_liz["p_N_6m"], "N", 6),
+                          "ipa_6m": E.scaled_brier(test, p_liz["p_N_6m"], "N", 6),
+                          "calib_slope_6m": E.calibration_slope(test, p_liz["p_N_6m"], "N", 6)}}
+
+    # Solo la PRIMERA visita de cada paciente: comparación justa con un modelo "de una vez"
+    first = test[test["visit_index"] == 0]
+    pf_main = main.predict_cumulative_incidence(first)
+    res["first_visit"] = {
+        "main_N_c": E.c_index(first, pf_main["p_N_6m"], "N"),
+        "lizio_N_c": E.c_index(first, lizio.predict_p6(first), "N"),
+        "baseline_N_c": E.c_index(first, base.predict_cumulative_incidence(first)["p_N_6m"], "N"),
+    }
+
+    # Umbral del semáforo: elegido en ENTRENAMIENTO priorizando sensibilidad; medido en prueba
+    p_tr = main.predict_cumulative_incidence(train)
+    thresholds, at_threshold = {}, {}
+    for ev in ["N", "R"]:
+        thr = E.choose_threshold(train, p_tr[f"p_{ev}_6m"], ev, 6, config.TARGET_SENSITIVITY)
+        thresholds[f"{ev}_6m"] = thr
+        at_threshold[ev] = E.threshold_metrics(test, p_main[f"p_{ev}_6m"], ev, 6, thr)
+
+    metrics = {
+        "data_source": data_source,
+        "penalizer": penalizer,
+        "tuning": None if tuning is None else tuning.to_dict("records"),
+        "n_train_patients": int(train["subject_id"].nunique()),
+        "n_test_patients": int(test["subject_id"].nunique()),
+        "n_train_rows": int(len(train)),
+        "events_test": {ev: int(((test[f"status_{ev}"] == 1) & test[f"at_risk_{ev}"]).sum())
+                        for ev in ["N", "R"]},
+        "models": res,
+        "thresholds": thresholds,
+        "at_threshold": at_threshold,
+        "calibration": {f"{ev}_{h}m": E.calibration_table(test, p_main[f"p_{ev}_{h}m"], ev, h).to_dict("records")
+                        for ev in ["N", "R"] for h in config.HORIZONS_MONTHS},
+        "decision_curve": {f"{ev}_6m": E.decision_curve(test, p_main[f"p_{ev}_6m"], ev, 6).to_dict("records")
+                           for ev in ["N", "R"]},
+        "summary": main.summary().to_dict("records"),
+        "train_feature_stats": train[features.FEATURES].describe().loc[["mean", "std"]].to_dict(),
+        "seconds": round(time.time() - t0, 1),
+    }
+    if data_source == "synthetic":   # solo para datos sintéticos: la demo usa pacientes no vistos
+        metrics["test_subjects"] = sorted(int(s) for s in test["subject_id"].unique())
+    return main, metrics
 
 
-def recalibrate(active_model, local_data) -> object:
-    """Nivel 2: ajusta la escala de riesgo a lo observado en el hospital
-    (p. ej. regresión logística de lo observado sobre el riesgo predicho → pendiente
-    e intercepto de calibración). Requiere >= RECALIBRATION_MIN_OUTCOMES resultados."""
-    raise NotImplementedError
+def results_table(metrics: dict) -> pd.DataFrame:
+    """Tabla resumen (para la diapositiva y para compartir resultados de datos reales)."""
+    m = metrics["models"]
+    rows = []
+    for name, label in [("baseline", "Línea base ΔFS + inicio bulbar"),
+                        ("lizio", "Lizio 2026 AF-PM (publicado)"),
+                        ("main", "PEGasus (Cox por causa + LASSO, dinámico)")]:
+        for ev in ["N", "R"]:
+            r = m.get(name, {}).get(ev)
+            if not r:
+                continue
+            rows.append({"modelo": label, "evento": ev, "C-index": r.get("c_index"),
+                         "AUC 6m": r.get("auc_6m"), "Brier 6m": r.get("brier_6m"),
+                         "IPA 6m": r.get("ipa_6m"), "Pendiente calib. 6m": r.get("calib_slope_6m")})
+    return pd.DataFrame(rows)
 
 
-def train_candidate(train_df) -> tuple[object, dict]:
-    """Nivel 3: entrena un modelo nuevo y lo evalúa en datos que no ha visto."""
-    raise NotImplementedError
+# ── Modelo adaptativo ─────────────────────────────────────────────────
+def app_landmarks(conn, only_with_outcome: bool = False) -> pd.DataFrame:
+    """Landmarks de los pacientes de la app (tabla `visits`), con los resultados que el
+    médico ha registrado (tabla `outcomes`: PEG, VNI, fallecimiento) sumados a lo que
+    ya dice la escala. Con `only_with_outcome`, solo pacientes con algún evento conocido.
+    """
+    from . import db
+    frames = db.all_frames(conn)
+    if frames["alsfrs"].empty:
+        return pd.DataFrame()
+    ev = events.build_event_table(frames["alsfrs"], frames["fvc"], frames["patients"], frames["weight"])
+    out = frames["outcomes"]
+    for etype, col in [("PEG", "N_day"), ("NIV", "R_day"), ("death", "death_day")]:
+        o = out[out["event_type"] == etype].groupby("subject_id")["day"].min()
+        ev[col] = np.fmin(ev[col], ev["subject_id"].map(o))
+    lm = features.build_landmark_dataset(frames["alsfrs"], frames["fvc"], frames["weight"],
+                                         frames["patients"], ev)
+    if not only_with_outcome:
+        return lm
+    with_outcome = set(out["subject_id"]) | set(ev.loc[ev["N_day"].notna() | ev["R_day"].notna(), "subject_id"])
+    return lm[lm["subject_id"].isin(with_outcome)].reset_index(drop=True)
+
+
+def collect_training_data(conn) -> pd.DataFrame:
+    """Landmarks de los pacientes de la app con resultado conocido: lo que aporta al reentreno."""
+    return app_landmarks(conn, only_with_outcome=True)
+
+
+def recalibrate(active_model, local_lm: pd.DataFrame, horizon_months: int = 6):
+    """Nivel 2: recalibración logística (intercepto y pendiente) del riesgo a 6 meses con los
+    resultados del hospital. Devuelve una COPIA del modelo con `recal_` o None si faltan datos."""
+    from sklearn.linear_model import LogisticRegression
+    if local_lm is None or local_lm["subject_id"].nunique() < config.RECALIBRATION_MIN_OUTCOMES:
+        return None
+    p = active_model.predict_cumulative_incidence(local_lm, [horizon_months])
+    recal = {}
+    for ev in ["N", "R"]:
+        m, t, s = E._ts(local_lm, ev)
+        h = horizon_months * DPM
+        known = (t >= h - 1) | (s != 0)
+        y = ((t <= h) & (s == 1))[known].astype(int)
+        if y.min() == y.max():
+            continue
+        pp = np.clip(p.loc[m, f"p_{ev}_{horizon_months}m"].to_numpy()[known], 1e-4, 1 - 1e-4)
+        lr = LogisticRegression(C=1e6).fit(np.log(pp / (1 - pp)).reshape(-1, 1), y)
+        recal[ev] = (float(lr.intercept_[0]), float(lr.coef_[0, 0]))
+    new = copy.deepcopy(active_model)
+    new.recal_ = recal
+    return new
+
+
+def train_candidate(base_lm: pd.DataFrame, local_lm: pd.DataFrame, data_source: str,
+                    penalizer: float | None = None):
+    """Nivel 3: reentrena con los datos base + los de la app y evalúa en los MISMOS
+    pacientes de prueba que el modelo vigente (comparación justa)."""
+    split = features.patient_split(base_lm)
+    return train_and_evaluate(base_lm, data_source, penalizer=penalizer, extra_train=local_lm,
+                              split=split, verbose=False)
 
 
 def passes_quality_gate(candidate_metrics: dict, active_metrics: dict) -> tuple[bool, str]:
-    """¿Se puede promover? C-index no cae más de PROMOTION_MAX_CINDEX_DROP y Brier no
-    sube más de PROMOTION_MAX_BRIER_INCREASE. Devuelve (sí/no, motivo legible)."""
-    raise NotImplementedError
+    """¿Se puede promover? Para N y R: el C-index no cae más de PROMOTION_MAX_CINDEX_DROP
+    y el Brier a 6 m no sube más de PROMOTION_MAX_BRIER_INCREASE."""
+    reasons = []
+    for ev in ["N", "R"]:
+        c = candidate_metrics["models"]["main"][ev]
+        a = active_metrics["models"]["main"][ev]
+        if c["c_index"] < a["c_index"] - config.PROMOTION_MAX_CINDEX_DROP:
+            reasons.append(f"{ev}: el C-index baja de {a['c_index']:.3f} a {c['c_index']:.3f}")
+        if c["brier_6m"] > a["brier_6m"] + config.PROMOTION_MAX_BRIER_INCREASE:
+            reasons.append(f"{ev}: el Brier a 6 m sube de {a['brier_6m']:.3f} a {c['brier_6m']:.3f}")
+    if reasons:
+        return False, "No pasa la puerta de calidad: " + "; ".join(reasons)
+    return True, "Pasa la puerta de calidad: no empeora la discriminación ni la calibración."
 
 
-def detect_drift(train_df, new_df) -> dict:
-    """Compara distribuciones (edad, ΔFS, FVC…) entre entrenamiento y pacientes nuevos
-    y avisa si los nuevos se parecen poco."""
-    raise NotImplementedError
+def detect_drift(train_stats: dict, new_lm: pd.DataFrame,
+                 cols=("age", "dfs", "bulbar", "fvc_last", "months_since_onset")) -> pd.DataFrame:
+    """Diferencia de medias estandarizada entre entrenamiento y pacientes de la app.
+    |d| > 0.5 → los pacientes nuevos se parecen poco a los de entrenamiento."""
+    rows = []
+    for c in cols:
+        if c not in train_stats or new_lm.empty:
+            continue
+        mu, sd = train_stats[c]["mean"], train_stats[c]["std"] or 1.0
+        new_mu = new_lm[c].mean()
+        d = (new_mu - mu) / sd
+        rows.append({"variable": features.FEATURE_LABELS.get(c, c), "entrenamiento": mu,
+                     "app": new_mu, "diferencia_estandarizada": d, "aviso": abs(d) > 0.5})
+    return pd.DataFrame(rows)
+
+
+def write_report(metrics: dict, path: Path) -> None:
+    """Informe Markdown con resultados AGREGADOS (sin datos individuales)."""
+    tab = results_table(metrics).round(3)
+    fv = metrics["models"]["first_visit"]
+    lines = [
+        f"# Resultados PEGasus · datos: {metrics['data_source']}",
+        "",
+        f"Pacientes de entrenamiento: {metrics['n_train_patients']} · de prueba: {metrics['n_test_patients']} "
+        f"(partición por paciente). Eventos en prueba: N = {metrics['events_test']['N']}, "
+        f"R = {metrics['events_test']['R']}.",
+        "",
+        "## Comparativa (todas las visitas de los pacientes de prueba)",
+        "",
+        tab.to_markdown(index=False),
+        "",
+        "## Solo la primera visita (comparación justa con un modelo \"de una vez\")",
+        "",
+        f"- C-index N · PEGasus: {fv['main_N_c']:.3f} · Lizio: {fv['lizio_N_c']:.3f} · línea base: {fv['baseline_N_c']:.3f}",
+        "",
+        "## Semáforo (umbral elegido en entrenamiento para sensibilidad ≥ "
+        f"{config.TARGET_SENSITIVITY:.0%}, medido en prueba)",
+        "",
+        pd.DataFrame(metrics["at_threshold"]).T.round(3).to_markdown(),
+        "",
+        "## Variables elegidas por LASSO (hazard ratio e IC 95 %)",
+        "",
+        pd.DataFrame(metrics["summary"])[["evento", "descripcion", "HR", "HR_IC95_inf", "HR_IC95_sup", "HR_por_DE"]]
+        .round(3).to_markdown(index=False),
+    ]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n")
