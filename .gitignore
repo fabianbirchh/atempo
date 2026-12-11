@@ -1,0 +1,39 @@
+# ─────────────────────────────────────────────────────────────
+# DATOS: NUNCA se suben datos reales de pacientes.
+# Las condiciones de PRO-ACT prohíben divulgar o compartir los datos.
+# ─────────────────────────────────────────────────────────────
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+*.csv
+*.xlsx
+*.xls
+*.parquet
+*.sas7bdat
+*.zip
+*.wav
+# Los datos sintéticos sí se pueden subir (no son de pacientes reales)
+!data/synthetic/**
+
+# Modelos entrenados con datos reales
+models/
+*.pkl
+*.joblib
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Sistema
+.DS_Store
+.idea/
+.vscode/
