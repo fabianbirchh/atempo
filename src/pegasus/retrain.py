@@ -24,7 +24,8 @@ def landmarks_for_source(source: str | None = None, use_cache: bool = True) -> p
     """Dataset de landmarks de una fuente ("synthetic" o "raw"), con caché en data/processed/
     (carpeta que NO se sube a GitHub)."""
     source = source or config.DATA_SOURCE
-    cache = config.PROCESSED_DIR / f"landmarks_{source}.pkl"
+    suffix = "" if config.R_DEFINITION == "item12" else f"_{config.R_DEFINITION}"
+    cache = config.PROCESSED_DIR / f"landmarks_{source}{suffix}.pkl"
     if use_cache and cache.exists():
         return pd.read_pickle(cache)
     d = load.load_all(config.ROOT / "data" / source)
@@ -99,6 +100,7 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
 
     metrics = {
         "data_source": data_source,
+        "r_definition": config.R_DEFINITION,
         "penalizer": penalizer,
         "tuning": None if tuning is None else tuning.to_dict("records"),
         "n_train_patients": int(train["subject_id"].nunique()),

@@ -40,6 +40,9 @@ N_SWALLOW_MAX = 1          # N: ítem 3 (deglución) <= 1  → necesita sonda
 N_USE_Q5B = True           # N: también si se puntúa el ítem 5b (ya lleva gastrostomía)
 R_RESP_INSUF_MAX = 3       # R: ítem 12 (R_3) <= 3 → ya usa VNI
 R_FVC_PCT_MAX = 50         # R alternativo: FVC < 50 % del teórico
+# Definición de R: "item12" (principal, confirmada por el IDIBELL) o "item12_or_fvc"
+# (sensibilidad: incluye pacientes con escala antigua). También: PEGASUS_R_DEF=item12_or_fvc
+R_DEFINITION = os.getenv("PEGASUS_R_DEF", "item12")
 WEIGHT_LOSS_PCT = 10       # N alternativo: pérdida de peso >= 10 %
 
 # ── Modelado ──────────────────────────────────────────────────────────

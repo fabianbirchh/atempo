@@ -99,7 +99,8 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 | Datos reales PRO-ACT | ✅ Cargados y analizados: 9.421 pacientes, 83.614 visitas ([docs/11](docs/11_datos_reales.md)) |
 | Voz VOC-ALS | ✅ Analizada ([docs/12](docs/12_voz_voc_als.md)) |
 | IA | ✅ La organización permite usarla para el código y para analizar los datos, revisando los resultados |
-| **Siguiente** | Paso a paso ([docs/10](docs/10_paso_a_paso.md)): decidir lo pendiente de los datos (1.5), revisar 5-10 pacientes a mano (1.6) y entrenar con datos reales (5.5) |
+| Decisiones sobre los datos | ✅ Tomadas y justificadas, con sensibilidad ([docs/11 §6](docs/11_datos_reales.md#6-decisiones-tomadas-1112)) |
+| **Siguiente** | Paso a paso ([docs/10](docs/10_paso_a_paso.md)): revisar 5-10 pacientes a mano (1.6) y entrenar con datos reales (5.5) |
 
 ## Cómo ejecutarlo
 

@@ -82,6 +82,10 @@ st.sidebar.caption(f"Modelo vigente: **{meta['version']}** · entrenado con **{m
                    f"C-index nutrición {metrics['models']['main']['N']['c_index']:.2f} · "
                    f"respiración {metrics['models']['main']['R']['c_index']:.2f}")
 st.sidebar.caption(f"Narrador: **{config.LLM_PROVIDER}**")
+safe_risk = st.sidebar.slider(
+    "Ventana segura: se cierra cuando el riesgo de VNI llega al…", 0.10, 0.50, config.SAFE_WINDOW_R_RISK, 0.05,
+    format="%.2f", help="Supuesto clínico ajustable (por defecto 25 %). Cambia la ventana segura y el semáforo "
+    "de la ficha; la lista de pacientes usa el valor por defecto.")
 st.sidebar.warning("Prototipo de investigación con datos sintéticos. Apoyo a la decisión: decide el equipo médico.")
 
 
@@ -162,9 +166,9 @@ elif page == "🧑‍⚕️ Ficha":
                            options=list(range(len(dates))), value=len(dates) - 1,
                            format_func=lambda i: f"{i + 1} · {dates[i]}")
     is_last = idx == len(dates) - 1
-    res = predict.predict_from_frames(model, metrics, frames, idx)
+    res = predict.predict_from_frames(model, metrics, frames, idx, safe_risk)
     res["model"] = {"version": meta["version"], "c_index_N": metrics["models"]["main"]["N"]["c_index"]}
-    prev = predict.predict_from_frames(model, metrics, frames, idx - 1) if idx > 0 else None
+    prev = predict.predict_from_frames(model, metrics, frames, idx - 1, safe_risk) if idx > 0 else None
     pr, f = res["prediction"], res["features"]
 
     # Cabecera
@@ -194,7 +198,7 @@ elif page == "🧑‍⚕️ Ficha":
     k[3].metric("🪟 Ventana segura", fmt_window(pr["safe_window_months"], pr["has_r"]))
     st.plotly_chart(viz.plot_safe_window(pr["safe_window_months"], light, has_niv=pr["has_r"]))
     st.caption(f"Ventana segura: meses hasta que el riesgo de cumplir criterios de VNI llega al "
-               f"{config.SAFE_WINDOW_R_RISK:.0%}. Antes de ese punto la gastrostomía es más segura.")
+               f"{safe_risk:.0%} (ajustable en la barra lateral). Antes de ese punto la gastrostomía es más segura.")
 
     col1, col2 = st.columns(2)
     with col1:
@@ -266,7 +270,7 @@ elif page == "🧑‍⚕️ Ficha":
             **h2, "visits": pd.concat([h2["visits"], h2["visits"].iloc[[-1]].assign(
                 visit_id=-1, q3=q3, fvc_pct=fvc, weight_kg=wkg,
                 visit_date=(pd.to_datetime(h2["visits"]["visit_date"].iloc[-1])
-                            + pd.Timedelta(days=round(ahead * DPM))).strftime("%Y-%m-%d"))], ignore_index=True)}))
+                            + pd.Timedelta(days=round(ahead * DPM))).strftime("%Y-%m-%d"))], ignore_index=True)}), safe_risk=safe_risk)
         sp = sim["prediction"]
         m = st.columns(4)
         m[0].metric("Sonda a 6 m", f"{100 * sp['p_n_6m']:.0f} %", f"{100 * (sp['p_n_6m'] - pr['p_n_6m']):+.0f} pp", delta_color="inverse")
@@ -351,7 +355,7 @@ elif page == "➕ Nueva visita":
             st.stop()
         for w in warn:
             st.warning(w)
-        out = predict.predict_patient(conn, pid, model_bundle=bundle)
+        out = predict.predict_patient(conn, pid, model_bundle=bundle, safe_risk=safe_risk)
         p2 = out["prediction"]
         st.success("Visita guardada y pronóstico recalculado con toda la historia del paciente.")
         c = st.columns(3)

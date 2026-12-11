@@ -29,7 +29,7 @@ El código ya está en el repo (commit `d95226c`), pero **lo vamos a recorrer pa
 - [ ] **1.1 Entorno.** `pip install -r requirements.txt` y luego `pytest -q`. Hecho cuando: 11 tests en verde en cada portátil.
 - [ ] **1.2 Datos sintéticos.** Abrir `data/synthetic/` y ver las tablas (ALSFRS, FVC, peso, datos demográficos, historia, fallecimiento). Hecho cuando: sabemos qué es cada columna.
 - [x] **1.3 🔒 Datos reales en local.** ✅ 11/12: cargados en `data/raw/`; las 7 tablas ✅ tras corregir FVC en litros, SVC e inicio bulbar. Ver [11_datos_reales.md](11_datos_reales.md).
-- [ ] **1.5 Decisiones sobre los datos reales** (ver [11_datos_reales.md §6](11_datos_reales.md)): FVC en litros → % con Crapo × 0,96, SVC de respaldo, "Limb and Bulbar" como bulbar, R solo con escala revisada. Hecho cuando: el equipo, y si puede el IDIBELL, está de acuerdo.
+- [x] **1.5 Decisiones sobre los datos reales.** ✅ 11/12: tomadas y justificadas, con análisis de sensibilidad donde había duda. Ver [11_datos_reales.md §6](11_datos_reales.md).
 - [ ] **1.6 Revisar a mano 5-10 pacientes reales** (trayectoria y eventos detectados), como pide la organización.
 - [ ] **1.4 Limpieza.** Leer `load.py`:
   - escala antigua frente a revisada;
@@ -68,7 +68,7 @@ El código ya está en el repo (commit `d95226c`), pero **lo vamos a recorrer pa
 - [ ] **5.2 Calibración:** cuando dice 30 %, ¿pasa en el 30 % de los casos? Se mira con el gráfico de calibración.
 - [ ] **5.3 Utilidad clínica:** con la curva de decisión, ¿usar el modelo es mejor que intervenir a todos o a nadie?
 - [ ] **5.4 Umbral del semáforo:** se elige en entrenamiento para tener sensibilidad ≥ 85 % (preferimos no dejarnos a nadie) y se mide en prueba la sensibilidad, la especificidad y los valores predictivos (VPP y VPN).
-- [ ] **5.5 🔒 Entrenar con datos reales:** `python tools/train.py --data raw --tune --promote`. Hecho cuando: tenemos la tabla de resultados reales, que es agregada y se puede compartir.
+- [ ] **5.5 🔒 Entrenar con datos reales** (y la sensibilidad `--r-def item12_or_fvc`): `python tools/train.py --data raw --tune --promote`. Hecho cuando: tenemos la tabla de resultados reales, que es agregada y se puede compartir.
 
 ## Paso 6 · La app del médico (pantalla a pantalla)
 
@@ -109,7 +109,7 @@ Hecho cuando: cada pantalla se entiende y la hemos probado nosotros. Apuntad lo 
 | Paso | Código | Revisado por el equipo |
 |---|---|---|
 | 0 · Qué resolvemos | — | ⬜ |
-| 1 · Datos | ✅ sintéticos y reales cargados | ⬜ · decisiones 1.5 y revisión 1.6 pendientes |
+| 1 · Datos | ✅ sintéticos y reales cargados · decisiones tomadas | ⬜ · revisión a mano (1.6) pendiente |
 | 2 · Eventos | ✅ contados en reales | ⬜ |
 | 3 · Variables | ✅ | ⬜ |
 | 4 · Modelos | ✅ | ⬜ |
