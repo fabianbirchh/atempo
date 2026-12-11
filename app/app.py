@@ -10,7 +10,7 @@ La primera vez entrena el modelo con los datos sintéticos (~15 s) y precarga
 pacientes de demo SINTÉTICOS que el modelo no vio al entrenar.
 """
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -20,14 +20,15 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import agenda  # noqa: E402
 import ui  # noqa: E402
 from pegasus import config, db, explain, features, narrator, predict, registry, retrain, viz  # noqa: E402
 
 DPM = config.DAYS_PER_MONTH
 LIGHT_ICON = {"rojo": "🔴", "amarillo": "🟡", "verde": "🟢", "gris": "⚪", None: "·"}
 LIGHT_ORDER = {"rojo": 0, "amarillo": 1, "verde": 2, "gris": 3}
-PAGES = ["Pacientes", "Ficha", "Nueva visita", "Nuevo paciente", "Modelo"]
-PAGE_ICON = {"Pacientes": "◫", "Ficha": "◉", "Nueva visita": "＋", "Nuevo paciente": "◌", "Modelo": "◈"}
+PAGES = ["Agenda", "Pacientes", "Ficha", "Nueva visita", "Nuevo paciente", "Modelo"]
+PAGE_ICON = {"Agenda": "▦", "Pacientes": "◫", "Ficha": "◉", "Nueva visita": "＋", "Nuevo paciente": "◌", "Modelo": "◈"}
 
 st.set_page_config(page_title="PEGasus", page_icon="🐴", layout="wide", initial_sidebar_state="expanded")
 ui.inject_css()
@@ -134,7 +135,104 @@ def clinical_snapshot(conn) -> pd.DataFrame:
     return out.reset_index()
 
 
-if page == "Pacientes":
+if page == "Agenda":
+    agenda.ensure_table(conn)
+    agenda.seed_demo(conn, patients)
+    today = date.today()
+    wk = st.session_state.setdefault("wk", 0)
+    sel = st.session_state.setdefault("agenda_day", today)
+    monday = today - timedelta(days=today.weekday()) + timedelta(weeks=wk)
+
+    h1, h2 = st.columns([4, 1.6])
+    with h1:
+        ui.page_header(f"{DIAS[today.weekday()]}, {today.day} de {MESES[today.month - 1]}", "Agenda")
+    with h2:
+        st.markdown("<div style='height:22px'></div>", unsafe_allow_html=True)
+        n1, n2, n3 = st.columns([1, 1.4, 1])
+        if n1.button("←", use_container_width=True, help="Semana anterior"):
+            st.session_state["wk"] -= 1
+            st.rerun()
+        if n2.button("Hoy", use_container_width=True):
+            st.session_state.update(wk=0, agenda_day=today)
+            st.rerun()
+        if n3.button("→", use_container_width=True, help="Semana siguiente"):
+            st.session_state["wk"] += 1
+            st.rerun()
+
+    week = agenda.between(conn, monday, monday + timedelta(days=6), patients)
+    weekend_used = (len(week) and (pd.to_datetime(week["day"]).dt.weekday >= 5).any()) or \
+                   (wk == 0 and today.weekday() >= 5)
+    ndays = 7 if weekend_used else 5
+    snap = clinical_snapshot(conn)
+
+    left, right = st.columns([2.3, 1.25], gap="medium")
+    with left:
+        with st.container(border=True, key="agenda"):
+            last = monday + timedelta(days=ndays - 1)
+            st.markdown(f"### Semana del {monday.day} de {MESES[monday.month - 1]} al {last.day} de "
+                        f"{MESES[last.month - 1]}", unsafe_allow_html=True)
+            cols = st.columns(ndays, gap="small")
+            for i, col in enumerate(cols):
+                d = monday + timedelta(days=i)
+                is_today, is_sel = d == today, d == sel
+                bg = "#4F46E5" if is_today else ("#EEF2FF" if is_sel else "transparent")
+                fg = "white" if is_today else ("#4F46E5" if is_sel else "#0F172A")
+                dd = week[week["day"] == d.isoformat()].sort_values("time") if len(week) else week
+                with col:
+                    st.markdown(
+                        f"<div style='text-align:center;margin-bottom:6px'>"
+                        f"<div style='font-size:.72rem;color:#94A3B8;font-weight:600;text-transform:uppercase'>"
+                        f"{DIAS[d.weekday()][:3]}</div><div style='display:inline-flex;width:34px;height:34px;"
+                        f"border-radius:50%;align-items:center;justify-content:center;font-weight:700;"
+                        f"background:{bg};color:{fg}'>{d.day}</div>"
+                        f"<div style='font-size:.7rem;color:#94A3B8'>{len(dd)} citas</div></div>",
+                        unsafe_allow_html=True)
+                    if st.button("Ver día", key=f"day{d}", use_container_width=True, type="tertiary"):
+                        st.session_state["agenda_day"] = d
+                        st.rerun()
+                    for _, r in dd.iterrows():
+                        if st.button(f"{LIGHT_ICON.get(r['traffic_light'], '·')} {r['time']}  {r['alias']}",
+                                     key=f"ap{r['appt_id']}", use_container_width=True):
+                            go("Ficha", r["patient_id"])
+        st.markdown("<div class='pg-note' style='margin-top:8px'>Haz clic en una cita para abrir la ficha del "
+                    "paciente. El color es el semáforo de su último pronóstico.</div>", unsafe_allow_html=True)
+
+    with right:
+        day_df = agenda.between(conn, sel, sel, patients)
+        title = "Tu consulta de hoy" if sel == today else f"{DIAS[sel.weekday()].capitalize()}, {sel.day} de {MESES[sel.month - 1]}"
+        with st.container(border=True):
+            st.markdown(f"<div class='pg-kicker'>Resumen del día</div>"
+                        f"<div style='font-size:1.25rem;font-weight:800;letter-spacing:-0.02em;color:#0F172A;"
+                        f"margin-bottom:10px'>{ui.esc(title)}</div>", unsafe_allow_html=True)
+            pl = agenda.day_payload(day_df, snap)
+            key = ("brief", sel.isoformat(), len(day_df), meta["version"])
+            if key not in st.session_state:
+                with st.spinner("Preparando el resumen del día…"):
+                    st.session_state[key] = agenda.briefing(pl)
+            text, used = st.session_state[key]
+            st.markdown(text)
+            st.markdown(f"<div class='pg-note'>Redactado con: {used}. Solo usa los pronósticos del modelo.</div>",
+                        unsafe_allow_html=True)
+
+        @st.dialog("Nueva cita")
+        def new_appt():
+            opts = patients.set_index("patient_id")["alias"].to_dict()
+            pid_ = st.selectbox("Paciente", list(opts), format_func=lambda i: opts[i])
+            c1, c2 = st.columns(2)
+            d_ = c1.date_input("Día", value=sel)
+            t_ = c2.selectbox("Hora", agenda.SLOTS)
+            kind = st.selectbox("Tipo", ["Revisión", "Primera visita", "Hablar de la gastrostomía", "Control respiratorio"])
+            if st.button("Guardar cita", type="primary", use_container_width=True):
+                agenda.add(conn, pid_, d_, t_, kind)
+                for k in [k for k in st.session_state if isinstance(k, tuple) and k[0] == "brief"]:
+                    del st.session_state[k]
+                st.rerun()
+
+        st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
+        if st.button("＋  Nueva cita", type="primary", use_container_width=True):
+            new_appt()
+
+elif page == "Pacientes":
     today = date.today()
     h1, h2 = st.columns([4, 1])
     with h1:

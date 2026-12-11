@@ -117,7 +117,7 @@ div[data-testid="stMetricValue"] { font-weight: 700; letter-spacing: -0.02em; }
 
 
 def inject_css() -> None:
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(CSS + AGENDA_CSS, unsafe_allow_html=True)
 
 
 def esc(x) -> str:
@@ -280,3 +280,18 @@ def patient_steps(light, lang: str = "es") -> None:
 def questions(lang: str = "es") -> str:
     return "".join(
         f'<div class="pg-factor"><span>{esc(q)}</span></div>' for q in PATIENT_QUESTIONS[lang])
+
+
+AGENDA_CSS = """
+<style>
+.st-key-agenda .stButton > button {
+  justify-content: flex-start; text-align: left; font-size: .78rem; font-weight: 600; padding: 6px 9px;
+  min-height: 0; background: #F8FAFC; border: 1px solid #EEF1F5; box-shadow: none; color: #1E293B;
+}
+.st-key-agenda .stButton > button:hover { background: #EEF2FF; border-color: #C7D2FE; color: #4F46E5; }
+.st-key-agenda .stButton > button[kind="tertiary"] { background: transparent; border: none; color: #94A3B8;
+  font-size: .72rem; justify-content: center; padding: 0; }
+.st-key-agenda .stButton > button p { font-size: .78rem; }
+.st-key-agenda [data-testid="stVerticalBlock"] { gap: .35rem; }
+</style>
+"""

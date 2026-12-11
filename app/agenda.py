@@ -1,0 +1,217 @@
+"""
+Agenda del médico: citas de los pacientes y resumen del día.
+
+Las citas viven en la misma BD local (tabla `appointments`, creada aquí para no
+tocar src/pegasus/db.py). Con los pacientes de demo se genera una agenda de
+ejemplo según la urgencia de cada uno.
+
+El resumen del día se redacta con plantillas o, si hay LLM configurado (Gemini u
+Ollama), con el LLM, que solo recibe el JSON de la agenda (alias, hora, semáforo
+y cifras del modelo) y no puede inventar números: se comprueba con
+narrator.numbers_match y, si falla, se usan las plantillas.
+"""
+from __future__ import annotations
+
+import json
+import os
+import random
+from datetime import date, datetime, timedelta
+
+import pandas as pd
+
+from pegasus import config, explain, narrator
+
+SLOTS = [f"{h:02d}:{m:02d}" for h in range(9, 14) for m in (0, 30)]
+SEED_VERSION = "2"
+PRIORITY = {"rojo": 0, "amarillo": 1, "gris": 2, "verde": 3}
+
+
+def ensure_table(conn) -> None:
+    conn.execute("""CREATE TABLE IF NOT EXISTS appointments (
+        appt_id    INTEGER PRIMARY KEY,
+        patient_id INTEGER NOT NULL REFERENCES patients(patient_id) ON DELETE CASCADE,
+        day        TEXT NOT NULL,
+        time       TEXT NOT NULL,
+        kind       TEXT DEFAULT 'Revisión',
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP)""")
+    conn.commit()
+
+
+def _workdays(start: date, n: int) -> list[date]:
+    out, d = [], start
+    while len(out) < n:
+        if d.weekday() < 5:
+            out.append(d)
+        d += timedelta(days=1)
+    return out
+
+
+def seed_demo(conn, patients: pd.DataFrame, today: date | None = None) -> None:
+    """Agenda de ejemplo: hoy los más urgentes; el resto, más tarde cuanto menos urgentes."""
+    ensure_table(conn)
+    conn.execute("CREATE TABLE IF NOT EXISTS agenda_meta (k TEXT PRIMARY KEY, v TEXT)")
+    row = conn.execute("SELECT v FROM agenda_meta WHERE k='seed'").fetchone()
+    if row and row[0] == SEED_VERSION:
+        return
+    conn.execute("DELETE FROM appointments")
+    conn.execute("INSERT OR REPLACE INTO agenda_meta (k, v) VALUES ('seed', ?)", (SEED_VERSION,))
+    today = today or date.today()
+    rng = random.Random(7)
+    p = patients.copy()
+    p["prio"] = p["traffic_light"].map(PRIORITY).fillna(4)
+    p = p.sort_values(["prio", "safe_window_months"], na_position="last")
+    taken: set[tuple[str, str]] = set()
+
+    def book(pid, d: date, kind: str):
+        free = [s for s in SLOTS if (d.isoformat(), s) not in taken]
+        if not free:
+            return
+        s = rng.choice(free)
+        taken.add((d.isoformat(), s))
+        conn.execute("INSERT INTO appointments (patient_id, day, time, kind) VALUES (?,?,?,?)",
+                     (int(pid), d.isoformat(), s, kind))
+
+    # Hoy: los rojos y algunos amarillos/verdes, para que la consulta de hoy sea realista
+    reds = p[p["traffic_light"] == "rojo"]
+    others = p[p["traffic_light"] != "rojo"]
+    todays = pd.concat([reds.head(3), others[others["traffic_light"] == "amarillo"].head(2),
+                        others[others["traffic_light"] == "verde"].head(1)])
+    for pid in todays["patient_id"]:
+        book(pid, today, "Revisión")
+    rest = p[~p["patient_id"].isin(todays["patient_id"])]
+    # Días anteriores de esta semana: consultas ya hechas (pacientes estables)
+    past = [today - timedelta(days=k) for k in range(1, today.weekday() + 1) if (today - timedelta(days=k)).weekday() < 5]
+    calm = rest[rest["traffic_light"].isin(["verde", "gris"])]
+    for i, pid in enumerate(calm["patient_id"].head(3 * len(past))):
+        book(pid, past[i % len(past)], "Revisión")
+    rest = rest[~rest["patient_id"].isin(calm["patient_id"].head(3 * len(past)))]
+    horizon = {"rojo": (1, 5), "amarillo": (3, 20), "gris": (10, 40), "verde": (15, 60)}
+    days = _workdays(today + timedelta(days=1), 60)
+    for _, r in rest.iterrows():
+        lo, hi = horizon.get(r["traffic_light"], (10, 40))
+        book(r["patient_id"], days[min(rng.randint(lo, hi), len(days) - 1)], "Revisión")
+    conn.commit()
+
+
+def add(conn, patient_id: int, day: date, time: str, kind: str = "Revisión") -> None:
+    ensure_table(conn)
+    conn.execute("INSERT INTO appointments (patient_id, day, time, kind) VALUES (?,?,?,?)",
+                 (int(patient_id), day.isoformat(), time, kind))
+    conn.commit()
+
+
+def delete(conn, appt_id: int) -> None:
+    conn.execute("DELETE FROM appointments WHERE appt_id=?", (int(appt_id),))
+    conn.commit()
+
+
+def between(conn, d0: date, d1: date, patients: pd.DataFrame) -> pd.DataFrame:
+    ensure_table(conn)
+    a = pd.read_sql_query("SELECT * FROM appointments WHERE day BETWEEN ? AND ? ORDER BY day, time",
+                          conn, params=(d0.isoformat(), d1.isoformat()))
+    if a.empty:
+        return a.assign(alias=[], traffic_light=[])
+    return a.merge(patients, on="patient_id", how="left")
+
+
+# ── Resumen del día ───────────────────────────────────────────────────
+ACTION_SHORT = {
+    "rojo": "plantear la gastrostomía en esta visita",
+    "amarillo": "abrir la conversación sobre la gastrostomía y revisar en ≤ 3 meses",
+    "verde": "seguimiento habitual",
+    "gris": "ya con sonda: revisar manejo y respiración",
+}
+
+
+def _pct(x) -> int | None:
+    return None if x is None or pd.isna(x) else int(round(100 * float(x)))
+
+
+def day_payload(day_df: pd.DataFrame, snapshot: pd.DataFrame) -> dict:
+    d = day_df.merge(snapshot, on="patient_id", how="left") if len(day_df) else day_df
+    d = d.assign(prio=d["traffic_light"].map(PRIORITY).fillna(4)).sort_values(["prio", "time"])
+    visits = []
+    for _, r in d.iterrows():
+        w = r.get("safe_window_months")
+        visits.append({
+            "hora": r["time"], "paciente": r["alias"], "semaforo": r["traffic_light"],
+            "que_hacer": ACTION_SHORT.get(r["traffic_light"], "revisión"),
+            "riesgo_sonda_6m_pct": _pct(r.get("p_n_6m")), "riesgo_vni_6m_pct": _pct(r.get("p_r_6m")),
+            "respiracion_antes_pct": _pct(r.get("p_r_before_n")),
+            "ventana_segura_meses": None if w is None or pd.isna(w) else int(round(float(w))),
+            "ya_con_vni": bool(w == 0) if w is not None and not pd.isna(w) else False,
+            "alsfrs_r": None if pd.isna(r.get("alsfrs")) else int(r["alsfrs"]),
+            "cambio_alsfrs": None if pd.isna(r.get("alsfrs_delta")) else int(r["alsfrs_delta"]),
+            "fvc_pct": None if pd.isna(r.get("fvc")) else int(round(r["fvc"])),
+        })
+    return {"n_visitas": len(visits),
+            "n_rojo": sum(v["semaforo"] == "rojo" for v in visits),
+            "n_amarillo": sum(v["semaforo"] == "amarillo" for v in visits),
+            "visitas": visits}
+
+
+def _template(pl: dict) -> str:
+    if not pl["n_visitas"]:
+        return "No tienes visitas programadas este día."
+    head = f"**Tienes {pl['n_visitas']} visitas.**"
+    if pl["n_rojo"]:
+        head += (f" {pl['n_rojo']} {'requiere' if pl['n_rojo'] == 1 else 'requieren'} hablar hoy de la "
+                 f"gastrostomía: empieza por {'ese paciente' if pl['n_rojo'] == 1 else 'ellos'}.")
+    elif pl["n_amarillo"]:
+        head += " Ninguna urgente, pero conviene abrir la conversación sobre la gastrostomía en algunas."
+    else:
+        head += " Ninguna requiere decidir sobre la gastrostomía hoy."
+    lines = [head, ""]
+    for v in pl["visitas"]:
+        extra = []
+        if v["ya_con_vni"]:
+            extra.append("ya usa VNI")
+        elif v["ventana_segura_meses"] is not None:
+            extra.append(f"ventana segura ≈ {v['ventana_segura_meses']} meses")
+        if v["riesgo_sonda_6m_pct"] is not None:
+            extra.append(f"sonda a 6 m {v['riesgo_sonda_6m_pct']} %")
+        if v["cambio_alsfrs"] is not None and v["cambio_alsfrs"] <= -3:
+            extra.append(f"ALSFRS-R {v['cambio_alsfrs']:+d} desde la última visita")
+        if v["fvc_pct"] is not None and v["fvc_pct"] < 50:
+            extra.append(f"FVC {v['fvc_pct']} %")
+        lines.append(f"- **{v['hora']} · {v['paciente']}**: {v['que_hacer']}"
+                     + (f" ({', '.join(extra)})" if extra else "") + ".")
+    lines += ["", "_Resumen orientativo a partir del modelo: la decisión es del equipo médico._"]
+    return "\n".join(lines)
+
+
+SYSTEM = """Eres el asistente de un neurólogo de una unidad de ELA. Redacta en castellano un resumen breve
+de su consulta del día a partir del JSON. Reglas: usa SOLO la información del JSON, sin añadir cifras,
+diagnósticos ni tratamientos. Empieza con una frase sobre cuántas visitas hay y cuáles son prioritarias.
+Después, una línea por paciente ordenada por prioridad, con la hora, el alias y qué hacer. Máximo 170 palabras.
+Termina recordando que la decisión es del equipo médico."""
+
+
+def briefing(pl: dict) -> tuple[str, str]:
+    """(texto, proveedor). Con LLM si está configurado; si no o si falla, plantillas."""
+    provider = config.LLM_PROVIDER
+    if provider in ("gemini", "ollama") and pl["n_visitas"]:
+        try:
+            user = "JSON de la consulta de hoy:\n" + json.dumps(pl, ensure_ascii=False, indent=1)
+            if provider == "gemini":
+                from google import genai
+                from google.genai import types
+                client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+                text = client.models.generate_content(
+                    model=config.GEMINI_MODEL, contents=user,
+                    config=types.GenerateContentConfig(system_instruction=SYSTEM, temperature=0.2,
+                                                       max_output_tokens=700)).text or ""
+            else:
+                import requests
+                r = requests.post(f"{config.OLLAMA_URL}/api/chat", timeout=90, json={
+                    "model": config.OLLAMA_MODEL, "stream": False, "options": {"temperature": 0.2},
+                    "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]})
+                r.raise_for_status()
+                text = r.json()["message"]["content"]
+            text = text.strip()
+            if text and narrator.numbers_match(text.replace(":", " "), pl):
+                return text, provider
+            return _template(pl), "plantillas (el LLM añadió cifras que no estaban)"
+        except Exception as e:  # noqa: BLE001
+            return _template(pl), f"plantillas ({provider} no disponible: {type(e).__name__})"
+    return _template(pl), "plantillas"
