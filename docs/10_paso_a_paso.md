@@ -28,7 +28,9 @@ El código ya está en el repo (commit `d95226c`), pero **lo vamos a recorrer pa
 
 - [ ] **1.1 Entorno.** `pip install -r requirements.txt` y luego `pytest -q`. Hecho cuando: 11 tests en verde en cada portátil.
 - [ ] **1.2 Datos sintéticos.** Abrir `data/synthetic/` y ver las tablas (ALSFRS, FVC, peso, datos demográficos, historia, fallecimiento). Hecho cuando: sabemos qué es cada columna.
-- [ ] **1.3 🔒 Datos reales en local.** Descomprimir el zip de PRO-ACT en `data/raw/` y ejecutar `python tools/check_data.py`. Hecho cuando: las 7 tablas salen ✅. Si alguna sale ❌, se ajusta `src/pegasus/load.py` con el mensaje de error.
+- [x] **1.3 🔒 Datos reales en local.** ✅ 11/12: cargados en `data/raw/`; las 7 tablas ✅ tras corregir FVC en litros, SVC e inicio bulbar. Ver [11_datos_reales.md](11_datos_reales.md).
+- [ ] **1.5 Decisiones sobre los datos reales** (ver [11_datos_reales.md §6](11_datos_reales.md)): FVC en litros → % con Crapo × 0,96, SVC de respaldo, "Limb and Bulbar" como bulbar, R solo con escala revisada. Hecho cuando: el equipo, y si puede el IDIBELL, está de acuerdo.
+- [ ] **1.6 Revisar a mano 5-10 pacientes reales** (trayectoria y eventos detectados), como pide la organización.
 - [ ] **1.4 Limpieza.** Leer `load.py`:
   - escala antigua frente a revisada;
   - FVC en % del teórico;
@@ -40,7 +42,7 @@ El código ya está en el repo (commit `d95226c`), pero **lo vamos a recorrer pa
 ## Paso 2 · Los eventos
 
 - [ ] **2.1 Detectar N, R y fallecimiento** con `src/pegasus/events.py`. Hecho cuando: `pytest tests/test_events.py` pasa. Ese test compara nuestra detección con la "verdad" de los sintéticos.
-- [ ] **2.2 🔒 Contar en datos reales.** ¿Cuántos pacientes tienen N, R, los dos o ninguno? ¿Cuántos ya lo tenían en la primera visita? Hecho cuando: tenemos esos números para la diapositiva.
+- [x] **2.2 🔒 Contar en datos reales.** ✅ 11/12: N nuevas 1.648, R nuevas 1.533, ambas 580 (la respiración antes en 267, la deglución en 156). Ver [11_datos_reales.md](11_datos_reales.md).
 - [ ] **2.3 Eventos de "necesidad"** (pérdida de peso ≥ 10 %, FVC < 50 %). Decidir si los usamos como análisis secundario. Hecho cuando: hay una decisión tomada.
 
 ## Paso 3 · Las variables (sin mirar al futuro)
@@ -89,6 +91,7 @@ Hecho cuando: cada pantalla se entiende y la hemos probado nosotros. Apuntad lo 
 
 - [ ] **8.1 Máquina del tiempo:** en la ficha, ver qué habría dicho el modelo en una visita antigua.
 - [ ] **8.2 Simulador "¿y si…?":** cambiar el ítem 3, la FVC o el peso y ver cómo se mueve el pronóstico.
+- [x] **8.4 Voz (VOC-ALS):** ✅ 11/12: análisis hecho, ver [12_voz_voc_als.md](12_voz_voc_als.md). El cuestionario de voz detecta la afectación de la deglución (AUC 0,84) → idea de producto.
 - [ ] **8.3 Modelo adaptativo:** entrenar un candidato, pasar la puerta de calidad y promoverlo o volver atrás.
 
 ## Paso 9 · Demo y entrega (domingo antes de las 12:00)
@@ -106,12 +109,12 @@ Hecho cuando: cada pantalla se entiende y la hemos probado nosotros. Apuntad lo 
 | Paso | Código | Revisado por el equipo |
 |---|---|---|
 | 0 · Qué resolvemos | — | ⬜ |
-| 1 · Datos | ✅ | ⬜ |
-| 2 · Eventos | ✅ | ⬜ |
+| 1 · Datos | ✅ sintéticos y reales cargados | ⬜ · decisiones 1.5 y revisión 1.6 pendientes |
+| 2 · Eventos | ✅ contados en reales | ⬜ |
 | 3 · Variables | ✅ | ⬜ |
 | 4 · Modelos | ✅ | ⬜ |
 | 5 · Evaluación | ✅ (sintéticos) | ⬜ · 🔒 reales pendientes |
 | 6 · App | ✅ | ⬜ |
 | 7 · Explicación | ✅ plantillas | ⬜ · Gemini opcional |
-| 8 · Extras | ✅ | ⬜ |
+| 8 · Extras | ✅ (voz analizada) | ⬜ |
 | 9 · Demo y entrega | — | ⬜ |

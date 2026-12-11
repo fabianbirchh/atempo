@@ -78,16 +78,28 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 │   ├── 08_arquitectura.md   ← app del médico, BD, modelo adaptativo, métricas, narrador LLM
 │   ├── 09_novedades_slack.md← datos recibidos, sesgos que pide el mentor, línea base de Lizio
 │   ├── 10_paso_a_paso.md    ← 👣 HOJA DE RUTA: lo recorremos paso a paso
-│   └── 11_datos_reales.md   ← 📊 PRO-ACT: qué contiene, problemas resueltos, pacientes y eventos
+│   ├── 11_datos_reales.md   ← 📊 PRO-ACT: qué contiene, problemas resueltos, pacientes y eventos
+│   └── 12_voz_voc_als.md    ← 🎙️ VOC-ALS: ¿la voz avisa antes de que falle la deglución?
 ├── data/                    ← ⚠ los datos reales NUNCA se suben (ver data/README.md)
 │   └── synthetic/           ← 3.000 pacientes sintéticos con formato PRO-ACT
 ├── src/pegasus/             ← código: datos → eventos → modelo → evaluación · BD · versiones/reentreno · predicción · explicación · narrador
 ├── app/app.py               ← la app del médico (Pacientes · Ficha · Nueva visita · Nuevo paciente · Modelo)
 ├── tests/                   ← eventos contra la "verdad" sintética + pipeline y app
 ├── notebooks/               ← exploración y experimentos
-├── tools/                   ← train.py (entrenar), check_data.py (comprobar datos reales), generador sintético
+├── tools/                   ← train.py (entrenar), check_data.py (comprobar datos), analyze_voc.py (voz), generador sintético
 └── reports/                 ← resultados agregados del entrenamiento (resultados_synthetic.md)
 ```
+
+## 📍 Dónde estamos (11/12, noche)
+
+| | Estado |
+|---|---|
+| Reto elegido | ✅ Reto 1 (IDIBELL): ¿cuándo poner la gastrostomía en la ELA? |
+| Código (modelo, evaluación, app, narrador) | ✅ Implementado y probado con sintéticos ([qué hay](#qué-hay-implementado)) |
+| Datos reales PRO-ACT | ✅ Cargados y analizados: 9.421 pacientes, 83.614 visitas ([docs/11](docs/11_datos_reales.md)) |
+| Voz VOC-ALS | ✅ Analizada ([docs/12](docs/12_voz_voc_als.md)) |
+| IA | ✅ La organización permite usarla para el código y para analizar los datos, revisando los resultados |
+| **Siguiente** | Paso a paso ([docs/10](docs/10_paso_a_paso.md)): decidir lo pendiente de los datos (1.5), revisar 5-10 pacientes a mano (1.6) y entrenar con datos reales (5.5) |
 
 ## Cómo ejecutarlo
 
@@ -126,7 +138,7 @@ La app sigue mostrando pacientes **sintéticos** de demo; el modelo que predice 
 ## Datos
 
 - **PRO-ACT** (principal): ✅ recibido del IDIBELL tras registrarnos. **Los datos no se suben al repositorio.** Análisis descriptivo en [docs/11_datos_reales.md](docs/11_datos_reales.md).
-- **VOC-ALS** (extra opcional): voz de personas con ELA (Synapse); hoja clínica y acústica recibida.
+- **VOC-ALS** (extra): voz de 102 personas con ELA y 51 controles. Analizado en [docs/12_voz_voc_als.md](docs/12_voz_voc_als.md): el cuestionario de voz detecta la afectación de la deglución (AUC 0,84).
 - **Datos sintéticos** con el mismo formato (3.000 pacientes) en [`data/synthetic/`](data/synthetic/README.md), para desarrollar y para la demo pública.
 
 Más detalle en [docs/03_datos.md](docs/03_datos.md).
