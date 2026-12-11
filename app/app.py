@@ -18,15 +18,19 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import ui  # noqa: E402
 from pegasus import config, db, explain, features, narrator, predict, registry, retrain, viz  # noqa: E402
 
 DPM = config.DAYS_PER_MONTH
 LIGHT_ICON = {"rojo": "🔴", "amarillo": "🟡", "verde": "🟢", "gris": "⚪", None: "·"}
 LIGHT_ORDER = {"rojo": 0, "amarillo": 1, "verde": 2, "gris": 3}
-PAGES = ["📋 Pacientes", "🧑‍⚕️ Ficha", "➕ Nueva visita", "👤 Nuevo paciente", "🧠 Modelo"]
+PAGES = ["Pacientes", "Ficha", "Nueva visita", "Nuevo paciente", "Modelo"]
+PAGE_ICON = {"Pacientes": "◫", "Ficha": "◉", "Nueva visita": "＋", "Nuevo paciente": "◌", "Modelo": "◈"}
 
-st.set_page_config(page_title="PEGasus", page_icon="🐴", layout="wide")
+st.set_page_config(page_title="PEGasus", page_icon="🐴", layout="wide", initial_sidebar_state="expanded")
+ui.inject_css()
 
 
 # ── Estado, BD y modelo ───────────────────────────────────────────────
@@ -71,24 +75,26 @@ if "nav_to" in st.session_state:
     st.session_state["page"] = st.session_state.pop("nav_to")
 
 # ── Barra lateral ─────────────────────────────────────────────────────
-st.sidebar.title("🐴 PEGasus")
-st.sidebar.caption("Llegar a tiempo a la gastrostomía en la ELA · bitsxLaMarató 2026")
-page = st.sidebar.radio("Pantalla", PAGES, key="page")
+ui.brand()
+page = st.sidebar.radio("Navegación", PAGES, key="page", label_visibility="collapsed",
+                        format_func=lambda x: f"{PAGE_ICON[x]}   {x}")
 patients = db.list_patients(conn)
 if "patient_id" not in st.session_state and len(patients):
     st.session_state["patient_id"] = int(patients["patient_id"].iloc[0])
-st.sidebar.divider()
-st.sidebar.caption(f"Modelo vigente: **{meta['version']}** · entrenado con **{metrics.get('data_source')}**  \n"
-                   f"C-index nutrición {metrics['models']['main']['N']['c_index']:.2f} · "
-                   f"respiración {metrics['models']['main']['R']['c_index']:.2f}")
-st.sidebar.caption(f"Narrador: **{config.LLM_PROVIDER}**")
-st.sidebar.warning("Prototipo de investigación con datos sintéticos. Apoyo a la decisión: decide el equipo médico.")
+st.sidebar.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
+st.sidebar.markdown(
+    f"<div class='pg-side-card'><b style='color:#0F172A'>Modelo {meta['version']}</b> · {metrics.get('data_source')}<br>"
+    f"C-index nutrición <b>{metrics['models']['main']['N']['c_index']:.2f}</b> · "
+    f"respiración <b>{metrics['models']['main']['R']['c_index']:.2f}</b><br>"
+    f"Narrador: {config.LLM_PROVIDER}</div>", unsafe_allow_html=True)
+st.sidebar.markdown("<div class='pg-note' style='margin-top:12px'>Prototipo de investigación. "
+                    "Apoyo a la decisión: decide el equipo médico.</div>", unsafe_allow_html=True)
 
 
 def patient_selector(label="Paciente"):
     opts = patients.set_index("patient_id")["alias"].to_dict()
     if not opts:
-        st.info("No hay pacientes. Cread uno en 👤 Nuevo paciente.")
+        st.info("No hay pacientes. Crea uno en «Nuevo paciente».")
         st.stop()
     cur = st.session_state.get("patient_id")
     ids = list(opts)
@@ -106,191 +112,242 @@ def fmt_window(w, has_r=False):
     return f"≈ {w:.0f} meses"
 
 
-# ── 📋 Pacientes ──────────────────────────────────────────────────────
-if page == "📋 Pacientes":
-    st.header("📋 Mis pacientes")
+# ── Pacientes ─────────────────────────────────────────────────────────
+if page == "Pacientes":
     p = patients.copy()
     p["orden"] = p["traffic_light"].map(LIGHT_ORDER).fillna(9)
     p = p.sort_values(["orden", "safe_window_months", "p_n_6m"], ascending=[True, True, False], na_position="last")
+    n_red = int((p["traffic_light"] == "rojo").sum())
+    ui.page_header("Consulta de ELA", "Mis pacientes",
+                   f"{len(p)} pacientes · {n_red} necesitan hablar de la gastrostomía ahora")
 
-    c = st.columns(4)
-    c[0].metric("🔴 Plantear gastrostomía", int((p["traffic_light"] == "rojo").sum()))
-    c[1].metric("🟡 Vigilar", int((p["traffic_light"] == "amarillo").sum()))
-    c[2].metric("🟢 Seguimiento habitual", int((p["traffic_light"] == "verde").sum()))
-    c[3].metric("⚪ Ya con sonda", int((p["traffic_light"] == "gris").sum()))
+    ui.kpi_row([
+        ui.kpi("Plantear gastrostomía", n_red, "riesgo alto o ventana < 3 meses", light="rojo"),
+        ui.kpi("Vigilar de cerca", int((p["traffic_light"] == "amarillo").sum()), "revisar en la próxima visita", light="amarillo"),
+        ui.kpi("Seguimiento habitual", int((p["traffic_light"] == "verde").sum()), "sin señales de alarma", light="verde"),
+        ui.kpi("Ya con sonda", int((p["traffic_light"] == "gris").sum()), "decisión ya tomada", light="gris"),
+    ])
+    st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
 
-    q = st.text_input("Buscar por alias", placeholder="P-0…")
-    if q:
-        p = p[p["alias"].str.contains(q, case=False)]
-    today = date.today()
-    view = pd.DataFrame({
-        "": p["traffic_light"].map(LIGHT_ICON),
-        "Alias": p["alias"],
-        "Edad": today.year - p["birth_year"],
-        "Inicio": p["onset_site"],
-        "Visitas": p["n_visits"],
-        "Última visita": p["last_visit"],
-        "Sonda a 6 m": (100 * p["p_n_6m"]).round(0),
-        "VNI a 6 m": (100 * p["p_r_6m"]).round(0),
-        "Resp. antes que deglución": (100 * p["p_r_before_n"]).round(0),
-        "Ventana segura (meses)": p["safe_window_months"].round(1),
-        "Modelo": p["model_version"],
-    })
-    st.caption("Ordenados por urgencia. Selecciona una fila para abrir la ficha. Riesgos en %.")
-    ev = st.dataframe(view, hide_index=True, on_select="rerun", selection_mode="single-row",
-                      column_config={"Sonda a 6 m": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d %%"),
-                                     "VNI a 6 m": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d %%"),
-                                     "Resp. antes que deglución": st.column_config.NumberColumn(format="%d %%")})
+    with st.container(border=True):
+        h1, h2 = st.columns([3, 2])
+        h1.markdown("### Ordenados por urgencia")
+        q = h2.text_input("Buscar", placeholder="Buscar por alias…", label_visibility="collapsed")
+        if q:
+            p = p[p["alias"].str.contains(q, case=False)]
+        today = date.today()
+        view = pd.DataFrame({
+            "Estado": p["traffic_light"].map(lambda x: ui.LIGHT_LABEL.get(x, "—")),
+            "Alias": p["alias"],
+            "Edad": today.year - p["birth_year"],
+            "Inicio": p["onset_site"].str.capitalize(),
+            "Visitas": p["n_visits"],
+            "Última visita": p["last_visit"],
+            "Sonda a 6 m": (100 * p["p_n_6m"]).round(0),
+            "VNI a 6 m": (100 * p["p_r_6m"]).round(0),
+            "Ventana segura": p["safe_window_months"].round(1),
+        })
+        ev = st.dataframe(view, hide_index=True, on_select="rerun", selection_mode="single-row",
+                          use_container_width=True, height=min(600, 38 + 35 * len(view)),
+                          column_config={
+                              "Estado": st.column_config.TextColumn(width="medium"),
+                              "Sonda a 6 m": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d %%"),
+                              "VNI a 6 m": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d %%"),
+                              "Ventana segura": st.column_config.NumberColumn(format="%.1f meses"),
+                          })
+        st.markdown("<div class='pg-note'>Selecciona una fila para abrir la ficha. Riesgos en %, "
+                    "calculados con toda la historia de cada paciente.</div>", unsafe_allow_html=True)
     if ev.selection.rows:
-        go("🧑‍⚕️ Ficha", p["patient_id"].iloc[ev.selection.rows[0]])
+        go("Ficha", p["patient_id"].iloc[ev.selection.rows[0]])
 
-# ── 🧑‍⚕️ Ficha ─────────────────────────────────────────────────────────
-elif page == "🧑‍⚕️ Ficha":
-    st.header("🧑‍⚕️ Ficha del paciente")
-    pid = patient_selector()
+# ── Ficha ─────────────────────────────────────────────────────────────
+elif page == "Ficha":
+    top1, top2 = st.columns([3, 2])
+    with top2:
+        pid = patient_selector()
     hist = db.get_patient_history(conn, pid)
     pt = hist["patient"]
     frames = db.history_to_frames(hist)
+    with top1:
+        ui.page_header("Ficha del paciente", pt["alias"])
     if frames["alsfrs"].empty:
         st.info("Este paciente aún no tiene visitas.")
-        if st.button("➕ Añadir la primera visita"):
-            go("➕ Nueva visita", pid)
+        if st.button("Añadir la primera visita", type="primary"):
+            go("Nueva visita", pid)
         st.stop()
 
     dates = frames["dates"]
-    idx = st.select_slider("🕰️ Máquina del tiempo: ver el pronóstico tal como habría salido en la visita…",
-                           options=list(range(len(dates))), value=len(dates) - 1,
-                           format_func=lambda i: f"{i + 1} · {dates[i]}")
+    idx = len(dates) - 1
+    if len(dates) > 1:
+        idx = st.select_slider("Máquina del tiempo · ver el pronóstico tal como salió en la visita",
+                               options=list(range(len(dates))), value=len(dates) - 1,
+                               format_func=lambda i: f"Visita {i + 1} · {dates[i]}")
     is_last = idx == len(dates) - 1
     res = predict.predict_from_frames(model, metrics, frames, idx)
     res["model"] = {"version": meta["version"], "c_index_N": metrics["models"]["main"]["N"]["c_index"]}
     prev = predict.predict_from_frames(model, metrics, frames, idx - 1) if idx > 0 else None
     pr, f = res["prediction"], res["features"]
-
-    # Cabecera
     a = frames["alsfrs"]
-    st.caption(f"**{pt['alias']}** · {'mujer' if pt['sex'] == 'F' else 'hombre'} · inicio "
-               f"{pt['onset_site'] or '—'} · {'con' if pt['riluzole'] else 'sin'} riluzol · {len(dates)} visitas")
-    c = st.columns(4)
-    c[0].metric("Edad", f"{f['age']:.0f}" if pd.notna(f["age"]) else "—")
-    c[1].metric("Meses desde el inicio", f"{f['months_since_onset']:.0f}" if pd.notna(f["months_since_onset"]) else "—")
-    c[2].metric("ALSFRS-R", f"{a['total48'].iloc[idx]:.0f}/48",
-                None if idx == 0 else f"{a['total48'].iloc[idx] - a['total48'].iloc[idx - 1]:+.0f}")
-    c[3].metric("ΔFS (puntos/mes)", f"{f['dfs']:.2f}" if pd.notna(f["dfs"]) else "—")
-    if not is_last:
-        st.info(f"🕰️ Estás viendo la visita {idx + 1} de {len(dates)}. En el gráfico de evolución, lo que hay a la "
-                "derecha de la línea «hoy» es lo que pasó DESPUÉS: compáralo con lo que predecía el modelo.")
-
-    # Semáforo
     light = pr["traffic_light"]
-    box = {"rojo": st.error, "amarillo": st.warning, "verde": st.success, "gris": st.info}[light]
-    box(f"{LIGHT_ICON[light]} **{pr['message']}**")
 
-    k = st.columns(4)
-    d = lambda key: None if prev is None else f"{100 * (pr[key] - prev['prediction'][key]):+.0f} pp"  # noqa: E731
-    k[0].metric("Necesitar sonda a 6 meses", f"{100 * pr['p_n_6m']:.0f} %", d("p_n_6m"), delta_color="inverse")
-    k[1].metric("Criterios de VNI a 6 meses", f"{100 * pr['p_r_6m']:.0f} %", d("p_r_6m"), delta_color="inverse")
-    k[2].metric("Respiración antes que deglución", f"{100 * pr['p_r_before_n']:.0f} %")
-    k[3].metric("🪟 Ventana segura", fmt_window(pr["safe_window_months"], pr["has_r"]))
-    st.plotly_chart(viz.plot_safe_window(pr["safe_window_months"], light, has_niv=pr["has_r"]))
-    st.caption(f"Ventana segura: meses hasta que el riesgo de cumplir criterios de VNI llega al "
-               f"{config.SAFE_WINDOW_R_RISK:.0%}. Antes de ese punto la gastrostomía es más segura.")
+    if not is_last:
+        st.info(f"Estás viendo la visita {idx + 1} de {len(dates)}. En «Evolución», lo que queda a la derecha "
+                "de la línea «hoy» es lo que pasó después: compáralo con lo que predecía el modelo.")
 
-    col1, col2 = st.columns(2)
-    with col1:
-        st.subheader("Evolución")
-        a = a.assign(months=a["day"] / DPM)
-        fv = frames["fvc"].assign(months=frames["fvc"]["day"] / DPM)
-        wt = frames["weight"].assign(months=frames["weight"]["day"] / DPM)
-        n_rows = a[(a["q3"] <= config.N_SWALLOW_MAX) | a["has_q5b"]]
-        r_rows = a[a["r3"] <= config.R_RESP_INSUF_MAX]
-        evs = {"N": n_rows["months"].min() if len(n_rows) else None,
-               "R": r_rows["months"].min() if len(r_rows) else None}
-        for _, o in hist["outcomes"].iterrows():
-            key = {"PEG": "N", "NIV": "R", "death": "D"}[o["event_type"]]
-            evs[key] = (pd.to_datetime(o["event_date"]) - frames["t0"]).days / DPM
-        fig = viz.plot_trajectory(a, fv, wt, evs)
-        if not is_last:
-            fig.add_vline(x=a["months"].iloc[idx], line=dict(color="#111827", width=2),
-                          annotation_text="hoy", annotation_position="top left")
-        st.plotly_chart(fig)
-    with col2:
-        st.subheader("Pronóstico a 12 meses")
-        cv = res["curves"]
-        st.plotly_chart(viz.plot_risk_curves(cv["months"], cv["N"], cv["R"],
-                                             None if prev is None else prev["curves"]["N"],
-                                             None if prev is None else prev["curves"]["R"]))
-        st.caption("Incidencia acumulada con riesgos competitivos (el fallecimiento compite con ambos eventos). "
-                   "Líneas punteadas: pronóstico de la visita anterior.")
-        st.subheader("¿Por qué?")
-        for ev_key, name in [("N", "Nutrición"), ("R", "Respiración")]:
-            items = res["top_factors"][ev_key]
-            if items:
-                st.markdown(f"**{name}**")
-                for tf in items:
-                    arrow = "⬆️ aumenta" if tf["direction"] == "+" else "⬇️ reduce"
-                    st.markdown(f"- {explain.factor_text(tf)} → {arrow} el riesgo")
+    # Hero: estado + frase clave + datos del paciente
+    chips = [("Mujer" if pt["sex"] == "F" else "Hombre"),
+             f"{f['age']:.0f} años" if pd.notna(f["age"]) else "edad —",
+             f"Inicio {pt['onset_site'] or '—'}",
+             f"{f['months_since_onset']:.0f} meses de evolución" if pd.notna(f["months_since_onset"]) else "",
+             f"{'Con' if pt['riluzole'] else 'Sin'} riluzol",
+             f"{len(dates)} visitas"]
+    ui.hero(light, pr["message"], [c for c in chips if c])
+    st.markdown("<div style='height:16px'></div>", unsafe_allow_html=True)
 
-    st.subheader("💬 Explicar para…")
-    e1, e2 = st.columns([1, 1])
-    audience = e1.radio("Audiencia", config.AUDIENCES, horizontal=True,
-                                    format_func=lambda x: {"medico": "🩺 Médico", "paciente": "🙂 Paciente",
-                                                           "familia": "👪 Familia"}[x])
-    language = e2.radio("Idioma", config.LANGUAGES, horizontal=True,
-                                    format_func=lambda x: {"es": "Castellano", "ca": "Català"}[x])
-    payload = explain.build_payload(pt, res, audience or "medico", language or "es")
-    key = ("narr", pid, idx, audience, language, meta["version"])
-    if key not in st.session_state:
-        with st.spinner("Redactando…"):
-            st.session_state[key] = narrator.narrate(payload)
-    text, used = st.session_state[key]
-    st.markdown(text)
-    st.caption(f"Redactado con: {used}. El narrador solo recibe la salida del modelo (sin datos identificativos) "
-               "y no puede añadir cifras: si lo hace, se usan las plantillas.")
-    with st.expander("Ver el JSON que recibe el narrador"):
-        st.json(payload)
-    st.download_button("⬇️ Descargar informe (texto)", data=f"PEGasus · {pt['alias']} · visita {dates[idx]}\n\n{text}\n",
-                       file_name=f"pegasus_{pt['alias']}_{dates[idx]}.md")
+    def delta(key):
+        if prev is None:
+            return None
+        d = 100 * (pr[key] - prev["prediction"][key])
+        return f"{d:+.0f} pp desde la visita anterior"
 
-    with st.expander("🔮 ¿Y si…? Simulador de la próxima visita"):
-        last = hist["visits"].iloc[idx]
-        s1, s2, s3, s4 = st.columns(4)
-        ahead = s1.slider("Dentro de (meses)", 1, 6, 3)
-        q3 = s2.slider("Ítem 3 (deglución)", 0, 4, int(last["q3"]) if pd.notna(last["q3"]) else 4)
-        fvc0 = float(last["fvc_pct"]) if pd.notna(last["fvc_pct"]) else 80.0
-        fvc = s3.slider("FVC (%)", 20, 120, int(round(fvc0)))
-        w0 = float(last["weight_kg"]) if pd.notna(last["weight_kg"]) else 70.0
-        wkg = s4.slider("Peso (kg)", 30.0, 130.0, round(w0, 1), 0.5)
-        h2 = {**hist, "visits": hist["visits"].iloc[: idx + 1]}
-        sim = predict.predict_from_frames(model, metrics, db.history_to_frames({
-            **h2, "visits": pd.concat([h2["visits"], h2["visits"].iloc[[-1]].assign(
-                visit_id=-1, q3=q3, fvc_pct=fvc, weight_kg=wkg,
-                visit_date=(pd.to_datetime(h2["visits"]["visit_date"].iloc[-1])
-                            + pd.Timedelta(days=round(ahead * DPM))).strftime("%Y-%m-%d"))], ignore_index=True)}))
-        sp = sim["prediction"]
-        m = st.columns(4)
-        m[0].metric("Sonda a 6 m", f"{100 * sp['p_n_6m']:.0f} %", f"{100 * (sp['p_n_6m'] - pr['p_n_6m']):+.0f} pp", delta_color="inverse")
-        m[1].metric("VNI a 6 m", f"{100 * sp['p_r_6m']:.0f} %", f"{100 * (sp['p_r_6m'] - pr['p_r_6m']):+.0f} pp", delta_color="inverse")
-        m[2].metric("Semáforo", f"{LIGHT_ICON[sp['traffic_light']]} {sp['traffic_light']}")
-        m[3].metric("Ventana segura", fmt_window(sp["safe_window_months"], sp["has_r"]))
-        st.caption("Visita hipotética: no se guarda nada.")
+    tot = a["total48"].iloc[idx]
+    dtot = None if idx == 0 else f"{tot - a['total48'].iloc[idx - 1]:+.0f} desde la visita anterior"
+    ui.kpi_row([
+        ui.kpi("Necesitar sonda · 6 meses", f"{100 * pr['p_n_6m']:.0f}%", delta("p_n_6m"), color=ui.C_N),
+        ui.kpi("Criterios de VNI · 6 meses", f"{100 * pr['p_r_6m']:.0f}%", delta("p_r_6m"), color=ui.C_R),
+        ui.kpi("Respiración antes que deglución", f"{100 * pr['p_r_before_n']:.0f}%", "qué llegará primero"),
+        ui.kpi("ALSFRS-R", f"{tot:.0f}/48", dtot or (f"ΔFS {f['dfs']:.2f} puntos/mes" if pd.notna(f["dfs"]) else None)),
+    ])
+    st.markdown("<div style='height:16px'></div>", unsafe_allow_html=True)
 
-    with st.expander("📝 Registrar lo que ha pasado (alimenta el modelo adaptativo)"):
-        with st.form("outcome"):
-            o1, o2 = st.columns(2)
-            et = o1.selectbox("Evento", ["PEG", "NIV", "death"],
-                              format_func=lambda x: {"PEG": "Gastrostomía colocada", "NIV": "Inicio de VNI",
-                                                     "death": "Fallecimiento"}[x])
-            ed = o2.date_input("Fecha", value=date.today())
-            if st.form_submit_button("Guardar"):
-                db.add_outcome(conn, pid, et, ed)
-                st.success("Guardado. Se usará al reentrenar (🧠 Modelo).")
-        if len(hist["outcomes"]):
-            st.dataframe(hist["outcomes"][["event_type", "event_date", "source"]], hide_index=True)
+    t_res, t_evo, t_why, t_exp, t_sim, t_reg = st.tabs(
+        ["Resumen", "Evolución", "¿Por qué?", "Explicar", "Simulador", "Registrar evento"])
 
-# ── ➕ Nueva visita ───────────────────────────────────────────────────
-elif page == "➕ Nueva visita":
-    st.header("➕ Nueva visita")
+    with t_res:
+        with st.container(border=True):
+            st.markdown("### Ventana segura para la gastrostomía")
+            st.plotly_chart(ui.window_bar(pr["safe_window_months"], light, has_niv=pr["has_r"]),
+                            use_container_width=True, config={"displayModeBar": False})
+            st.markdown(f"<div class='pg-note'>Meses hasta que el riesgo de cumplir criterios de VNI llega al "
+                        f"{config.SAFE_WINDOW_R_RISK:.0%}. Antes de ese punto la gastrostomía es más segura.</div>",
+                        unsafe_allow_html=True)
+        st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown("### Pronóstico a 12 meses")
+            cv = res["curves"]
+            fig = viz.plot_risk_curves(cv["months"], cv["N"], cv["R"],
+                                       None if prev is None else prev["curves"]["N"],
+                                       None if prev is None else prev["curves"]["R"])
+            st.plotly_chart(ui.style_fig(fig, 380), use_container_width=True, config={"displayModeBar": False})
+            st.markdown("<div class='pg-note'>Incidencia acumulada con riesgos competitivos (el fallecimiento compite "
+                        "con ambos eventos). Línea punteada: pronóstico de la visita anterior.</div>",
+                        unsafe_allow_html=True)
+
+    with t_evo:
+        with st.container(border=True):
+            a2 = a.assign(months=a["day"] / DPM)
+            fv = frames["fvc"].assign(months=frames["fvc"]["day"] / DPM)
+            wt = frames["weight"].assign(months=frames["weight"]["day"] / DPM)
+            n_rows = a2[(a2["q3"] <= config.N_SWALLOW_MAX) | a2["has_q5b"]]
+            r_rows = a2[a2["r3"] <= config.R_RESP_INSUF_MAX]
+            evs = {"N": n_rows["months"].min() if len(n_rows) else None,
+                   "R": r_rows["months"].min() if len(r_rows) else None}
+            for _, o in hist["outcomes"].iterrows():
+                key = {"PEG": "N", "NIV": "R", "death": "D"}[o["event_type"]]
+                evs[key] = (pd.to_datetime(o["event_date"]) - frames["t0"]).days / DPM
+            fig = viz.plot_trajectory(a2, fv, wt, evs)
+            if not is_last:
+                fig.add_vline(x=a2["months"].iloc[idx], line=dict(color="#0F172A", width=2),
+                              annotation_text="hoy", annotation_position="top left")
+            st.plotly_chart(ui.style_fig(fig), use_container_width=True, config={"displayModeBar": False})
+
+    with t_why:
+        c1, c2 = st.columns(2)
+        for col, (ev_key, name, color) in zip((c1, c2), [("N", "Nutrición", ui.C_N), ("R", "Respiración", ui.C_R)]):
+            with col:
+                with st.container(border=True):
+                    st.markdown(f"<div class='pg-kpi-label'><span class='pg-dot' style='background:{color}'></span>"
+                                f"{name}</div>", unsafe_allow_html=True)
+                    st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
+                    items = res["top_factors"][ev_key]
+                    if items:
+                        st.markdown("".join(ui.factor(explain.factor_text(tf), tf["direction"] == "+") for tf in items),
+                                    unsafe_allow_html=True)
+                    else:
+                        st.markdown("<div class='pg-note'>Ningún factor destaca para este paciente.</div>",
+                                    unsafe_allow_html=True)
+        st.markdown("<div class='pg-note' style='margin-top:10px'>Factores con más peso en el modelo de Cox "
+                    "(LASSO) para este paciente concreto.</div>", unsafe_allow_html=True)
+
+    with t_exp:
+        with st.container(border=True):
+            e1, e2 = st.columns([1, 1])
+            audience = e1.segmented_control("Para", config.AUDIENCES, default=config.AUDIENCES[0],
+                                            format_func=lambda x: {"medico": "Médico", "paciente": "Paciente",
+                                                                   "familia": "Familia"}[x])
+            language = e2.segmented_control("Idioma", config.LANGUAGES, default=config.LANGUAGES[0],
+                                            format_func=lambda x: {"es": "Castellano", "ca": "Català"}[x])
+            payload = explain.build_payload(pt, res, audience or "medico", language or "es")
+            key = ("narr", pid, idx, audience, language, meta["version"])
+            if key not in st.session_state:
+                with st.spinner("Redactando…"):
+                    st.session_state[key] = narrator.narrate(payload)
+            text, used = st.session_state[key]
+            st.markdown(text)
+            st.markdown(f"<div class='pg-note'>Redactado con: {used}. El narrador solo recibe la salida del modelo "
+                        "(sin datos identificativos) y no puede añadir cifras: si lo hace, se usan las plantillas."
+                        "</div>", unsafe_allow_html=True)
+            d1, d2 = st.columns([1, 3])
+            d1.download_button("Descargar informe", data=f"PEGasus · {pt['alias']} · visita {dates[idx]}\n\n{text}\n",
+                               file_name=f"pegasus_{pt['alias']}_{dates[idx]}.md")
+            with d2.expander("Ver lo que recibe el narrador"):
+                st.json(payload)
+
+    with t_sim:
+        with st.container(border=True):
+            st.markdown("### ¿Y si…? Simulador de la próxima visita")
+            last = hist["visits"].iloc[idx]
+            s1, s2, s3, s4 = st.columns(4)
+            ahead = s1.slider("Dentro de (meses)", 1, 6, 3)
+            q3 = s2.slider("Ítem 3 (deglución)", 0, 4, int(last["q3"]) if pd.notna(last["q3"]) else 4)
+            fvc0 = float(last["fvc_pct"]) if pd.notna(last["fvc_pct"]) else 80.0
+            fvc = s3.slider("FVC (%)", 20, 120, int(round(fvc0)))
+            w0 = float(last["weight_kg"]) if pd.notna(last["weight_kg"]) else 70.0
+            wkg = s4.slider("Peso (kg)", 30.0, 130.0, round(w0, 1), 0.5)
+            h2 = {**hist, "visits": hist["visits"].iloc[: idx + 1]}
+            sim = predict.predict_from_frames(model, metrics, db.history_to_frames({
+                **h2, "visits": pd.concat([h2["visits"], h2["visits"].iloc[[-1]].assign(
+                    visit_id=-1, q3=q3, fvc_pct=fvc, weight_kg=wkg,
+                    visit_date=(pd.to_datetime(h2["visits"]["visit_date"].iloc[-1])
+                                + pd.Timedelta(days=round(ahead * DPM))).strftime("%Y-%m-%d"))], ignore_index=True)}))
+            sp = sim["prediction"]
+            m = st.columns(4)
+            m[0].metric("Sonda a 6 m", f"{100 * sp['p_n_6m']:.0f} %", f"{100 * (sp['p_n_6m'] - pr['p_n_6m']):+.0f} pp", delta_color="inverse")
+            m[1].metric("VNI a 6 m", f"{100 * sp['p_r_6m']:.0f} %", f"{100 * (sp['p_r_6m'] - pr['p_r_6m']):+.0f} pp", delta_color="inverse")
+            m[2].metric("Semáforo", ui.LIGHT_LABEL[sp["traffic_light"]])
+            m[3].metric("Ventana segura", fmt_window(sp["safe_window_months"], sp["has_r"]))
+            st.caption("Visita hipotética: no se guarda nada.")
+
+    with t_reg:
+        with st.container(border=True):
+            st.markdown("### Registrar lo que ha pasado")
+            st.markdown("<div class='pg-note' style='margin-bottom:10px'>Alimenta el modelo adaptativo: se usa al "
+                        "reentrenar en «Modelo».</div>", unsafe_allow_html=True)
+            with st.form("outcome"):
+                o1, o2 = st.columns(2)
+                et = o1.selectbox("Evento", ["PEG", "NIV", "death"],
+                                  format_func=lambda x: {"PEG": "Gastrostomía colocada", "NIV": "Inicio de VNI",
+                                                         "death": "Fallecimiento"}[x])
+                ed = o2.date_input("Fecha", value=date.today())
+                if st.form_submit_button("Guardar"):
+                    db.add_outcome(conn, pid, et, ed)
+                    st.success("Guardado. Se usará al reentrenar (Modelo).")
+            if len(hist["outcomes"]):
+                st.dataframe(hist["outcomes"][["event_type", "event_date", "source"]], hide_index=True)
+
+# ── Nueva visita ───────────────────────────────────────────────────
+elif page == "Nueva visita":
+    ui.page_header("Consulta", "Nueva visita", "Registra la ALSFRS-R, la FVC y el peso: el pronóstico se recalcula al guardar.")
     pid = patient_selector()
     hist = db.get_patient_history(conn, pid)
     v = hist["visits"]
@@ -330,7 +387,7 @@ elif page == "➕ Nueva visita":
         wkg = n2.number_input("Peso (kg)", 20.0, 200.0,
                               float(last["weight_kg"]) if last is not None and pd.notna(last["weight_kg"]) else 70.0, 0.1)
         notes = st.text_input("Notas (opcional, sin datos identificativos)")
-        submitted = st.form_submit_button("💾 Guardar y calcular pronóstico", type="primary")
+        submitted = st.form_submit_button("Guardar y calcular pronóstico", type="primary")
 
     if submitted:
         warn = []
@@ -368,12 +425,11 @@ elif page == "➕ Nueva visita":
             c[2].metric("VNI a 6 m", f"{100 * p2['p_r_6m']:.0f} %")
         st.info(p2["message"])
         st.session_state["patient_id"] = pid
-        st.button("Ver la ficha →", on_click=lambda: st.session_state.update(nav_to="🧑‍⚕️ Ficha"))
+        st.button("Ver la ficha →", on_click=lambda: st.session_state.update(nav_to="Ficha"))
 
-# ── 👤 Nuevo paciente ─────────────────────────────────────────────────
-elif page == "👤 Nuevo paciente":
-    st.header("👤 Nuevo paciente")
-    st.caption("Solo un alias: nunca el nombre ni el número de historia clínica.")
+# ── Nuevo paciente ─────────────────────────────────────────────────
+elif page == "Nuevo paciente":
+    ui.page_header("Consulta", "Nuevo paciente", "Solo un alias: nunca el nombre ni el número de historia clínica.")
     with st.form("nuevo_paciente"):
         alias = st.text_input("Alias", placeholder="p. ej. N-001")
         c = st.columns(3)
@@ -395,12 +451,11 @@ elif page == "👤 Nuevo paciente":
             st.error(f"No se ha podido crear: {e}")
             st.stop()
         st.success(f"Paciente {alias} creado. Ahora registra su primera visita.")
-        go("➕ Nueva visita", pid)
+        go("Nueva visita", pid)
 
-# ── 🧠 Modelo ─────────────────────────────────────────────────────────
+# ── Modelo ─────────────────────────────────────────────────────────
 else:
-    st.header("🧠 Modelo")
-    st.caption("El modelo es la parte que predice. El narrador (LLM) no sabe nada de medicina: solo redacta lo que sale de aquí.")
+    ui.page_header("Transparencia", "Modelo", "El modelo es la parte que predice. El narrador (LLM) no sabe nada de medicina: solo redacta lo que sale de aquí.")
 
     st.subheader("Versión vigente e historial")
     vers = pd.DataFrame(registry.list_versions())
@@ -424,14 +479,14 @@ else:
                                   format_func=lambda x: {"N": "Nutrición (sonda)", "R": "Respiración (VNI)"}[x]) or "N"
     h_sel = st.radio("Horizonte", config.HORIZONS_MONTHS, index=1, horizontal=True, format_func=lambda x: f"{x} meses")
     g1, g2 = st.columns(2)
-    g1.plotly_chart(viz.plot_calibration(pd.DataFrame(metrics["calibration"][f"{ev_sel}_{h_sel}m"]),
-                                         f"Calibración a {h_sel} meses"))
-    g2.plotly_chart(viz.plot_decision_curve(pd.DataFrame(metrics["decision_curve"][f"{ev_sel}_6m"]),
-                                            "Curva de decisión a 6 meses"))
+    g1.plotly_chart(ui.style_fig(viz.plot_calibration(pd.DataFrame(metrics["calibration"][f"{ev_sel}_{h_sel}m"]),
+                                         f"Calibración a {h_sel} meses")), config={"displayModeBar": False})
+    g2.plotly_chart(ui.style_fig(viz.plot_decision_curve(pd.DataFrame(metrics["decision_curve"][f"{ev_sel}_6m"]),
+                                            "Curva de decisión a 6 meses")), config={"displayModeBar": False})
 
     st.subheader("Variables que eligió el modelo (LASSO) y su efecto")
     summ = pd.DataFrame(metrics["summary"])
-    st.plotly_chart(viz.plot_forest(summ, ev_sel))
+    st.plotly_chart(ui.style_fig(viz.plot_forest(summ, ev_sel)), config={"displayModeBar": False})
     st.dataframe(summ[summ["evento"] == ev_sel][["descripcion", "HR", "HR_IC95_inf", "HR_IC95_sup", "p", "HR_por_DE"]]
                  .round(3), hide_index=True)
 
