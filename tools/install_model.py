@@ -39,12 +39,16 @@ def export(version: str) -> None:
           f"({(SHARED / 'model.joblib').stat().st_size / 1e6:.1f} MB). Ahora: commit + push en data/_private.")
 
 
-def install() -> int:
-    from setup_data import fetch_github
-    try:
-        fetch_github()                       # clona o actualiza el repo privado (necesita acceso)
-    except Exception as e:  # noqa: BLE001 — sin red o sin acceso: se usa lo que haya
-        print(f"ℹ️  No he podido actualizar el repo privado ({type(e).__name__}); uso la copia local.")
+def install(src: Path | None = None) -> int:
+    global SHARED
+    if src:                                  # copia ya bajada (p. ej. la del checkout principal)
+        SHARED = src
+    else:
+        from setup_data import fetch_github
+        try:
+            fetch_github()                   # clona o actualiza el repo privado (necesita acceso)
+        except Exception as e:  # noqa: BLE001 — sin red o sin acceso: se usa lo que haya
+            print(f"ℹ️  No he podido actualizar el repo privado ({type(e).__name__}); uso la copia local.")
     if not (SHARED / "model.joblib").exists():
         print("❌ No encuentro el modelo en el repo privado (data/_private/modelos/proact/).")
         return 1
@@ -66,8 +70,9 @@ def install() -> int:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--export", metavar="VERSION", help="preparar esta versión para el repo privado")
+    ap.add_argument("--from", dest="src", type=Path, help="instalar desde esta carpeta (sin bajar nada)")
     a = ap.parse_args()
     if a.export:
         export(a.export)
     else:
-        sys.exit(install())
+        sys.exit(install(a.src))

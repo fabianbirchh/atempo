@@ -209,7 +209,8 @@ if iface == "paciente":
         key = ("narr", int(pid_p), len(frames_p["dates"]) - 1, audience, lang, meta["version"])
         if key not in st.session_state:
             with st.spinner("Preparando…"):
-                st.session_state[key] = narrator.narrate(explain.build_payload(hist_p["patient"], res_p, audience, lang))
+                st.session_state[key] = narrator.narrate(explain.build_payload(hist_p["patient"], res_p, audience, lang),
+                                                         local_only=hist_p["patient"].get("origen") == "proact")
         return st.session_state[key][0]
 
     vista_paciente.render(pt=hist_p["patient"], res=res_p, lang=lang_p, narrate=_narrate)
@@ -263,7 +264,8 @@ def planning_data() -> dict:
                p.safe_window_months, p.traffic_light,
                ROW_NUMBER() OVER (PARTITION BY v.patient_id ORDER BY v.visit_date DESC, p.pred_id DESC) AS rn
         FROM predictions p JOIN visits v USING (visit_id)""", conn)
-    lp = lp[lp["rn"] == 1].merge(patients[["patient_id", "alias", "last_visit"]], on="patient_id")
+    lp = lp[lp["rn"] == 1].merge(patients.loc[patients["origen"] != "proact", ["patient_id", "alias", "last_visit"]],
+                                 on="patient_id")      # sin los de seguimiento cerrado (PRO-ACT)
     cand = lp[lp["traffic_light"] != "gris"]          # quien ya lleva sonda no cuenta
 
     def expected(col, df):
@@ -392,7 +394,8 @@ if page == "Agenda":
                                         .merge(patients, on="patient_id", how="left"), snap)
                 key = ("brief", sel.isoformat(), len(future), meta["version"])
                 if key not in st.session_state:
-                    st.session_state[key] = agenda.briefing(pl)
+                    _px = set(patients.loc[patients["origen"] == "proact", "patient_id"])
+                    st.session_state[key] = agenda.briefing(pl, local_only=bool(set(future["patient_id"]) & _px))
                 text, used = st.session_state[key]
                 lead = text.split("\n- ")[0].split("\n\n")[0].strip()
                 rest = text[len(lead):].strip()
@@ -505,21 +508,31 @@ elif page == "Pacientes":
     p = patients.merge(clinical_snapshot(conn), on="patient_id", how="left")
     p["orden"] = p["traffic_light"].map(LIGHT_ORDER).fillna(9)
     p = p.sort_values(["orden", "safe_window_months", "p_n_6m"], ascending=[True, True, False], na_position="last")
+    closed = p["origen"].eq("proact")          # importados de PRO-ACT: seguimiento ya cerrado (sirven para aprender)
+    p_all, p = p, p[~closed]
     counts = p["traffic_light"].value_counts()
-    filters = ["todos", "rojo", "amarillo", "verde", "gris"]
+    filters = ["todos", "rojo", "amarillo", "verde", "gris"] + (["cerrado"] if closed.any() else [])
     names = {"todos": f"Todos · {len(p)}", "rojo": f"Plantear gastrostomía · {counts.get('rojo', 0)}",
              "amarillo": f"Vigilar · {counts.get('amarillo', 0)}", "verde": f"Seguimiento · {counts.get('verde', 0)}",
-             "gris": f"Con sonda · {counts.get('gris', 0)}"}
+             "gris": f"Con sonda · {counts.get('gris', 0)}", "cerrado": f"Cerrados · {int(closed.sum())}"}
 
     f1, f2 = st.columns([4, 1.3])
     with f1:
         flt = st.segmented_control("Filtro", filters, default="todos", format_func=lambda x: names[x],
                                    label_visibility="collapsed", key="flt") or "todos"
     q = f2.text_input("Buscar", placeholder="Buscar paciente…", label_visibility="collapsed")
-    if flt != "todos":
+    if flt == "cerrado":
+        p = p_all[closed].sort_values("alias")
+    elif flt != "todos":
         p = p[p["traffic_light"] == flt]
     if q:
+        p = (p_all if flt == "todos" else p)
         p = p[p["alias"].str.contains(q, case=False)]
+    if flt == "cerrado":
+        st.markdown("<div class='md-note' style='margin:6px 0 14px'><b>Seguimiento cerrado.</b> Pacientes reales de "
+                    "PRO-ACT que el modelo no vio al entrenar, con su evolución completa, como si este hospital ya los "
+                    "hubiera seguido. No reciben avisos: sirven para que Atempo aprenda y se compruebe "
+                    "(Modelo › Cómo aprende). Nunca se envían a un LLM externo.</div>", unsafe_allow_html=True)
 
     if counts.get("rojo", 0) and flt == "todos" and not q:
         st.markdown(
@@ -548,6 +561,7 @@ elif page == "Pacientes":
             '<span>FVC</span><span>Última visita</span><span></span></div>']
     for _, r in p.iterrows():
         tlc = r["traffic_light"]
+        is_closed = r.get("origen") == "proact"
         age = f"{today.year - int(r['birth_year'])} años" if pd.notna(r["birth_year"]) else ""
         meta = " · ".join(x for x in [age, {"F": "mujer", "M": "hombre"}.get(r["sex"], ""),
                                        r["onset_site"] if pd.notna(r["onset_site"]) else ""] if x)
@@ -555,10 +569,11 @@ elif page == "Pacientes":
         dtxt = "" if delta is None or pd.isna(delta) or delta == 0 else f' <span class="pl-d">{delta:+.0f}</span>'
         rows.append(
             f'<a class="pl-row" href="?pid={int(r["patient_id"])}&s=clinico" target="_self">'
-            f'<span class="pl-bar" style="background:{ui.LIGHT_COLOR.get(tlc, "#E2E8F0")}"></span>'
+            f'<span class="pl-bar" style="background:{"#E2E8F0" if is_closed else ui.LIGHT_COLOR.get(tlc, "#E2E8F0")}"></span>'
             f'<span><div class="row-name">{ui.esc(r["alias"])}</div><div class="row-sub">{ui.esc(meta)}</div></span>'
-            f'<span>{ui.pill(tlc)}</span>'
-            f'<span class="pl-v">{ui.esc("—" if pd.isna(tlc) else ventana(r["safe_window_months"]))}</span>'
+            + (f'<span><span class="pl-closed">Seguimiento cerrado</span></span><span class="pl-v">—</span>' if is_closed else
+               f'<span>{ui.pill(tlc)}</span>'
+               f'<span class="pl-v">{ui.esc("—" if pd.isna(tlc) else ventana(r["safe_window_months"]))}</span>') +
             f'<span>{minibar(r["p_n_6m"], ui.C_N)}</span><span>{minibar(r["p_r_6m"], ui.C_R)}</span>'
             f'<span class="pl-v">{num(r["alsfrs"])}{dtxt}</span><span class="pl-v">{num(r["fvc"], "{:.0f} %")}</span>'
             f'<span class="pl-s">{fdate(r["last_visit"]) if r["last_visit"] else "—"}</span><span class="row-chev">›</span></a>')
@@ -586,6 +601,11 @@ elif page == "Ficha":
     age_ = f"{date.today().year - int(pt['birth_year'])} años · " if pt.get("birth_year") else ""
     ui.page_header("Ficha del paciente", pt["alias"],
                    f"{age_}{sexo} · inicio {pt['onset_site'] or '—'} · {'con' if pt['riluzole'] else 'sin'} riluzol")
+    if pt.get("origen") == "proact":
+        st.markdown("<div class='md-note' style='margin:0 0 14px'><b>Seguimiento cerrado · paciente de PRO-ACT.</b> "
+                    "Su evolución ya es conocida: sirve para que Atempo aprenda y se compruebe, no para decidir. "
+                    "Las explicaciones se redactan con plantillas: nada de este paciente sale del ordenador.</div>",
+                    unsafe_allow_html=True)
     saved = st.session_state.get("visit_saved")
     if saved and saved["pid"] == pid:          # venimos de guardar una visita: qué ha pasado, en una tarjeta
         st.session_state.pop("visit_saved")
@@ -843,7 +863,7 @@ elif page == "Ficha":
             key = ("narr", pid, idx, audience, language, meta["version"])
             if key not in st.session_state:
                 with st.spinner("Redactando…"):
-                    st.session_state[key] = narrator.narrate(payload)
+                    st.session_state[key] = narrator.narrate(payload, local_only=pt.get("origen") == "proact")
             text, used = st.session_state[key]
             st.markdown(text)
             st.markdown(f"<div class='pg-note'>Redactado con: {used}. El narrador solo recibe la salida del modelo "
@@ -934,7 +954,7 @@ elif page == "Nueva visita":
                                                 (today.isoformat(),))]
         times = {r[0]: r[1] for r in conn.execute("SELECT patient_id, time FROM appointments WHERE day=?",
                                                   (today.isoformat(),))}
-        pl_ = patients.copy()
+        pl_ = patients[patients["origen"] != "proact"].copy()     # seguimiento cerrado: no vienen a consulta
         if q:
             pl_ = pl_[pl_["alias"].str.contains(q, case=False, regex=False)]
 
@@ -1243,11 +1263,13 @@ elif page == "Modelo":
                   unsafe_allow_html=True)
     st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
 
-    tab_cmp, tab_thr, tab_cal, tab_var, tab_eq, tab_learn = st.tabs(
-        ["Comparaciones", "Umbrales", "Calibración", "Variables", "Equidad", "Cómo aprende"])
+    # pestañas que se recuerdan (st.tabs vuelve a la primera al pulsar un botón dentro)
+    md_tab = st.segmented_control("Sección", ["Comparaciones", "Umbrales", "Calibración", "Variables", "Equidad",
+                                              "Cómo aprende"], default="Comparaciones", key="md_tab",
+                                  label_visibility="collapsed") or "Comparaciones"
 
     # ── Comparaciones: ¿mejor que lo publicado? ¿gana la IA compleja? ¿y elastic net?
-    with tab_cmp:
+    if md_tab == "Comparaciones":
         c1, c2 = st.columns(2, gap="medium")
         liz, base = mm["lizio"]["N"]["c_index"], mm["baseline"]["N"]["c_index"]
         fv = mm.get("first_visit", {})
@@ -1322,7 +1344,7 @@ elif page == "Modelo":
                 src="Modelo vigente" + (" · datos sintéticos" if synth else " · PRO-ACT")), unsafe_allow_html=True)
 
     # ── Umbrales
-    with tab_thr:
+    if md_tab == "Umbrales":
         hr = metrics.get("harm_ratio", config.HARM_RATIO)
         thr_red = config.threshold_from_harm(hr)
         thr_y = predict.yellow_threshold(metrics, thr_red)
@@ -1367,7 +1389,7 @@ elif page == "Modelo":
                 st.dataframe(S.table(metrics["semaforo"]["test"]).round(3), hide_index=True)
 
     # ── Calibración y utilidad clínica
-    with tab_cal:
+    if md_tab == "Calibración":
         s1, s2 = st.columns([1, 1], gap="medium")
         ev_sel = s1.segmented_control("Evento", ["N", "R"], default="N", key="md_ev",
                                       format_func=lambda x: {"N": "Sonda", "R": "VNI"}[x]) or "N"
@@ -1386,7 +1408,7 @@ elif page == "Modelo":
                                                                  "")), config={"displayModeBar": False})
 
     # ── Variables
-    with tab_var:
+    if md_tab == "Variables":
         ev_v = st.segmented_control("Evento", ["N", "R"], default="N", key="md_ev_v",
                                     format_func=lambda x: {"N": "Sonda", "R": "VNI"}[x]) or "N"
         summ = pd.DataFrame(metrics["summary"])
@@ -1400,7 +1422,7 @@ elif page == "Modelo":
                                                          "HR_por_DE"]].round(3), hide_index=True)
 
     # ── Equidad
-    with tab_eq:
+    if md_tab == "Equidad":
         if metrics.get("subgroups"):
             st.markdown("<div class='md-lead'>¿Funciona igual en todos? Mismas métricas por sexo, edad e inicio, en los "
                         f"pacientes de prueba. Sin cifra si hay menos de {E.MIN_SUBGROUP_EVENTS} eventos; si un "
@@ -1428,14 +1450,14 @@ elif page == "Modelo":
             st.info("Este modelo no trae el análisis por subgrupos.")
 
     # ── Cómo aprende
-    with tab_learn:
+    if md_tab == "Cómo aprende":
         l = st.columns(3, gap="medium")
         l[0].markdown(ui.md_step("1", "En cada visita", "Automático",
                                  "El pronóstico se recalcula con toda la historia del paciente."), unsafe_allow_html=True)
         l[1].markdown(ui.md_step("2", "Recalibrar", "Con los resultados de aquí",
                                  "Ajusta los números para que «20 %» sea 20 de cada 100 en este hospital. No cambia el "
                                  "orden de los pacientes ni las explicaciones."), unsafe_allow_html=True)
-        l[2].markdown(ui.md_step("3", "Reentrenar", "Necesita PRO-ACT en este ordenador",
+        l[2].markdown(ui.md_step("3", "Reentrenar", "Con PRO-ACT aquí",
                                  "Un candidato con la misma receta que el vigente, con los datos base y los de aquí."),
                       unsafe_allow_html=True)
         st.markdown("<div class='md-note'><b>Nada cambia solo.</b> Cada cambio pasa una puerta de calidad y necesita "
@@ -1444,7 +1466,7 @@ elif page == "Modelo":
                     "el paciente. Para aprender, la sonda y la VNI se definen por criterios clínicos; si la intervención "
                     "llegó antes, el paciente cuenta como «seguido hasta ese día».</div>", unsafe_allow_html=True)
 
-        local = retrain.collect_training_data(conn)
+        local = retrain.collect_training_data(conn, real_only=not synth)
         info = retrain.local_summary(local)
         early = info["decisiones_tempranas"]
         st.markdown("<div class='md-h'>Pacientes de este hospital</div>", unsafe_allow_html=True)
@@ -1490,7 +1512,12 @@ elif page == "Modelo":
                 if "motivo" in rep:
                     st.warning(rep["motivo"])
                 else:
-                    st.dataframe(_cal_table(rep), hide_index=True)
+                    if new_model is None:
+                        st.markdown("<div class='md-note' style='margin:10px 0'><b>No hace falta tocar nada.</b> "
+                                    "Medido sin hacer trampa, ajustar los números con estos pacientes no mejora el "
+                                    "modelo (o no hay bastantes casos). Se volverá a comprobar con más seguimiento."
+                                    "</div>", unsafe_allow_html=True)
+                    st.dataframe(_cal_table(rep), hide_index=True, width="stretch")
                     st.caption("«Después» medido con validación cruzada por paciente: cada uno, recalibrado sin sus datos.")
                 if new_model is not None and c2.button("Aplicar (aprobación humana)", icon=":material/check:",
                                                        type="primary", width="stretch"):

@@ -78,9 +78,12 @@ def _ollama(payload: dict) -> str:
     return r.json()["message"]["content"].strip()
 
 
-def narrate(payload: dict, provider: str | None = None) -> tuple[str, str]:
-    """Devuelve (texto, proveedor_usado). Ante cualquier problema → plantillas."""
+def narrate(payload: dict, provider: str | None = None, local_only: bool = False) -> tuple[str, str]:
+    """Devuelve (texto, proveedor_usado). Ante cualquier problema → plantillas.
+    `local_only`: el paciente viene de PRO-ACT → nada sale del ordenador (Ollama local o plantillas)."""
     provider = provider or config.LLM_PROVIDER
+    if local_only and provider == "gemini":
+        return explain.render_template(payload), "plantillas (paciente de PRO-ACT: no se envía a un LLM externo)"
     if provider in ("gemini", "ollama"):
         try:
             text = _gemini(payload) if provider == "gemini" else _ollama(payload)

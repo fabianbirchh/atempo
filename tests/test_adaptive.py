@@ -73,9 +73,24 @@ def test_local_recalibration_and_candidate(conn, active):
         for ev, r in rep.items():
             if r.get("aplicado") in ("pendiente", "nivel"):
                 assert "después (validación cruzada)" in r
+                # nunca se ofrece una recalibración que, medida sin trampa, empeora
+                assert r["después (validación cruzada)"]["IPA"] >= r["antes"]["IPA"]
     cand, cm = retrain.train_candidate(base, local, "synthetic", active_model=model, active_metrics=metrics,
                                        active_meta={"penalizer": 0.02}, min_local_test=10)
     assert getattr(cand, "recal_", None) is not None       # misma receta: recalibración fuera de pliegue
     assert cm["local"]["pacientes_entrena"] > 0
     ok, msg = retrain.passes_quality_gate(cm, metrics)
     assert isinstance(ok, bool) and msg
+
+
+def test_real_only_skips_synthetic_demo_patients(conn):
+    assert len(retrain.collect_training_data(conn)) > 0                  # los 80 sintéticos de la demo
+    assert retrain.collect_training_data(conn, real_only=True).empty     # con un modelo real, no cuentan
+
+
+def test_proact_patients_never_go_to_external_llm(monkeypatch):
+    from pegasus import narrator
+    monkeypatch.setattr(narrator, "_gemini", lambda payload: pytest.fail("se envió a Gemini"))
+    monkeypatch.setattr(narrator.explain, "render_template", lambda payload: "texto de plantilla")
+    text, used = narrator.narrate({"audience": "medico"}, provider="gemini", local_only=True)
+    assert text == "texto de plantilla" and used.startswith("plantillas")

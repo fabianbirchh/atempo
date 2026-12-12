@@ -604,6 +604,17 @@ div.dl-row:not(.pl-head):hover { background:#F8FAFC; }
 .md-note b { color:#0F172A; }
 .st-key-md_g1, .st-key-md_g2, .st-key-md_g3, .st-key-md_recal, .st-key-md_retrain { background:#fff; border:1px solid #E8EBF0;
   border-radius:18px; padding:20px 22px; }
+/* selector de secciones con aspecto de pestañas */
+.st-key-md_tab { border-bottom:1px solid #E2E8F0; margin:4px 0 18px; }
+.st-key-md_tab [data-testid="stButtonGroup"] > div { gap:4px !important; }
+.st-key-md_tab button { background:transparent !important; border:none !important; border-radius:0 !important;
+  box-shadow:none !important; color:#64748B !important; padding:10px 12px 12px !important; margin-bottom:-1px;
+  border-bottom:2px solid transparent !important; font-weight:500; }
+.st-key-md_tab button:hover { color:#0F172A !important; }
+.st-key-md_tab [data-testid="stBaseButton-segmented_controlActive"] { color:#0F172A !important;
+  border-bottom-color:#A6322D !important; font-weight:600; }
+.pl-closed { display:inline-block; font-size:.74rem; font-weight:600; color:#64748B; background:#F1F5F9;
+  border-radius:999px; padding:3px 10px; white-space:nowrap; }
 /* la «i» con su explicación */
 .mi { position:relative; display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px;
   border-radius:50%; border:1px solid #CBD5E1; color:#94A3B8; font:italic 600 .62rem/1 Georgia,serif; cursor:help;

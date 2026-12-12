@@ -224,4 +224,8 @@ def test_pagina_modelo_y_su_boton():
     ok(at)
     txt = " ".join(m.value for m in at.markdown)
     assert "El modelo" in txt and "¿Mejor que lo publicado?" in txt  # comparaciones con su «i»
-    assert "Pacientes de este hospital" in txt                       # «Cómo aprende»
+    at.session_state["md_tab"] = "Cómo aprende"                      # la sección elegida se recuerda
+    at.run()
+    ok(at)
+    txt = " ".join(m.value for m in at.markdown)
+    assert "Pacientes de este hospital" in txt and "¿Mejor que lo publicado?" not in txt

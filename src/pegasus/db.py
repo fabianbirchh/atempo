@@ -76,6 +76,10 @@ def connect(path=config.DB_PATH) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    if "origen" not in {r[1] for r in conn.execute("PRAGMA table_info(patients)")}:
+        # «app» (creado en la app) o «proact» (importado de PRO-ACT: nunca sale hacia un LLM externo)
+        conn.execute("ALTER TABLE patients ADD COLUMN origen TEXT DEFAULT 'app'")
+        conn.commit()
     return conn
 
 
@@ -90,15 +94,15 @@ def _d(x) -> str | None:
 # ── Escritura ─────────────────────────────────────────────────────────
 def add_patient(conn: sqlite3.Connection, alias: str, sex: str | None = None, birth_year: int | None = None,
                 onset_date=None, diagnosis_date=None, onset_site: str = "espinal", riluzole: bool = False,
-                height_cm: float | None = None, demo: bool = False) -> int:
+                height_cm: float | None = None, demo: bool = False, origen: str = "app") -> int:
     """Crea un paciente y devuelve su id. Solo alias, nunca nombre real."""
     if not alias or not alias.strip():
         raise ValueError("El alias es obligatorio")
     cur = conn.execute(
         "INSERT INTO patients (alias, sex, birth_year, onset_date, diagnosis_date, onset_site, riluzole,"
-        " height_cm, demo) VALUES (?,?,?,?,?,?,?,?,?)",
+        " height_cm, demo, origen) VALUES (?,?,?,?,?,?,?,?,?,?)",
         (alias.strip(), sex, birth_year, _d(onset_date), _d(diagnosis_date), onset_site, int(bool(riluzole)),
-         height_cm, int(demo)))
+         height_cm, int(demo), origen))
     conn.commit()
     return int(cur.lastrowid)
 
@@ -192,7 +196,7 @@ def list_patients(conn: sqlite3.Connection) -> pd.DataFrame:
             SELECT v.patient_id, p.*, ROW_NUMBER() OVER (PARTITION BY v.patient_id
                    ORDER BY v.visit_date DESC, p.pred_id DESC) AS rn
             FROM predictions p JOIN visits v USING (visit_id))
-        SELECT pt.patient_id, pt.alias, pt.sex, pt.birth_year, pt.onset_site, pt.onset_date, pt.demo,
+        SELECT pt.patient_id, pt.alias, pt.sex, pt.birth_year, pt.onset_site, pt.onset_date, pt.demo, pt.origen,
                lv.last_visit, lv.n_visits,
                lp.traffic_light, lp.p_n_6m, lp.p_r_6m, lp.p_r_before_n, lp.safe_window_months, lp.model_version
         FROM patients pt

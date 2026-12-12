@@ -183,9 +183,12 @@ Después, una línea por paciente ordenada por prioridad, con la hora, el alias 
 Termina recordando que la decisión es del equipo médico."""
 
 
-def briefing(pl: dict) -> tuple[str, str]:
-    """(texto, proveedor). Con LLM si está configurado; si no o si falla, plantillas."""
+def briefing(pl: dict, local_only: bool = False) -> tuple[str, str]:
+    """(texto, proveedor). Con LLM si está configurado; si no o si falla, plantillas.
+    `local_only`: hay pacientes de PRO-ACT en la consulta → nada sale hacia un LLM externo."""
     provider = config.LLM_PROVIDER
+    if local_only and provider == "gemini":
+        return _template(pl), "plantillas (hay pacientes de PRO-ACT: no se envían a un LLM externo)"
     if provider in ("gemini", "ollama") and pl["n_visitas"]:
         try:
             user = "JSON de la consulta de hoy:\n" + json.dumps(pl, ensure_ascii=False, indent=1)
