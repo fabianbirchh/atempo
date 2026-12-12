@@ -1,4 +1,4 @@
-# ¿Cuánto antes habría avisado PEGasus? · modelo e0_raw_tmp · PRO-ACT
+# ¿Cuánto antes habría avisado Atempo? · modelo e0_raw_tmp · PRO-ACT
 
 Simulación retrospectiva en los **pacientes de prueba** (el modelo no los ha visto). En cada visita el modelo solo usa el pasado. **Aviso** = primera visita con riesgo de sonda a 6 meses ≥ umbral; **útil** si llega ≥ 1 mes antes del evento. «Tarde» = FVC < 50 % en los 4 meses previos al evento (guías). Umbral por relación de daños 4:1 → **20%**. IC 95 % por bootstrap de pacientes. Solo cifras agregadas.
 
@@ -8,7 +8,7 @@ Simulación retrospectiva en los **pacientes de prueba** (el modelo no los ha vi
 
 - Aviso útil (≥ 1 mes antes): **48 %** (IC 95 % 37-59 %), con una antelación mediana de **2.6 meses** (p25-p75: 1.7-4.5).
 - FVC mediana en el aviso: **55 %** · cuando ocurrió de verdad: **51 %**.
-- En la realidad llegaron tarde (FVC < 50 %) el **47 %**. De ellos, PEGasus habría avisado con FVC ≥ 50 % al **19 %** (IC 95 % 7-33 %).
+- En la realidad llegaron tarde (FVC < 50 %) el **47 %**. De ellos, Atempo habría avisado con FVC ≥ 50 % al **19 %** (IC 95 % 7-33 %).
 
 Con otras relaciones de daños:
 
@@ -24,7 +24,7 @@ Con otras relaciones de daños:
 
 - Aviso útil (≥ 1 mes antes): **74 %** (IC 95 % 69-78 %), con una antelación mediana de **4.6 meses** (p25-p75: 3.0-7.2).
 - FVC mediana en el aviso: **67 %** · cuando ocurrió de verdad: **47 %**.
-- En la realidad llegaron tarde (FVC < 50 %) el **55 %**. De ellos, PEGasus habría avisado con FVC ≥ 50 % al **45 %** (IC 95 % 37-53 %).
+- En la realidad llegaron tarde (FVC < 50 %) el **55 %**. De ellos, Atempo habría avisado con FVC ≥ 50 % al **45 %** (IC 95 % 37-53 %).
 
 Con otras relaciones de daños:
 

@@ -2,7 +2,7 @@
 «¿Cuánto antes habría avisado?» · simulación retrospectiva en los pacientes de PRUEBA.
 
 Recorremos la historia real de cada paciente de prueba (que el modelo no ha visto), visita a visita,
-como si PEGasus hubiera estado en la consulta: en cada visita el modelo solo ve el pasado. Anotamos
+como si Atempo hubiera estado en la consulta: en cada visita el modelo solo ve el pasado. Anotamos
 la primera visita en la que el semáforo se habría puesto en rojo (riesgo de sonda a 6 meses ≥ umbral)
 y lo comparamos con lo que pasó de verdad:
 
@@ -153,7 +153,7 @@ def main() -> None:
     nd = nd[nd["N_day"].notna() & ~nd["base"].astype(bool)]["N_day"]
     cohorts["B · evento N (regla)"] = nd[nd > first.reindex(nd.index)]
 
-    L = [f"# ¿Cuánto antes habría avisado PEGasus? · modelo {label} · {'PRO-ACT' if tag == 'proact' else tag}", "",
+    L = [f"# ¿Cuánto antes habría avisado Atempo? · modelo {label} · {'PRO-ACT' if tag == 'proact' else tag}", "",
          "Simulación retrospectiva en los **pacientes de prueba** (el modelo no los ha visto). En cada visita el modelo "
          "solo usa el pasado. **Aviso** = primera visita con riesgo de sonda a 6 meses ≥ umbral; **útil** si llega "
          f"≥ {MIN_LEAD_MONTHS:g} mes antes del evento. «Tarde» = FVC < {FVC_SAFE:.0f} % en los 4 meses previos al evento "
@@ -180,7 +180,7 @@ def main() -> None:
               f"- FVC mediana en el aviso: **{s['FVC_en_el_aviso']:.0f} %** · cuando ocurrió de verdad: "
               f"**{s['FVC_en_la_realidad']:.0f} %**.",
               f"- En la realidad llegaron tarde (FVC < 50 %) el **{s['tarde_en_la_realidad_%']:.0f} %**. De ellos, "
-              f"PEGasus habría avisado con FVC ≥ 50 % al **{s['de_los_tarde_aviso_con_FVC>=50_%']:.0f} %** "
+              f"Atempo habría avisado con FVC ≥ 50 % al **{s['de_los_tarde_aviso_con_FVC>=50_%']:.0f} %** "
               f"(IC 95 % {ci_r[0]:.0f}-{ci_r[1]:.0f} %).", "",
               "Con otras relaciones de daños:", "",
               pd.DataFrame(by_ratio).round(2).to_markdown(index=False), ""]
@@ -205,7 +205,7 @@ def main() -> None:
     fig, axes = plt.subplots(1, 2, figsize=(9.5, 4))
     ok = a[a["useful"]]
     data = [fvc_ref.reindex(a.index).dropna(), ok["fvc_alert"].dropna()]
-    bp = axes[0].boxplot(data, labels=["Cuando se hizo\n(realidad)", "Aviso de\nPEGasus"], widths=0.5,
+    bp = axes[0].boxplot(data, labels=["Cuando se hizo\n(realidad)", "Aviso de\nAtempo"], widths=0.5,
                          patch_artist=True, showfliers=False)
     for patch, c in zip(bp["boxes"], ["#9ca3af", "#2563eb"]):
         patch.set_facecolor(c)
@@ -217,7 +217,7 @@ def main() -> None:
     axes[1].axvline(ok["lead"].median(), c="black", ls=":", lw=1)
     axes[1].set(xlabel="Meses de antelación del aviso", ylabel="Pacientes",
                 title=f"Antelación (mediana {ok['lead'].median():.1f} meses)")
-    fig.suptitle(f"¿Cuánto antes habría avisado PEGasus? {len(a)} pacientes de prueba con sonda · umbral {thr:.0%}",
+    fig.suptitle(f"¿Cuánto antes habría avisado Atempo? {len(a)} pacientes de prueba con sonda · umbral {thr:.0%}",
                  fontsize=10.5)
     fig.tight_layout()
     fig.savefig(fig_path, dpi=160)

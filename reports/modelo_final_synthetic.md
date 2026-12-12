@@ -4,11 +4,11 @@ Opciones del modelo: interactions · penalización 0.05 · pacientes de prueba: 
 
 ## Discriminación y calibración (prueba)
 
-| modelo                                    | evento   |   C-index |   AUC 6m |   Brier 6m |   IPA 6m |   Pendiente calib. 6m |
-|:------------------------------------------|:---------|----------:|---------:|-----------:|---------:|----------------------:|
-| Línea base ΔFS + inicio bulbar            | N        |     0.93  |    0.943 |      0.044 |    0.357 |                 1.269 |
-| Línea base ΔFS + inicio bulbar            | R        |     0.668 |    0.685 |      0.079 |   -0.001 |                 0.72  |
-| Lizio 2026 AF-PM (publicado)              | N        |     0.909 |    0.929 |      0.071 |   -0.024 |                 0.962 |
+| modelo                                   | evento   |   C-index |   AUC 6m |   Brier 6m |   IPA 6m |   Pendiente calib. 6m |
+|:-----------------------------------------|:---------|----------:|---------:|-----------:|---------:|----------------------:|
+| Línea base ΔFS + inicio bulbar           | N        |     0.93  |    0.943 |      0.044 |    0.357 |                 1.269 |
+| Línea base ΔFS + inicio bulbar           | R        |     0.668 |    0.685 |      0.079 |   -0.001 |                 0.72  |
+| Lizio 2026 AF-PM (publicado)             | N        |     0.909 |    0.929 |      0.071 |   -0.024 |                 0.962 |
 | Atempo (Cox por causa + LASSO, dinámico) | N        |     0.966 |    0.981 |      0.027 |    0.604 |                 1.436 |
 | Atempo (Cox por causa + LASSO, dinámico) | R        |     0.893 |    0.925 |      0.069 |    0.123 |                 1.031 |
 
