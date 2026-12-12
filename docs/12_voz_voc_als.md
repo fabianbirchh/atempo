@@ -11,7 +11,7 @@
 2. **Dentro de la ELA, las medidas acústicas se relacionan poco con la deglución.** Las correlaciones son de |ρ| ≤ 0,27 y, para detectar ítem 3 ≤ 3, el AUC es 0,63 frente a 0,54 solo con edad y sexo.
 3. **Lo que sí funciona es preguntar al paciente por su voz.** El cuestionario Cantagallo se correlaciona con la deglución (ρ = −0,63) y la detecta con **AUC 0,84**.
 
-## Qué hacemos con esto en PEGasus
+## Qué hacemos con esto en Atempo
 
 - **No entra en el modelo de tiempo.** Es una sola visita por persona y no está enlazado con PRO-ACT.
 - **Idea de producto (línea futura):** un **cuestionario de voz de 2 minutos en casa** (tipo Cantagallo) entre visitas, más una grabación opcional. Si empeora, la app propone **adelantar la revisión** antes de que caiga el ítem 3.

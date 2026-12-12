@@ -11,7 +11,7 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
-from . import config, db, features, registry
+from . import config, db, features, insights, registry
 from .models import GRID_DAYS
 
 DPM = config.DAYS_PER_MONTH
@@ -61,12 +61,22 @@ def _message_key(light: str, p_r_first: float, has_r: bool) -> str:
     return {"amarillo": "yellow", "verde": "green"}[light]
 
 
+def semaphore_threshold(metrics: dict, harm_ratio: float | None = None) -> float:
+    """Umbral del semáforo para P(N a 6 m). Con la regla de daños: 1 / (1 + relación)."""
+    if harm_ratio is not None:
+        return config.threshold_from_harm(harm_ratio)
+    if metrics.get("threshold_rule", config.THRESHOLD_RULE) == "harm":
+        return config.threshold_from_harm(metrics.get("harm_ratio", config.HARM_RATIO))
+    return metrics.get("thresholds", {}).get("N_6m", config.DEFAULT_THRESHOLD_N6)
+
+
 def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = None,
-                        safe_risk: float | None = None) -> dict:
+                        safe_risk: float | None = None, harm_ratio: float | None = None) -> dict:
     """Pronóstico en la visita `upto` (índice; por defecto la última) usando solo visitas <= upto.
 
     `safe_risk`: riesgo de VNI que cierra la ventana segura (por defecto config.SAFE_WINDOW_R_RISK).
     Es un supuesto clínico ajustable, no un resultado del modelo.
+    `harm_ratio`: cuántas veces peor es llegar tarde que adelantarse (umbral del semáforo).
     """
     a = frames["alsfrs"]
     if a.empty:
@@ -76,6 +86,7 @@ def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = N
     feats = features.patient_features(a[a["day"] <= t], frames["fvc"][frames["fvc"]["day"] <= t],
                                       frames["weight"][frames["weight"]["day"] <= t], frames["patient"])
     row = feats.iloc[[-1]].reset_index(drop=True)
+    prev = feats.iloc[[-2]].reset_index(drop=True) if len(feats) > 1 else None
 
     recal = getattr(model, "recal_", {}) or {}
     curves = model.curves(row)
@@ -92,7 +103,7 @@ def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = N
     window = None if has_r else (float(MONTHS[reach[0]]) if len(reach) else None)
     if has_r:
         window = 0.0
-    thr = metrics.get("thresholds", {}).get("N_6m", config.DEFAULT_THRESHOLD_N6)
+    thr = semaphore_threshold(metrics, harm_ratio)
     p = {f"p_n_{h}m": _at(cif_n, h) for h in config.HORIZONS_MONTHS}
     p.update({f"p_r_{h}m": _at(cif_r, h) for h in config.HORIZONS_MONTHS})
     light = _traffic_light(p["p_n_6m"], p["p_n_12m"], window, thr, has_n, has_r, p_rf)
@@ -101,24 +112,28 @@ def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = N
               "message_key": _message_key(light, p_rf, has_r)})
     from .explain import MESSAGES
     p["message"] = MESSAGES["es"][p["message_key"]]
+    p.update(insights.r_first_info(model, row, p))                       # #21
     return {
         "prediction": p,
         "curves": {"months": MONTHS, "N": cif_n, "R": cif_r},
-        "top_factors": {"N": model.top_factors(row, 3, "N"), "R": model.top_factors(row, 3, "R")},
+        "top_factors": {ev: insights.clinical_factors(model, row, ev, 3) for ev in ("N", "R")},  # #22
+        "changes": insights.what_changed(model, prev, row),                # #23
+        "data_quality": insights.data_quality(model, row, metrics),        # #24
         "features": row.iloc[0].to_dict(),
         "visit_index": upto,
     }
 
 
 def predict_patient(conn, patient_id: int, at_visit_id: int | None = None, save: bool = True,
-                    model_bundle=None, safe_risk: float | None = None) -> dict:
+                    model_bundle=None, safe_risk: float | None = None,
+                    harm_ratio: float | None = None) -> dict:
     """Pronóstico en la última visita (o en `at_visit_id`: máquina del tiempo).
     Guarda la predicción en la BD con la versión del modelo (trazabilidad)."""
     model, metrics, meta = model_bundle or registry.load_active()
     h = db.get_patient_history(conn, patient_id)
     frames = db.history_to_frames(h)
     upto = frames["visit_ids"].index(at_visit_id) if at_visit_id is not None else None
-    out = predict_from_frames(model, metrics, frames, upto, safe_risk)
+    out = predict_from_frames(model, metrics, frames, upto, safe_risk, harm_ratio)
     visit_id = frames["visit_ids"][out["visit_index"]]
     out["visit_id"] = visit_id
     out["visit_date"] = frames["dates"][out["visit_index"]]

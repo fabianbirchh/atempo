@@ -25,7 +25,8 @@ from lifelines.utils import concordance_index
 from sklearn.model_selection import GroupKFold
 
 from . import config
-from .features import FEATURE_LABELS, FEATURES
+from . import features as F
+from .features import FEATURE_LABELS, FEATURES, feature_label
 
 DPM = config.DAYS_PER_MONTH
 GRID_DAYS = np.unique(np.concatenate([np.arange(0, 366, 7.0),
@@ -41,32 +42,65 @@ except ImportError:  # pragma: no cover
 
 
 # ── Preprocesado: imputación + recorte de extremos ────────────────────
+def _rcs_term(x: np.ndarray, k: tuple[float, float, float]) -> np.ndarray:
+    """Spline cúbico restringido con 3 nodos (Harrell): un único término no lineal,
+    lineal más allá de los nodos extremos (no se dispara en los extremos)."""
+    k1, k2, k3 = k
+    pos = lambda u: np.clip(u, 0, None) ** 3
+    return (pos(x - k1) - pos(x - k2) * (k3 - k1) / (k3 - k2)
+            + pos(x - k3) * (k2 - k1) / (k3 - k2)) / (k3 - k1) ** 2
+
+
 class Preprocessor:
-    """Imputa con la mediana de entrenamiento, añade indicadores de "falta" para
-    FVC y peso, y recorta extremos (percentiles 1-99) para estabilizar el Cox."""
+    """Imputa con la mediana de entrenamiento, añade indicadores de "falta" (FVC, peso,
+    analítica), recorta extremos (percentiles 1-99) y, según el `spec` (docs/15):
+      - `splines`: un término curvo (spline restringido, 3 nodos en p10/p50/p90) para
+        FVC, ΔFS, edad y meses de evolución → columna `<var>__rcs`;
+      - `interactions`: productos centrados → columna `<a>__x__<b>`.
+    """
 
-    MISSING_FLAGS = {"fvc_missing": "fvc_last", "weight_missing": "weight_loss_pct"}
+    MISSING_FLAGS = {"fvc_missing": "fvc_last", "weight_missing": "weight_loss_pct",
+                     "lab_missing": "bicarbonate"}
 
-    def __init__(self, features: list[str]):
+    def __init__(self, features: list[str], splines: bool = False, interactions: bool = False):
         self.features = list(features)
+        self.splines = splines
+        self.interactions = interactions
 
     def fit(self, df: pd.DataFrame) -> "Preprocessor":
         X = df[self.features].astype(float)
         self.lo_, self.hi_ = X.quantile(0.01), X.quantile(0.99)
-        self.median_ = X.clip(self.lo_, self.hi_, axis=1).median().fillna(0)
+        Xc = X.clip(self.lo_, self.hi_, axis=1)
+        self.median_ = Xc.median().fillna(0)
         self.flags_ = [f for f, src in self.MISSING_FLAGS.items()
-                       if src in self.features and df[src].isna().mean() > 0.01]
+                       if src in self.features and 0.01 < df[src].isna().mean() < 0.99]
+        self.knots_ = {}
+        if self.splines:
+            for v in F.SPLINE_FEATURES:
+                if v in self.features:
+                    k = tuple(Xc[v].dropna().quantile([0.1, 0.5, 0.9]).to_numpy(float))
+                    if k[0] < k[1] < k[2]:
+                        self.knots_[v] = k
+        self.inter_ = [(a, b) for a, b in F.INTERACTIONS
+                       if self.interactions and a in self.features and b in self.features]
+        Xi = Xc.fillna(self.median_)
+        self.center_ = {v: float(Xi[v].mean()) for ab in self.inter_ for v in ab}
         return self
 
     @property
     def columns(self) -> list[str]:
-        return self.features + self.flags_
+        return (self.features + self.flags_ + [f"{v}__rcs" for v in self.knots_]
+                + [f"{a}__x__{b}" for a, b in self.inter_])
 
     def transform(self, df: pd.DataFrame) -> pd.DataFrame:
         X = df[self.features].astype(float).clip(self.lo_, self.hi_, axis=1)
         X = X.fillna(self.median_)
         for f in self.flags_:
             X[f] = df[self.MISSING_FLAGS[f]].isna().astype(float).values
+        for v, k in getattr(self, "knots_", {}).items():
+            X[f"{v}__rcs"] = _rcs_term(X[v].to_numpy(float), k)
+        for a, b in getattr(self, "inter_", []):
+            X[f"{a}__x__{b}"] = (X[a] - self.center_[a]) * (X[b] - self.center_[b])
         return X
 
 
@@ -89,26 +123,39 @@ class CompetingCox:
 
     def __init__(self, causes: dict[str, list[int]], features: list[str] | None = None,
                  select: bool = True, penalizer: float = 0.02, select_tol: float = 0.02,
-                 refit_penalizer: float = 0.01):
+                 refit_penalizer: float = 0.01, spec: dict | None = None):
         self.causes = causes
         self.features = list(features or FEATURES)
         self.select = select
         self.penalizer = penalizer
         self.select_tol = select_tol
         self.refit_penalizer = refit_penalizer
+        self.spec = {**F.DEFAULT_SPEC, **(spec or {})}
+
+    @staticmethod
+    def patient_weights(df: pd.DataFrame) -> np.ndarray:
+        """M2 · Cada paciente pesa lo mismo: peso = 1 / nº de visitas suyas en este dataset
+        (Williamson, Datta y Satten 2003, "informative cluster size"). Normalizado a media 1
+        para que la penalización conserve su escala."""
+        w = 1.0 / df.groupby("subject_id")["subject_id"].transform("size").to_numpy(float)
+        return w / w.mean()
 
     def fit(self, df: pd.DataFrame, time_col: str, status_col: str) -> "CompetingCox":
         df = df[df[time_col] > 0].reset_index(drop=True)
-        self.prep_ = Preprocessor(self.features).fit(df)
+        self.prep_ = Preprocessor(self.features, self.spec["splines"],
+                                  self.spec["interactions"]).fit(df)
         X = self.prep_.transform(df)
         X = X.loc[:, X.std() > 1e-8]                     # fuera columnas constantes
         self.mean_, self.sd_ = X.mean(), X.std()
+        w = self.patient_weights(df) if self.spec["weights"] else None
         self.models_, self.selected_ = {}, {}
         for cause, codes in self.causes.items():
             data = X.copy()
             data["T"] = df[time_col].values
             data["E"] = df[status_col].isin(codes).astype(int).values
             data["cluster"] = df["subject_id"].values
+            if w is not None:
+                data["w"] = w
             cols = list(X.columns)
             if self.select and data["E"].sum() >= 20:
                 cols = self._lasso_select(data, cols)
@@ -119,21 +166,30 @@ class CompetingCox:
     def _lasso_select(self, data: pd.DataFrame, cols: list[str]) -> list[str]:
         # Elastic net casi puro LASSO: el 10 % de L2 evita problemas con variables correlacionadas
         lasso = CoxPHFitter(penalizer=self.penalizer, l1_ratio=0.9)
-        lasso.fit(data[cols + ["T", "E"]], "T", "E")
+        extra = ["w"] if "w" in data else []
+        lasso.fit(data[cols + ["T", "E"] + extra], "T", "E",
+                  weights_col="w" if extra else None, robust=bool(extra))
         std_coef = lasso.params_ * data[cols].std()
         keep = [c for c in cols if abs(std_coef[c]) > self.select_tol]
-        return keep or [std_coef.abs().idxmax()]
+        keep = keep or [std_coef.abs().idxmax()]
+        # Jerarquía: si entra la parte curva o una interacción, entran sus variables base
+        for c in list(keep):
+            bases = [c[:-5]] if c.endswith("__rcs") else c.split("__x__") if "__x__" in c else []
+            keep += [b for b in bases if b in cols and b not in keep]
+        return [c for c in cols if c in keep]
 
     def _fit_robust(self, data: pd.DataFrame, cols: list[str]) -> CoxPHFitter:
         """Reajuste con errores estándar robustos por paciente. Si no converge (variables
         muy correlacionadas), sube un poco la penalización L2 y lo reintenta."""
         from lifelines.exceptions import ConvergenceError
         pen = self.refit_penalizer if self.select else 0.001
+        extra = ["w"] if "w" in data else []
         for _ in range(4):
             try:
                 cph = CoxPHFitter(penalizer=pen)
-                return cph.fit(data[cols + ["T", "E", "cluster"]], "T", "E",
-                               cluster_col="cluster", robust=True)
+                return cph.fit(data[cols + ["T", "E", "cluster"] + extra], "T", "E",
+                               cluster_col="cluster", robust=True,
+                               weights_col="w" if extra else None)
             except ConvergenceError:
                 pen *= 5
         raise RuntimeError(f"El Cox no converge ni con penalización {pen}")
@@ -167,7 +223,9 @@ class CompetingCox:
         X = self.prep_.transform(row)
         cols = self.selected_[cause]
         beta = self.models_[cause].params_[cols]
-        return (X[cols].iloc[0] - self.mean_[cols]) * beta
+        c = (X[cols].iloc[0] - self.mean_[cols]) * beta
+        # La parte curva se suma a su variable: el médico ve "FVC", no "FVC (parte curva)"
+        return c.groupby([F.base_variable(k) for k in c.index]).sum()
 
     def summary(self) -> pd.DataFrame:
         rows = []
@@ -176,7 +234,7 @@ class CompetingCox:
             for var in self.selected_[cause]:
                 rows.append({
                     "evento": cause, "variable": var,
-                    "descripcion": FEATURE_LABELS.get(var, var),
+                    "descripcion": feature_label(var),
                     "coef": s.loc[var, "coef"],
                     "HR": s.loc[var, "exp(coef)"],
                     "HR_IC95_inf": s.loc[var, "exp(coef) lower 95%"],
@@ -194,7 +252,7 @@ def _horizon_index(months: float) -> int:
 
 # ── Modelo principal ──────────────────────────────────────────────────
 class CauseSpecificCox:
-    """Modelo principal de PEGasus.
+    """Modelo principal de Atempo.
 
     Tres modelos de riesgos competitivos, todos desde la visita t:
       - nutrición:   causas {N, muerte}           → P(N antes de h)
@@ -205,14 +263,16 @@ class CauseSpecificCox:
     name = "Cox por causa + LASSO (dinámico)"
 
     def __init__(self, features: list[str] | None = None, select: bool = True,
-                 penalizer: float = 0.02):
-        self.features = list(features or FEATURES)
+                 penalizer: float = 0.02, spec: dict | None = None):
+        self.spec = {**F.DEFAULT_SPEC, **(spec or {})}
+        self.features = list(features or F.feature_set(self.spec))
         self.select = select
         self.penalizer = penalizer
 
     def _make(self, causes, exclude=()):
         feats = [f for f in self.features if f not in exclude]
-        return CompetingCox(causes, feats, select=self.select, penalizer=self.penalizer)
+        return CompetingCox(causes, feats, select=self.select, penalizer=self.penalizer,
+                            spec=self.spec)
 
     def fit(self, df: pd.DataFrame) -> "CauseSpecificCox":
         nN = df[df["at_risk_N"]]
@@ -255,7 +315,7 @@ class CauseSpecificCox:
         contrib = model.contributions(row, event)
         top = contrib.reindex(contrib.abs().sort_values(ascending=False).index)[:k]
         X = row.iloc[0]
-        return [{"variable": v, "label": FEATURE_LABELS.get(v, v),
+        return [{"variable": v, "label": feature_label(v),
                  "value": None if v not in X or pd.isna(X[v]) else float(X[v]),
                  "effect": float(c), "direction": "+" if c > 0 else "-"}
                 for v, c in top.items()]
@@ -301,24 +361,55 @@ class LizioAFPM:
 
 
 # ── Elegir la fuerza de LASSO por validación cruzada POR PACIENTE ─────
-def choose_penalizer(df: pd.DataFrame, grid=(0.005, 0.02, 0.05, 0.1), folds: int = 3,
-                     seed: int = config.RANDOM_STATE) -> tuple[float, pd.DataFrame]:
-    """Prueba varias penalizaciones y se queda con la de mejor C-index medio (N y R a 6 m).
-    Devuelve (mejor penalización, tabla de resultados)."""
-    rows = []
-    gkf = GroupKFold(n_splits=folds)
-    for pen in grid:
-        scores = []
-        for tr, va in gkf.split(df, groups=df["subject_id"]):
-            m = CauseSpecificCox(penalizer=pen).fit(df.iloc[tr])
-            te = df.iloc[va]
-            p = m.predict_cumulative_incidence(te, [6])
-            for ev in ["N", "R"]:
-                mask = te[f"at_risk_{ev}"] & (te[f"time_{ev}"] > 0)
-                scores.append(concordance_index(te.loc[mask, f"time_{ev}"],
-                                                -p.loc[mask, f"p_{ev}_6m"],
-                                                te.loc[mask, f"status_{ev}"] == 1))
-        rows.append({"penalizer": pen, "c_index": float(np.mean(scores)),
-                     "n_variables": sum(len(v) for v in m.n_.selected_.values())})
-    res = pd.DataFrame(rows)
-    return float(res.loc[res["c_index"].idxmax(), "penalizer"]), res
+PENALIZER_GRID = (0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2)
+
+
+def cv_fold_scores(model: "CauseSpecificCox", va: pd.DataFrame) -> dict:
+    """C-index e IPA a 6 meses de N y R en un pliegue de validación."""
+    from . import evaluate as E
+    p = model.predict_cumulative_incidence(va, [6])
+    out = {}
+    for ev in ["N", "R"]:
+        out[f"c_{ev}"] = E.c_index(va, p[f"p_{ev}_6m"], ev)
+        out[f"ipa_{ev}"] = E.scaled_brier(va, p[f"p_{ev}_6m"], ev, 6)
+    out["n_vars"] = sum(len(m.selected_[c]) for m, c in [(model.n_, "N"), (model.r_, "R")])
+    return out
+
+
+def cv_folds(df: pd.DataFrame, folds: int = 5) -> list[tuple[np.ndarray, np.ndarray]]:
+    return list(GroupKFold(n_splits=folds).split(df, groups=df["subject_id"]))
+
+
+def summarize_cv(rows: pd.DataFrame) -> pd.DataFrame:
+    """Media y error estándar por penalización (filas = pliegues × penalización)."""
+    rows = rows.assign(c_mean=(rows["c_N"] + rows["c_R"]) / 2)
+    g = rows.groupby("penalizer")
+    res = g[["c_N", "c_R", "ipa_N", "ipa_R", "c_mean", "n_vars"]].mean()
+    res["c_mean_se"] = g["c_mean"].std() / np.sqrt(g.size())
+    return res.reset_index()
+
+
+def pick_penalizer(res: pd.DataFrame, one_se: bool = True) -> float:
+    """M5 · Regla de 1 error estándar (Breiman 1984; Hastie et al., ESL §7.10): entre las
+    penalizaciones cuyo C-index medio está a ≤ 1 EE del mejor, la más fuerte (menos variables)."""
+    best = res.loc[res["c_mean"].idxmax()]
+    if not one_se:
+        return float(best["penalizer"])
+    ok = res[res["c_mean"] >= best["c_mean"] - best["c_mean_se"]]
+    return float(ok["penalizer"].max())
+
+
+def choose_penalizer(df: pd.DataFrame, grid=PENALIZER_GRID, folds: int = 5,
+                     seed: int = config.RANDOM_STATE, spec: dict | None = None,
+                     one_se: bool = False, n_jobs: int = 1) -> tuple[float, pd.DataFrame]:
+    """Validación cruzada por paciente sobre `grid`. Devuelve (penalización, tabla)."""
+    from joblib import Parallel, delayed
+
+    def one(pen, tr, va):
+        m = CauseSpecificCox(penalizer=pen, spec=spec).fit(df.iloc[tr])
+        return {"penalizer": pen, **cv_fold_scores(m, df.iloc[va])}
+
+    rows = Parallel(n_jobs=n_jobs)(delayed(one)(pen, tr, va)
+                                   for pen in grid for tr, va in cv_folds(df, folds))
+    res = summarize_cv(pd.DataFrame(rows))
+    return pick_penalizer(res, one_se), res

@@ -1,5 +1,5 @@
 """
-Interfaz del PACIENTE (y su familia) · PEGasus
+Interfaz del PACIENTE (y su familia) · Atempo
 
 Se enseña en la consulta o se entrega impresa (decisión D1 de docs/13): no es una
 app que la persona consulte sola. Principios: sin cifras por defecto (D3), nada de
@@ -82,14 +82,14 @@ def pictograma(n: int) -> str:
     n = max(0, min(100, int(round(n))))
     dots = "".join(
         f'<span style="width:14px;height:14px;border-radius:50%;display:inline-block;'
-        f'background:{"#4F46E5" if i < n else "#E2E8F0"}"></span>' for i in range(100))
+        f'background:{"#0E7C86" if i < n else "#E2E8F0"}"></span>' for i in range(100))
     return f'<div style="display:grid;grid-template-columns:repeat(10,14px);gap:6px;margin:6px 0 12px">{dots}</div>'
 
 
 def hoja_casa(alias: str, title: str, text: str, t: dict) -> str:
     preguntas = "\n".join(f"- {q}" for q in t["preguntas"])
     senales = "\n".join(f"- {s}" for s in t["senales"])
-    return (f"# PEGasus · {alias}\n\n## {title}\n\n{text}\n\n## {t['what_title']}\n\n{t['que_es']}\n\n"
+    return (f"# Atempo · {alias}\n\n## {title}\n\n{text}\n\n## {t['what_title']}\n\n{t['que_es']}\n\n"
             f"## {t['q_title']}\n\n{preguntas}\n\n## {t['s_title']}\n\n{senales}\n\n{t['decide']}\n")
 
 

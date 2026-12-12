@@ -1,0 +1,577 @@
+{
+ "data": "synthetic",
+ "grid": [
+  0.005,
+  0.05
+ ],
+ "folds": 3,
+ "boot": 20,
+ "criterio": {
+  "min_gain_c": 0.003,
+  "min_gain_ipa": 0.005,
+  "max_loss_c": 0.005,
+  "max_loss_ipa": 0.01
+ },
+ "n": {
+  "train_patients": 2400,
+  "test_patients": 600,
+  "train_rows": 15271,
+  "test_rows": 3863
+ },
+ "stage1": [
+  {
+   "spec": "",
+   "nombre": "E0",
+   "pen_best": 0.05,
+   "pen_1se": 0.05,
+   "c_N": 0.9564944024046955,
+   "c_R": 0.9046083236571324,
+   "ipa_N": 0.5329183724693164,
+   "ipa_R": 0.22772571029978161,
+   "c_mean": 0.930551363030914,
+   "c_mean_se": 0.0005591345059302222,
+   "n_vars": 5.333333333333333,
+   "n_vars_1se": 5.333333333333333,
+   "fit_seconds": 4.6127738157908125
+  },
+  {
+   "spec": "W",
+   "nombre": "E0+W",
+   "pen_best": 0.05,
+   "pen_1se": 0.05,
+   "c_N": 0.9564484313384142,
+   "c_R": 0.9052200464132971,
+   "ipa_N": 0.5213981860714224,
+   "ipa_R": 0.24957310743479857,
+   "c_mean": 0.9308342388758556,
+   "c_mean_se": 0.0004432639092968465,
+   "n_vars": 5.333333333333333,
+   "n_vars_1se": 5.333333333333333,
+   "fit_seconds": 10.114496986071268
+  },
+  {
+   "spec": "B",
+   "nombre": "E0+B",
+   "pen_best": 0.05,
+   "pen_1se": 0.05,
+   "c_N": 0.9576675502833326,
+   "c_R": 0.9046083236571324,
+   "ipa_N": 0.5354912442981418,
+   "ipa_R": 0.22772571029978161,
+   "c_mean": 0.9311379369702326,
+   "c_mean_se": 0.0006069828280795017,
+   "n_vars": 7.333333333333333,
+   "n_vars_1se": 7.333333333333333,
+   "fit_seconds": 4.872820496559143
+  },
+  {
+   "spec": "S",
+   "nombre": "E0+S",
+   "pen_best": 0.005,
+   "pen_1se": 0.05,
+   "c_N": 0.9640185390103883,
+   "c_R": 0.8961079030364352,
+   "ipa_N": 0.5740838550353918,
+   "ipa_R": 0.28237014659579995,
+   "c_mean": 0.9300632210234118,
+   "c_mean_se": 0.0028334265366623474,
+   "n_vars": 32.666666666666664,
+   "n_vars_1se": 6.0,
+   "fit_seconds": 5.121544003486633
+  },
+  {
+   "spec": "D",
+   "nombre": "E0+D",
+   "pen_best": 0.05,
+   "pen_1se": 0.05,
+   "c_N": 0.9564944024046955,
+   "c_R": 0.9046083236571324,
+   "ipa_N": 0.5329183724693164,
+   "ipa_R": 0.22772571029978161,
+   "c_mean": 0.930551363030914,
+   "c_mean_se": 0.0005591345059302222,
+   "n_vars": 5.333333333333333,
+   "n_vars_1se": 5.333333333333333,
+   "fit_seconds": 4.568052093187968
+  },
+  {
+   "spec": "L",
+   "nombre": "E0+L",
+   "pen_best": 0.05,
+   "pen_1se": 0.05,
+   "c_N": 0.9564944024046955,
+   "c_R": 0.9046083236571324,
+   "ipa_N": 0.5329183724693164,
+   "ipa_R": 0.22772571029978161,
+   "c_mean": 0.930551363030914,
+   "c_mean_se": 0.0005591345059302222,
+   "n_vars": 5.333333333333333,
+   "n_vars_1se": 5.333333333333333,
+   "fit_seconds": 4.503383239110311
+  },
+  {
+   "spec": "I",
+   "nombre": "E0+I",
+   "pen_best": 0.05,
+   "pen_1se": 0.05,
+   "c_N": 0.9571578166385315,
+   "c_R": 0.9046083236571324,
+   "ipa_N": 0.5445956332886381,
+   "ipa_R": 0.22772571029978161,
+   "c_mean": 0.9308830701478321,
+   "c_mean_se": 0.0014134412840840012,
+   "n_vars": 14.666666666666666,
+   "n_vars_1se": 14.666666666666666,
+   "fit_seconds": 4.751971085866292
+  }
+ ],
+ "stage1_decisions": [
+  {
+   "cambio": "W",
+   "decision_docs15": "M2",
+   "descripcion": "Cada paciente pesa lo mismo (1 / n\u00ba de visitas)",
+   "se_queda": false,
+   "motivo": "empeora ipa_N (\u0394C N -0.000 \u00b7 \u0394C R +0.001 \u00b7 \u0394IPA N -0.012 \u00b7 \u0394IPA R +0.022)"
+  },
+  {
+   "cambio": "B",
+   "decision_docs15": "M3",
+   "descripcion": "Habla, salivaci\u00f3n y degluci\u00f3n por separado",
+   "se_queda": false,
+   "motivo": "no mejora lo suficiente (\u0394C N +0.001 \u00b7 \u0394C R +0.000 \u00b7 \u0394IPA N +0.003 \u00b7 \u0394IPA R +0.000)"
+  },
+  {
+   "cambio": "S",
+   "decision_docs15": "M4",
+   "descripcion": "Efectos curvos en FVC, \u0394FS, edad y meses de evoluci\u00f3n",
+   "se_queda": false,
+   "motivo": "empeora c_R (\u0394C N +0.008 \u00b7 \u0394C R -0.009 \u00b7 \u0394IPA N +0.041 \u00b7 \u0394IPA R +0.055)"
+  },
+  {
+   "cambio": "D",
+   "decision_docs15": "M13",
+   "descripcion": "Meses con disfagia y meses con FVC < 80 %",
+   "se_queda": false,
+   "motivo": "no mejora lo suficiente (\u0394C N +0.000 \u00b7 \u0394C R +0.000 \u00b7 \u0394IPA N +0.000 \u00b7 \u0394IPA R +0.000)"
+  },
+  {
+   "cambio": "L",
+   "decision_docs15": "M10",
+   "descripcion": "Anal\u00edticas: bicarbonato, cloro, alb\u00famina, creatinina",
+   "se_queda": false,
+   "motivo": "no mejora lo suficiente (\u0394C N +0.000 \u00b7 \u0394C R +0.000 \u00b7 \u0394IPA N +0.000 \u00b7 \u0394IPA R +0.000)"
+  },
+  {
+   "cambio": "I",
+   "decision_docs15": "M9",
+   "descripcion": "Interacciones FVC \u00d7 pendiente FVC, inicio bulbar \u00d7 degluci\u00f3n",
+   "se_queda": true,
+   "motivo": "mejora (\u0394C N +0.001 \u00b7 \u0394C R +0.000 \u00b7 \u0394IPA N +0.012 \u00b7 \u0394IPA R +0.000)"
+  }
+ ],
+ "final_spec_codes": "I",
+ "final_spec": {
+  "weights": false,
+  "bulbar_items": false,
+  "splines": false,
+  "dynamic": false,
+  "labs": false,
+  "interactions": true
+ },
+ "test_all": [
+  {
+   "spec": "",
+   "nombre": "E0",
+   "penalizer": 0.05,
+   "c_N": 0.9664554593162615,
+   "ipa_N": 0.6091469740130767,
+   "calib_N": 1.503769858115126,
+   "c_R": 0.8934552088683445,
+   "ipa_R": 0.12318558222146414,
+   "calib_R": 1.0312513388461688,
+   "n_vars": 5
+  },
+  {
+   "spec": "W",
+   "nombre": "E0+W",
+   "penalizer": 0.05,
+   "c_N": 0.9664620954919132,
+   "ipa_N": 0.6157996452176178,
+   "calib_N": 1.385432500074843,
+   "c_R": 0.894247025338127,
+   "ipa_R": 0.1266942651016092,
+   "calib_R": 0.9608933271135222,
+   "n_vars": 5
+  },
+  {
+   "spec": "B",
+   "nombre": "E0+B",
+   "penalizer": 0.05,
+   "c_N": 0.9673619609102709,
+   "ipa_N": 0.6120060926695698,
+   "calib_N": 1.426524512839759,
+   "c_R": 0.8934552088683445,
+   "ipa_R": 0.12318558222146414,
+   "calib_R": 1.0312513388461688,
+   "n_vars": 7
+  },
+  {
+   "spec": "S",
+   "nombre": "E0+S",
+   "penalizer": 0.005,
+   "c_N": 0.9725660498562604,
+   "ipa_N": 0.6475583305061114,
+   "calib_N": 1.6228200590393869,
+   "c_R": 0.88618708269132,
+   "ipa_R": 0.186501816243265,
+   "calib_R": 1.1043137012144277,
+   "n_vars": 38
+  },
+  {
+   "spec": "D",
+   "nombre": "E0+D",
+   "penalizer": 0.05,
+   "c_N": 0.9664554593162615,
+   "ipa_N": 0.6091469740130767,
+   "calib_N": 1.503769858115126,
+   "c_R": 0.8934552088683445,
+   "ipa_R": 0.12318558222146414,
+   "calib_R": 1.0312513388461688,
+   "n_vars": 5
+  },
+  {
+   "spec": "L",
+   "nombre": "E0+L",
+   "penalizer": 0.05,
+   "c_N": 0.9664554593162615,
+   "ipa_N": 0.6091469740130767,
+   "calib_N": 1.503769858115126,
+   "c_R": 0.8934552088683445,
+   "ipa_R": 0.12318558222146414,
+   "calib_R": 1.0312513388461688,
+   "n_vars": 5
+  },
+  {
+   "spec": "I",
+   "nombre": "E0+I",
+   "penalizer": 0.05,
+   "c_N": 0.9658343132752713,
+   "ipa_N": 0.6038232954407503,
+   "calib_N": 1.4359541593897804,
+   "c_R": 0.8934552088683445,
+   "ipa_R": 0.12318558222146414,
+   "calib_R": 1.0312513388461688,
+   "n_vars": 7
+  }
+ ],
+ "final_summary": [
+  {
+   "evento": "N",
+   "variable": "bulbar_onset",
+   "descripcion": "Inicio bulbar",
+   "coef": 0.7375155025908364,
+   "HR": 2.090734631604165,
+   "HR_IC95_inf": 1.5098839895951819,
+   "HR_IC95_sup": 2.8950378505311303,
+   "p": 8.949676266140001e-06,
+   "HR_por_DE": 1.297598514704828
+  },
+  {
+   "evento": "N",
+   "variable": "bulbar",
+   "descripcion": "Subescala bulbar (habla, saliva, degluci\u00f3n)",
+   "coef": -0.7443208920770913,
+   "HR": 0.4750568052598425,
+   "HR_IC95_inf": 0.45369901541001123,
+   "HR_IC95_sup": 0.4974200087688975,
+   "p": 1.0056858362382337e-220,
+   "HR_por_DE": 0.22467895651917538
+  },
+  {
+   "evento": "N",
+   "variable": "q3",
+   "descripcion": "Degluci\u00f3n (\u00edtem 3)",
+   "coef": -0.5050718436701159,
+   "HR": 0.6034622189290301,
+   "HR_IC95_inf": 0.5295476656538923,
+   "HR_IC95_sup": 0.6876938060430705,
+   "p": 3.555210470007169e-14,
+   "HR_por_DE": 0.6967966484536654
+  },
+  {
+   "evento": "N",
+   "variable": "bulbar_onset__x__q3",
+   "descripcion": "Inicio bulbar \u00d7 Degluci\u00f3n (\u00edtem 3)",
+   "coef": 0.12222020044527006,
+   "HR": 1.1300029015284787,
+   "HR_IC95_inf": 0.8980466380231951,
+   "HR_IC95_sup": 1.4218710959973555,
+   "p": 0.2971210540012205,
+   "HR_por_DE": 1.0411859572874724
+  },
+  {
+   "evento": "R",
+   "variable": "dfs",
+   "descripcion": "Velocidad de progresi\u00f3n (\u0394FS, puntos/mes)",
+   "coef": 1.811695265952703,
+   "HR": 6.120815051170971,
+   "HR_IC95_inf": 3.4515528355484992,
+   "HR_IC95_sup": 10.854354163373975,
+   "p": 5.705671230553662e-10,
+   "HR_por_DE": 1.600118132215714
+  },
+  {
+   "evento": "R",
+   "variable": "fvc_last",
+   "descripcion": "FVC (% del te\u00f3rico)",
+   "coef": -0.03328221098823084,
+   "HR": 0.9672655481012118,
+   "HR_IC95_inf": 0.9621983922930235,
+   "HR_IC95_sup": 0.9723593887055815,
+   "p": 2.0501619926968016e-35,
+   "HR_por_DE": 0.5759416687954981
+  },
+  {
+   "evento": "R",
+   "variable": "fvc_min",
+   "descripcion": "FVC m\u00ednima hasta ahora",
+   "coef": -0.020997686989420037,
+   "HR": 0.9792212295159042,
+   "HR_IC95_inf": 0.9730297371671287,
+   "HR_IC95_sup": 0.9854521189930927,
+   "p": 8.683197994012385e-11,
+   "HR_por_DE": 0.7154003830918653
+  }
+ ],
+ "sign_check": [
+  {
+   "evento": "N",
+   "variable": "Inicio bulbar",
+   "esperado": "+",
+   "obtenido": "+",
+   "HR": 2.090734631604165,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "N",
+   "variable": "Subescala bulbar (habla, saliva, degluci\u00f3n)",
+   "esperado": "-",
+   "obtenido": "-",
+   "HR": 0.4750568052598425,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "N",
+   "variable": "Degluci\u00f3n (\u00edtem 3)",
+   "esperado": "-",
+   "obtenido": "-",
+   "HR": 0.6034622189290301,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "R",
+   "variable": "Velocidad de progresi\u00f3n (\u0394FS, puntos/mes)",
+   "esperado": "+",
+   "obtenido": "+",
+   "HR": 6.120815051170971,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "R",
+   "variable": "FVC (% del te\u00f3rico)",
+   "esperado": "-",
+   "obtenido": "-",
+   "HR": 0.9672655481012118,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "R",
+   "variable": "FVC m\u00ednima hasta ahora",
+   "esperado": "-",
+   "obtenido": "-",
+   "HR": 0.9792212295159042,
+   "ok": "\u2705"
+  }
+ ],
+ "final_test": [
+  {
+   "modelo": "L\u00ednea base \u0394FS + inicio bulbar",
+   "evento": "N",
+   "C-index": 0.9299764017593829,
+   "AUC 6m": 0.9426568749699205,
+   "Brier 6m": 0.04441058253607394,
+   "IPA 6m": 0.3568809685125909,
+   "Pendiente calib. 6m": 1.2692360592453489
+  },
+  {
+   "modelo": "L\u00ednea base \u0394FS + inicio bulbar",
+   "evento": "R",
+   "C-index": 0.6679065549563431,
+   "AUC 6m": 0.6849394549584433,
+   "Brier 6m": 0.07916242683306701,
+   "IPA 6m": -0.001139580935670903,
+   "Pendiente calib. 6m": 0.7200788281737854
+  },
+  {
+   "modelo": "Lizio 2026 AF-PM (publicado)",
+   "evento": "N",
+   "C-index": 0.908941052178922,
+   "AUC 6m": 0.9292097831279053,
+   "Brier 6m": 0.07069604191291895,
+   "IPA 6m": -0.023764323922085495,
+   "Pendiente calib. 6m": 0.9615994623880282
+  },
+  {
+   "modelo": "Atempo (Cox por causa + LASSO, din\u00e1mico)",
+   "evento": "N",
+   "C-index": 0.9658343132752713,
+   "AUC 6m": 0.9812518836240542,
+   "Brier 6m": 0.027357980988380687,
+   "IPA 6m": 0.6038232954407503,
+   "Pendiente calib. 6m": 1.4359541593897804
+  },
+  {
+   "modelo": "Atempo (Cox por causa + LASSO, din\u00e1mico)",
+   "evento": "R",
+   "C-index": 0.8934552088683445,
+   "AUC 6m": 0.9245730338570982,
+   "Brier 6m": 0.0693317480552511,
+   "IPA 6m": 0.12318558222146414,
+   "Pendiente calib. 6m": 1.0312513388461688
+  }
+ ],
+ "final_first_visit": {
+  "main_N_c": 0.9731649069884364,
+  "lizio_N_c": 0.9252136752136753,
+  "baseline_N_c": 0.9385055304172951
+ },
+ "final_at_threshold": {
+  "N": {
+   "umbral": 0.2,
+   "sensibilidad": 0.8516771452931708,
+   "especificidad": 0.9549710862306368,
+   "VPP": 0.5884344714134836,
+   "VPN": 0.9907226016970454,
+   "positivos_%": 10.803639120545869
+  },
+  "R": {
+   "umbral": 0.14,
+   "sensibilidad": 0.8536192198219714,
+   "especificidad": 0.8584161817427944,
+   "VPP": 0.36690122105498907,
+   "VPN": 0.9818984420334205,
+   "positivos_%": 20.146048109965637
+  }
+ },
+ "final_ci": [
+  {
+   "metrica": "main_c_N",
+   "valor": 0.9658343132752713,
+   "IC95_inf": 0.9541700437368308,
+   "IC95_sup": 0.9719892231706168
+  },
+  {
+   "metrica": "main_ipa_N",
+   "valor": 0.6038232954407503,
+   "IC95_inf": 0.45854441411826063,
+   "IC95_sup": 0.6575123738812072
+  },
+  {
+   "metrica": "main_calib_N",
+   "valor": 1.4359541593897804,
+   "IC95_inf": 1.1921397573809611,
+   "IC95_sup": 1.5939362105564512
+  },
+  {
+   "metrica": "main_c_R",
+   "valor": 0.8934552088683445,
+   "IC95_inf": 0.8669138585070328,
+   "IC95_sup": 0.9050419589499752
+  },
+  {
+   "metrica": "main_ipa_R",
+   "valor": 0.12318558222146414,
+   "IC95_inf": -0.06575230691425447,
+   "IC95_sup": 0.22048538688822616
+  },
+  {
+   "metrica": "main_calib_R",
+   "valor": 1.0312513388461688,
+   "IC95_inf": 0.6953363650135204,
+   "IC95_sup": 1.483114388299837
+  },
+  {
+   "metrica": "baseline_c_N",
+   "valor": 0.9299764017593829,
+   "IC95_inf": 0.9147689309282021,
+   "IC95_sup": 0.9506547734499197
+  },
+  {
+   "metrica": "baseline_c_R",
+   "valor": 0.6679065549563431,
+   "IC95_inf": 0.6213260020869753,
+   "IC95_sup": 0.7186425922914589
+  },
+  {
+   "metrica": "lizio_c_N",
+   "valor": 0.908941052178922,
+   "IC95_inf": 0.8753056824050758,
+   "IC95_sup": 0.9221997146706707
+  },
+  {
+   "metrica": "diff_base_c_N",
+   "valor": 0.03585791151588835,
+   "IC95_inf": 0.014277086567578198,
+   "IC95_sup": 0.047590922212269016
+  },
+  {
+   "metrica": "diff_base_c_R",
+   "valor": 0.2255486539120014,
+   "IC95_inf": 0.17557521480597488,
+   "IC95_sup": 0.25595865025638076
+  },
+  {
+   "metrica": "diff_lizio_c_N",
+   "valor": 0.05689326109634929,
+   "IC95_inf": 0.04474448347352758,
+   "IC95_sup": 0.08327073667508339
+  }
+ ],
+ "sensitivity": [
+  {
+   "analisis": "Principal: R = \u00edtem 12 \u2264 3, con confirmaci\u00f3n",
+   "eventos_N": 225,
+   "c_N": 0.9658343132752713,
+   "c_N_base": 0.9299764017593829,
+   "ipa_N": 0.6038232954407503,
+   "eventos_R": 270,
+   "c_R": 0.8934552088683445,
+   "c_R_base": 0.6679065549563431,
+   "ipa_R": 0.12318558222146414
+  },
+  {
+   "analisis": "R = \u00edtem 12 \u2264 3 o FVC < 50 % (incluye escala antigua)",
+   "eventos_N": 225,
+   "c_N": 0.9658343132752713,
+   "c_N_base": 0.9299764017593829,
+   "ipa_N": 0.6038232954407503,
+   "eventos_R": 437,
+   "c_R": 0.9244360026394979,
+   "c_R_base": 0.70142284560751,
+   "ipa_R": 0.5330090335932107
+  },
+  {
+   "analisis": "Sin regla de confirmaci\u00f3n de eventos",
+   "eventos_N": 239,
+   "c_N": 0.9647914512937614,
+   "c_N_base": 0.9102698267957338,
+   "ipa_N": 0.5944013890806537,
+   "eventos_R": 270,
+   "c_R": 0.8934552088683445,
+   "c_R_base": 0.6679065549563431,
+   "ipa_R": 0.12318558222146414
+  }
+ ],
+ "model_version": "v3",
+ "seconds": 65
+}

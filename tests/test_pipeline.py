@@ -14,7 +14,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from pegasus import config, db, events, explain, features, load, models, narrator, predict  # noqa: E402
+from pegasus import config, db, events, explain, features, insights, load, models, narrator, predict  # noqa: E402
 
 SYN = config.ROOT / "data" / "synthetic"
 
@@ -107,3 +107,78 @@ def test_narrator_guardrails(fitted, lm):
     assert not narrator.numbers_match("El riesgo es del 87 %", pl)
     text, used = narrator.narrate(pl, "templates")
     assert used == "plantillas"
+
+
+def _two_visit_patient(tmp_path, fvc2=65):
+    conn = db.connect(tmp_path / "x.db")
+    pid = db.add_patient(conn, "T-2", "F", 1960, date(2025, 1, 1), date(2025, 6, 1), "bulbar", True, 160)
+    base = dict(q1=3, q2=3, q3=3, q4=4, q5a=4, q6=4, q7=4, q8=4, q9=4,
+                r1_dyspnea=4, r2_orthopnea=4, r3_resp_insufficiency=4, fvc_pct=85, weight_kg=60)
+    db.add_visit(conn, pid, visit_date=date(2026, 1, 1), **base)
+    db.add_visit(conn, pid, visit_date=date(2026, 4, 1),
+                 **(base | {"q3": 2, "q1": 2, "fvc_pct": fvc2, "weight_kg": 55}))
+    return conn, pid
+
+
+METRICS = {"thresholds": {"N_6m": 0.2}, "models": {"main": {"N": {"c_index": 0.9}, "R": {"c_index": 0.9}}}}
+
+
+def test_explainability_contract(tmp_path, fitted):
+    """#21-#24: los campos que la ficha espera (docs/14, contrato Fabian → Marc)."""
+    conn, pid = _two_visit_patient(tmp_path)
+    out = predict.predict_patient(conn, pid, model_bundle=(fitted, METRICS, {"version": "t"}), save=False)
+    p = out["prediction"]
+    # 21
+    assert isinstance(p["show_r_first"], bool) and p["r_first_text"]
+    assert p["show_r_first"] == (p["p_n_or_r_12m"] >= insights.SHOW_R_FIRST_MIN)
+    # 22: sin duplicados y con dominio, fuerza y referencia
+    for ev in ("N", "R"):
+        fs = out["top_factors"][ev]
+        groups = [f["group"] for f in fs]
+        assert len(groups) == len(set(groups))
+        assert not {"fvc_last", "fvc_min"} <= set(groups)
+        for f in fs:
+            assert f["domain"] in {"deglución", "respiración", "nutrición", "velocidad", "perfil"}
+            assert 0 <= f["strength"] <= 1 and f["direction"] in "+-"
+    # 23: hay visita anterior y la FVC ha caído 20 puntos
+    for c in out["changes"]:
+        assert c["event"] in ("N", "R") and "→" in c["delta_text"]
+    # 24
+    assert out["data_quality"]["confidence"] in {"alta", "media", "baja"}
+
+
+def test_first_visit_has_no_changes_and_flags_missing_fvc(tmp_path, fitted):
+    conn = db.connect(tmp_path / "y.db")
+    pid = db.add_patient(conn, "T-3", "M", 1955, date(2025, 1, 1), date(2025, 6, 1), "espinal", True, 175)
+    db.add_visit(conn, pid, visit_date=date(2026, 1, 1), q1=4, q2=4, q3=4, q4=4, q5a=4, q6=4, q7=4,
+                 q8=4, q9=4, r1_dyspnea=4, r2_orthopnea=4, r3_resp_insufficiency=4)
+    out = predict.predict_patient(conn, pid, model_bundle=(fitted, METRICS, {"version": "t"}), save=False)
+    assert out["changes"] == []
+    dq = out["data_quality"]
+    assert "fvc_last" in {m["variable"] for m in dq["missing"]}
+    assert dq["confidence"] in {"media", "baja"}
+
+
+def test_r_first_text_hidden_and_sides():
+    assert "poco probable" in insights.r_first_text(0.9, 0.1)
+    assert "respiración (94" in insights.r_first_text(0.94, 0.5)
+    assert "deglución (80" in insights.r_first_text(0.2, 0.5)
+    assert "respiració" in insights.r_first_text(0.94, 0.5, "ca")
+
+
+def test_templates_with_new_fields(tmp_path, fitted):
+    conn, pid = _two_visit_patient(tmp_path)
+    out = predict.predict_patient(conn, pid, model_bundle=(fitted, METRICS, {"version": "t"}), save=False)
+    for aud in config.AUDIENCES:
+        for lang in config.LANGUAGES:
+            pl = explain.build_payload({"alias": "X", "onset_site": "bulbar"}, out, aud, lang)
+            text = explain.render_template(pl)
+            assert text and narrator.numbers_match(text, pl), text
+            if aud != "medico":
+                assert "%" not in text
+
+
+def test_interaction_goes_to_continuous_variable():
+    assert insights.base_variable("bulbar_onset__x__q3") == "q3"
+    assert insights.group_of("fvc_last__x__fvc_slope") == "fvc"
+    assert insights.group_of("fvc_last__rcs") == "fvc"

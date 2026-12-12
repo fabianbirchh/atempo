@@ -1,4 +1,4 @@
-# Resultados PEGasus · datos: synthetic
+# Resultados Atempo · datos: synthetic
 
 Pacientes de entrenamiento: 2400 · de prueba: 600 (partición por paciente). Eventos en prueba: N = 239, R = 270.
 
@@ -9,12 +9,12 @@ Pacientes de entrenamiento: 2400 · de prueba: 600 (partición por paciente). Ev
 | Línea base ΔFS + inicio bulbar            | N        |     0.91  |    0.923 |      0.048 |    0.326 |                 1.169 |
 | Línea base ΔFS + inicio bulbar            | R        |     0.668 |    0.685 |      0.079 |   -0.001 |                 0.72  |
 | Lizio 2026 AF-PM (publicado)              | N        |     0.899 |    0.921 |      0.073 |   -0.02  |                 0.902 |
-| PEGasus (Cox por causa + LASSO, dinámico) | N        |     0.965 |    0.981 |      0.029 |    0.597 |                 1.414 |
-| PEGasus (Cox por causa + LASSO, dinámico) | R        |     0.893 |    0.925 |      0.069 |    0.123 |                 1.031 |
+| Atempo (Cox por causa + LASSO, dinámico) | N        |     0.965 |    0.981 |      0.029 |    0.597 |                 1.414 |
+| Atempo (Cox por causa + LASSO, dinámico) | R        |     0.893 |    0.925 |      0.069 |    0.123 |                 1.031 |
 
 ## Solo la primera visita (comparación justa con un modelo "de una vez")
 
-- C-index N · PEGasus: 0.975 · Lizio: 0.921 · línea base: 0.928
+- C-index N · Atempo: 0.975 · Lizio: 0.921 · línea base: 0.928
 
 ## Semáforo (umbral elegido en entrenamiento para sensibilidad ≥ 85%, medido en prueba)
 

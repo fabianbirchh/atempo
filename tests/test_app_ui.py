@@ -15,6 +15,7 @@ from streamlit.testing.v1 import element_tree as _et
 ROOT = Path(__file__).resolve().parents[1]
 APP = str(ROOT / "app" / "app.py")
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "app"))
 
 
 # AppTest recorre letra a letra el valor de un segmented_control de selección única: lo corregimos

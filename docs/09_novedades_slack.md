@@ -72,7 +72,7 @@ Las ponemos en el README y en Devpost con nuestra respuesta a cada una:
 | **Reto DREAM** (Küffner 2015) | Progresión con 1.822 pacientes de PRO-ACT | Los mejores algoritmos superaron a los clínicos |
 | **Lizio et al. 2026** | Gastrostomía a 6 meses, 263 + 116 pacientes, regresión logística | Índice C 0,91 (ver abajo) |
 
-**El hueco, según el mentor:** predicciones hechas **una sola vez**, con nutrición y respiración **por separado**. Es exactamente lo que cubre PEGasus (dinámico + las dos a la vez).
+**El hueco, según el mentor:** predicciones hechas **una sola vez**, con nutrición y respiración **por separado**. Es exactamente lo que cubre Atempo (dinámico + las dos a la vez).
 
 ### 🔴 Línea base de la literatura: el modelo AF-PM de Lizio 2026
 

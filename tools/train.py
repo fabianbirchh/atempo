@@ -1,5 +1,5 @@
 """
-Entrena PEGasus, lo evalúa y guarda una versión nueva del modelo.
+Entrena Atempo, lo evalúa y guarda una versión nueva del modelo.
 
     python tools/train.py                    # datos sintéticos (por defecto)
     python tools/train.py --data raw --tune  # datos reales de PRO-ACT en data/raw/ (en local)
@@ -57,7 +57,7 @@ def main() -> None:
     print(f"▶ Informe: {report.relative_to(ROOT)}\n")
     print(retrain.results_table(metrics).round(3).to_string(index=False))
     fv = metrics["models"]["first_visit"]
-    print(f"\nSolo primera visita · C-index N: PEGasus {fv['main_N_c']:.3f} · Lizio {fv['lizio_N_c']:.3f} "
+    print(f"\nSolo primera visita · C-index N: Atempo {fv['main_N_c']:.3f} · Lizio {fv['lizio_N_c']:.3f} "
           f"· línea base {fv['baseline_N_c']:.3f}")
     print("\nVariables elegidas:")
     for s in metrics["summary"]:

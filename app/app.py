@@ -1,5 +1,5 @@
 """
-PEGasus · la estación de trabajo del neurólogo (Streamlit).
+Atempo · la estación de trabajo del neurólogo (Streamlit).
 
     streamlit run app/app.py
 
@@ -38,7 +38,9 @@ LIGHT_ORDER = {"rojo": 0, "amarillo": 1, "verde": 2, "gris": 3}
 PAGES = ["Agenda", "Pacientes", "Unidad", "Ficha", "Nueva visita", "Nuevo paciente", "Modelo"]
 PAGE_ICON = {"Agenda": "▦", "Unidad": "◔", "Pacientes": "◫", "Ficha": "◉", "Nueva visita": "＋", "Nuevo paciente": "◌", "Modelo": "◈"}
 
-st.set_page_config(page_title="PEGasus", page_icon="🐴", layout="wide", initial_sidebar_state="expanded")
+BRAND = Path(__file__).resolve().parents[1] / "assets" / "brand"
+st.set_page_config(page_title="Atempo", page_icon=str(BRAND / "atempo-favicon.svg"), layout="wide",
+                   initial_sidebar_state="expanded")
 ui.inject_css()
 auth = acceso.gate()  # pantalla de carga, «¿Quién eres?» e inicio de sesión (demo)
 
@@ -80,6 +82,7 @@ def go(page: str, patient_id=None):
 conn = get_conn()
 bundle = ensure_ready(conn)
 model, metrics, meta = bundle
+HARM_DEFAULT = int(metrics.get("harm_ratio", config.HARM_RATIO))
 
 if "nav_to" in st.session_state:
     st.session_state["page"] = st.session_state.pop("nav_to")
@@ -141,7 +144,7 @@ if iface == "paciente":
     if frames_p["alsfrs"].empty:
         st.info("Este paciente aún no tiene visitas.")
         st.stop()
-    res_p = predict.predict_from_frames(model, metrics, frames_p, None, config.SAFE_WINDOW_R_RISK)
+    res_p = predict.predict_from_frames(model, metrics, frames_p, None, config.SAFE_WINDOW_R_RISK, HARM_DEFAULT)
     res_p["model"] = {"version": meta["version"], "c_index_N": metrics["models"]["main"]["N"]["c_index"]}
 
     def _narrate(audience, lang):
@@ -160,7 +163,7 @@ page = st.sidebar.radio("Navegación", PAGES, key="page", label_visibility="coll
                         format_func=lambda x: f"{PAGE_ICON[x]}   {x}")
 st.sidebar.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
 st.sidebar.markdown(
-    f"<div class='pg-side-card'><b style='color:#0F172A'>Modelo {meta['version']}</b> · {metrics.get('data_source')}<br>"
+    f"<div class='pg-side-card'><b style='color:#0B2A33'>Modelo {meta['version']}</b> · {metrics.get('data_source')}<br>"
     f"C-index nutrición <b>{metrics['models']['main']['N']['c_index']:.2f}</b> · "
     f"respiración <b>{metrics['models']['main']['R']['c_index']:.2f}</b><br>"
     f"Narrador: {config.LLM_PROVIDER}</div>", unsafe_allow_html=True)
@@ -169,6 +172,13 @@ with st.sidebar.expander("Ajustes clínicos"):
         "La ventana segura se cierra cuando el riesgo de VNI llega al…", 0.10, 0.50, config.SAFE_WINDOW_R_RISK, 0.05,
         format="%.2f", help="Supuesto clínico ajustable (por defecto 25 %). Cambia la ventana segura y el semáforo "
         "de la ficha; la lista de pacientes usa el valor por defecto.")
+    harm_ratio = st.select_slider(
+        "Llegar tarde a la gastrostomía es … veces peor que plantearla antes de tiempo",
+        options=[1, 2, 3, 4, 6, 9], value=HARM_DEFAULT,
+        help="Supuesto clínico explícito (por defecto 4). Fija el umbral del semáforo: umbral = 1 / (1 + N). "
+        "Con 4, se plantea la gastrostomía si el riesgo de sonda a 6 meses llega al 20 %. "
+        "Subirlo = avisar antes, a cambio de más falsas alarmas.")
+    st.caption(f"Umbral: riesgo de sonda a 6 meses ≥ **{config.threshold_from_harm(harm_ratio):.0%}**")
 st.sidebar.markdown("<div class='pg-note' style='margin-top:12px'>Prototipo de investigación. "
                     "Apoyo a la decisión: decide el equipo médico.</div>", unsafe_allow_html=True)
 acceso.sidebar_user(auth)
@@ -287,7 +297,7 @@ if page == "Agenda":
             title = "Hoy" if sel == today else f"{DIAS[sel.weekday()].capitalize()} {sel.day}"
             st.markdown(f"<div class='pg-kicker'>{ui.esc(DIAS[sel.weekday()])}, {sel.day} de "
                         f"{MESES[sel.month - 1]}</div><div style='font-size:1.5rem;font-weight:800;"
-                        f"letter-spacing:-0.025em;color:#0F172A'>{ui.esc(title)}</div>", unsafe_allow_html=True)
+                        f"letter-spacing:-0.025em;color:#0B2A33'>{ui.esc(title)}</div>", unsafe_allow_html=True)
             if day_ev.empty:
                 st.markdown("<div class='pg-note' style='margin-top:10px'>Sin visitas este día.</div>",
                             unsafe_allow_html=True)
@@ -570,9 +580,9 @@ elif page == "Ficha":
                                options=list(range(len(dates))), value=len(dates) - 1,
                                format_func=lambda i: f"Visita {i + 1} · {dates[i]}")
     is_last = idx == len(dates) - 1
-    res = predict.predict_from_frames(model, metrics, frames, idx, safe_risk)
+    res = predict.predict_from_frames(model, metrics, frames, idx, safe_risk, harm_ratio)
     res["model"] = {"version": meta["version"], "c_index_N": metrics["models"]["main"]["N"]["c_index"]}
-    prev = predict.predict_from_frames(model, metrics, frames, idx - 1, safe_risk) if idx > 0 else None
+    prev = predict.predict_from_frames(model, metrics, frames, idx - 1, safe_risk, harm_ratio) if idx > 0 else None
     pr, f = res["prediction"], res["features"]
     a = frames["alsfrs"]
     light = pr["traffic_light"]
@@ -682,7 +692,7 @@ elif page == "Ficha":
                 evs[key] = (pd.to_datetime(o["event_date"]) - frames["t0"]).days / DPM
             fig = viz.plot_trajectory(a2, fv, wt, evs)
             if not is_last:
-                fig.add_vline(x=a2["months"].iloc[idx], line=dict(color="#0F172A", width=2),
+                fig.add_vline(x=a2["months"].iloc[idx], line=dict(color="#0B2A33", width=2),
                               annotation_text="hoy", annotation_position="top left")
             st.plotly_chart(ui.style_fig(fig), config={"displayModeBar": False})
 
@@ -723,7 +733,7 @@ elif page == "Ficha":
                         "(sin datos identificativos) y no puede añadir cifras: si lo hace, se usan las plantillas."
                         "</div>", unsafe_allow_html=True)
             d1, d2 = st.columns([1, 3])
-            d1.download_button("Descargar informe", data=f"PEGasus · {pt['alias']} · visita {dates[idx]}\n\n{text}\n",
+            d1.download_button("Descargar informe", data=f"Atempo · {pt['alias']} · visita {dates[idx]}\n\n{text}\n",
                                file_name=f"pegasus_{pt['alias']}_{dates[idx]}.md")
             with d2.expander("Ver lo que recibe el narrador"):
                 st.json(payload)
@@ -745,7 +755,7 @@ elif page == "Ficha":
                     visit_id=-1, q3=q3, fvc_pct=fvc, weight_kg=wkg,
                     visit_date=(pd.to_datetime(h2["visits"]["visit_date"].iloc[-1])
                                 + pd.Timedelta(days=round(ahead * DPM))).strftime("%Y-%m-%d"))], ignore_index=True)}),
-                safe_risk=safe_risk)
+                safe_risk=safe_risk, harm_ratio=harm_ratio)
             sp = sim["prediction"]
             m = st.columns(4)
             m[0].metric("Sonda a 6 m", f"{100 * sp['p_n_6m']:.0f} %", f"{100 * (sp['p_n_6m'] - pr['p_n_6m']):+.0f} pp", delta_color="inverse")
@@ -778,9 +788,9 @@ elif page == "Nueva visita":
 
     def section(n, title, sub=None):
         st.markdown(f"<div style='display:flex;align-items:center;gap:10px;margin-bottom:4px'>"
-                    f"<span style='width:26px;height:26px;border-radius:8px;background:#EEF2FF;color:#4F46E5;"
+                    f"<span style='width:26px;height:26px;border-radius:8px;background:#E6F3F4;color:#0E7C86;"
                     f"font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85rem'>{n}</span>"
-                    f"<span style='font-weight:700;font-size:1.05rem;color:#0F172A'>{title}</span></div>"
+                    f"<span style='font-weight:700;font-size:1.05rem;color:#0B2A33'>{title}</span></div>"
                     + (f"<div class='pg-note' style='margin:0 0 10px 36px'>{sub}</div>" if sub else ""),
                     unsafe_allow_html=True)
 
@@ -828,7 +838,7 @@ elif page == "Nueva visita":
             decision = p1.selectbox("Gastrostomía", list(DECISIONS), format_func=lambda k: DECISIONS[k])
             referrals = p2c.multiselect("Derivar a", REFERRALS)
             review = p3.selectbox("Próxima revisión", ["auto", 4, 6, 8, 12],
-                                  format_func=lambda x: "La que recomiende PEGasus" if x == "auto" else f"En {x} semanas")
+                                  format_func=lambda x: "La que recomiende Atempo" if x == "auto" else f"En {x} semanas")
             book = st.checkbox("Crear la cita en la agenda", value=True)
             notes = st.text_input("Notas (opcional, sin datos identificativos)")
         submitted = st.form_submit_button("Guardar visita y citar", type="primary")
@@ -861,7 +871,7 @@ elif page == "Nueva visita":
                 db.add_decision(conn, pid, decision, vdate, notes or None)
             except Exception:  # noqa: BLE001
                 pass
-        out = predict.predict_patient(conn, pid, model_bundle=bundle, safe_risk=safe_risk)
+        out = predict.predict_patient(conn, pid, model_bundle=bundle, safe_risk=safe_risk, harm_ratio=harm_ratio)
         p2 = out["prediction"]
         weeks = ui.next_review_weeks(p2["traffic_light"], p2.get("safe_window_months")) if review == "auto" else int(review)
         booked = agenda.book_next(conn, pid, vdate + timedelta(weeks=weeks), "Revisión") if book else None
@@ -934,14 +944,19 @@ else:
     st.dataframe(retrain.results_table(metrics).round(3), hide_index=True)
     fv = metrics["models"]["first_visit"]
     st.caption(f"Solo primera visita (comparación justa con un modelo «de una vez») · C-index nutrición: "
-               f"PEGasus {fv['main_N_c']:.3f} · Lizio 2026 {fv['lizio_N_c']:.3f} · línea base {fv['baseline_N_c']:.3f}. "
+               f"Atempo {fv['main_N_c']:.3f} · Lizio 2026 {fv['lizio_N_c']:.3f} · línea base {fv['baseline_N_c']:.3f}. "
                f"Entrenamiento: {metrics['n_train_patients']} pacientes · prueba: {metrics['n_test_patients']}.")
     if metrics.get("data_source") == "synthetic":
         st.warning("Métricas con datos SINTÉTICOS: son optimistas. Las reales salen de entrenar con PRO-ACT en local.")
 
-    st.markdown(f"**Semáforo** (umbral elegido en entrenamiento para sensibilidad ≥ {config.TARGET_SENSITIVITY:.0%}, "
-                "medido en prueba)")
+    hr = metrics.get("harm_ratio", config.HARM_RATIO)
+    st.markdown(f"**Semáforo**: umbral por relación de daños — *llegar tarde a la gastrostomía es {hr:g} veces peor "
+                f"que plantearla antes de tiempo* → umbral = 1 / (1 + {hr:g}) = "
+                f"{config.threshold_from_harm(hr):.0%}. Medido en prueba:")
     st.dataframe(pd.DataFrame(metrics["at_threshold"]).T.round(3))
+    if metrics.get("harm_ratio_table"):
+        st.caption("Sonda (N) a 6 meses con otras relaciones de daños (más alta = avisa antes, más falsas alarmas):")
+        st.dataframe(pd.DataFrame(metrics["harm_ratio_table"]["N"]).round(3), hide_index=True)
 
     ev_sel = st.radio("Evento", ["N", "R"], horizontal=True,
                                   format_func=lambda x: {"N": "Nutrición (sonda)", "R": "Respiración (VNI)"}[x]) or "N"

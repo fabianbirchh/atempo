@@ -25,12 +25,14 @@ def landmarks_for_source(source: str | None = None, use_cache: bool = True) -> p
     (carpeta que NO se sube a GitHub)."""
     source = source or config.DATA_SOURCE
     suffix = "" if config.R_DEFINITION == "item12" else f"_{config.R_DEFINITION}"
-    cache = config.PROCESSED_DIR / f"landmarks_{source}{suffix}.pkl"
+    suffix += "" if config.EVENT_CONFIRM else "_noconfirm"
+    cache = config.PROCESSED_DIR / f"landmarks_{source}{suffix}_v2.pkl"   # v2: variables de docs/15
     if use_cache and cache.exists():
         return pd.read_pickle(cache)
     d = load.load_all(config.ROOT / "data" / source)
     ev = events.build_event_table(d["alsfrs"], d["fvc"], d["patients"], d["weight"])
-    lm = features.build_landmark_dataset(d["alsfrs"], d["fvc"], d["weight"], d["patients"], ev)
+    lm = features.build_landmark_dataset(d["alsfrs"], d["fvc"], d["weight"], d["patients"], ev,
+                                         d.get("labs"))
     config.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     lm.to_pickle(cache)
     return lm
@@ -46,7 +48,8 @@ def evaluate_model(model, test: pd.DataFrame, train: pd.DataFrame) -> dict:
 def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | None = None,
                        tune: bool = False, extra_train: pd.DataFrame | None = None,
                        split: tuple[pd.DataFrame, pd.DataFrame] | None = None,
-                       verbose: bool = True) -> tuple[models.CauseSpecificCox, dict]:
+                       verbose: bool = True, spec: dict | None = None, one_se: bool = False,
+                       n_jobs: int = 1) -> tuple[models.CauseSpecificCox, dict]:
     """Entrena el modelo principal y lo compara con la línea base y con Lizio 2026.
 
     Devuelve (modelo, métricas). Las métricas solo contienen valores AGREGADOS
@@ -62,10 +65,10 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
     tuning = None
     if tune:
         log("Eligiendo la fuerza de LASSO (validación cruzada por paciente)…")
-        penalizer, tuning = models.choose_penalizer(train)
+        penalizer, tuning = models.choose_penalizer(train, spec=spec, one_se=one_se, n_jobs=n_jobs)
     penalizer = penalizer or 0.02
 
-    main = models.CauseSpecificCox(penalizer=penalizer).fit(train)
+    main = models.CauseSpecificCox(penalizer=penalizer, spec=spec).fit(train)
     base = models.BaselineModel().fit(train)
     lizio = models.LizioAFPM().fit(train)
     log(f"Modelos ajustados en {time.time() - t0:.0f} s")
@@ -91,16 +94,28 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
     }
 
     # Umbral del semáforo: elegido en ENTRENAMIENTO priorizando sensibilidad; medido en prueba
+    # Dos reglas, medidas en prueba: (1) relación de daños (la que usa la app por defecto);
+    # (2) sensibilidad ≥ objetivo elegida en ENTRENAMIENTO (comprobación).
     p_tr = main.predict_cumulative_incidence(train)
-    thresholds, at_threshold = {}, {}
+    thresholds, at_threshold, at_threshold_sens = {}, {}, {}
+    thr_harm = config.threshold_from_harm(config.HARM_RATIO)
     for ev in ["N", "R"]:
-        thr = E.choose_threshold(train, p_tr[f"p_{ev}_6m"], ev, 6, config.TARGET_SENSITIVITY)
+        thr_sens = E.choose_threshold(train, p_tr[f"p_{ev}_6m"], ev, 6, config.TARGET_SENSITIVITY)
+        thr = thr_harm if config.THRESHOLD_RULE == "harm" else thr_sens
         thresholds[f"{ev}_6m"] = thr
-        at_threshold[ev] = E.threshold_metrics(test, p_main[f"p_{ev}_6m"], ev, 6, thr)
+        thresholds[f"{ev}_6m_sensitivity_rule"] = thr_sens
+        at_threshold[ev] = {**E.threshold_metrics(test, p_main[f"p_{ev}_6m"], ev, 6, thr),
+                            "beneficio_neto": float(E.decision_curve(test, p_main[f"p_{ev}_6m"], ev, 6,
+                                                                     [thr])["modelo"].iloc[0])}
+        at_threshold_sens[ev] = E.threshold_metrics(test, p_main[f"p_{ev}_6m"], ev, 6, thr_sens)
+    harm_table = {ev: [E.threshold_metrics(test, p_main[f"p_{ev}_6m"], ev, 6, config.threshold_from_harm(r))
+                       | {"relacion_danos": r} for r in (2, 3, 4, 6, 9)] for ev in ["N", "R"]}
 
     metrics = {
         "data_source": data_source,
         "r_definition": config.R_DEFINITION,
+        "event_confirm": config.EVENT_CONFIRM,
+        "spec": main.spec,
         "penalizer": penalizer,
         "tuning": None if tuning is None else tuning.to_dict("records"),
         "n_train_patients": int(train["subject_id"].nunique()),
@@ -109,14 +124,18 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
         "events_test": {ev: int(((test[f"status_{ev}"] == 1) & test[f"at_risk_{ev}"]).sum())
                         for ev in ["N", "R"]},
         "models": res,
+        "threshold_rule": config.THRESHOLD_RULE,
+        "harm_ratio": config.HARM_RATIO,
         "thresholds": thresholds,
         "at_threshold": at_threshold,
+        "at_threshold_sensitivity_rule": at_threshold_sens,
+        "harm_ratio_table": harm_table,
         "calibration": {f"{ev}_{h}m": E.calibration_table(test, p_main[f"p_{ev}_{h}m"], ev, h).to_dict("records")
                         for ev in ["N", "R"] for h in config.HORIZONS_MONTHS},
         "decision_curve": {f"{ev}_6m": E.decision_curve(test, p_main[f"p_{ev}_6m"], ev, 6).to_dict("records")
                            for ev in ["N", "R"]},
         "summary": main.summary().to_dict("records"),
-        "train_feature_stats": train[features.FEATURES].describe().loc[["mean", "std"]].to_dict(),
+        "train_feature_stats": train[[f for f in main.features if f in train]].describe().loc[["mean", "std"]].to_dict(),
         "seconds": round(time.time() - t0, 1),
     }
     if data_source == "synthetic":   # solo para datos sintéticos: la demo usa pacientes no vistos
@@ -130,7 +149,7 @@ def results_table(metrics: dict) -> pd.DataFrame:
     rows = []
     for name, label in [("baseline", "Línea base ΔFS + inicio bulbar"),
                         ("lizio", "Lizio 2026 AF-PM (publicado)"),
-                        ("main", "PEGasus (Cox por causa + LASSO, dinámico)")]:
+                        ("main", "Atempo (Cox por causa + LASSO, dinámico)")]:
         for ev in ["N", "R"]:
             r = m.get(name, {}).get(ev)
             if not r:
@@ -238,7 +257,7 @@ def write_report(metrics: dict, path: Path) -> None:
     tab = results_table(metrics).round(3)
     fv = metrics["models"]["first_visit"]
     lines = [
-        f"# Resultados PEGasus · datos: {metrics['data_source']}",
+        f"# Resultados Atempo · datos: {metrics['data_source']}",
         "",
         f"Pacientes de entrenamiento: {metrics['n_train_patients']} · de prueba: {metrics['n_test_patients']} "
         f"(partición por paciente). Eventos en prueba: N = {metrics['events_test']['N']}, "
@@ -250,12 +269,24 @@ def write_report(metrics: dict, path: Path) -> None:
         "",
         "## Solo la primera visita (comparación justa con un modelo \"de una vez\")",
         "",
-        f"- C-index N · PEGasus: {fv['main_N_c']:.3f} · Lizio: {fv['lizio_N_c']:.3f} · línea base: {fv['baseline_N_c']:.3f}",
+        f"- C-index N · Atempo: {fv['main_N_c']:.3f} · Lizio: {fv['lizio_N_c']:.3f} · línea base: {fv['baseline_N_c']:.3f}",
         "",
-        "## Semáforo (umbral elegido en entrenamiento para sensibilidad ≥ "
-        f"{config.TARGET_SENSITIVITY:.0%}, medido en prueba)",
+        f"## Semáforo: umbral por relación de daños ({metrics.get('harm_ratio', config.HARM_RATIO):g} : 1 "
+        f"→ umbral {config.threshold_from_harm(metrics.get('harm_ratio', config.HARM_RATIO)):.0%}), medido en prueba",
+        "",
+        "\"Llegar tarde a la gastrostomía es N veces peor que plantearla antes de tiempo\" → "
+        "umbral = 1 / (1 + N). Más abajo, el mismo modelo con otras relaciones y con la regla de "
+        f"sensibilidad ≥ {config.TARGET_SENSITIVITY:.0%} (umbral elegido en entrenamiento).",
         "",
         pd.DataFrame(metrics["at_threshold"]).T.round(3).to_markdown(),
+        "",
+        "### Sonda (N) a 6 meses según la relación de daños",
+        "",
+        pd.DataFrame(metrics.get("harm_ratio_table", {}).get("N", [])).round(3).to_markdown(index=False),
+        "",
+        "### Regla alternativa: sensibilidad ≥ objetivo",
+        "",
+        pd.DataFrame(metrics.get("at_threshold_sensitivity_rule", {})).T.round(3).to_markdown(),
         "",
         "## Variables elegidas por LASSO (hazard ratio e IC 95 %)",
         "",

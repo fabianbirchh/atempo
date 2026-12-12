@@ -24,6 +24,7 @@ from . import config
 DPM = config.DAYS_PER_MONTH
 SLOPE_WINDOW_DAYS = 183      # pendientes con las visitas de los últimos ~6 meses
 FVC_MAX_AGE_DAYS = 120       # una FVC más antigua que esto no se considera "actual"
+LAB_MAX_AGE_DAYS = 183       # analíticas: se piden con menos frecuencia que la FVC
 
 # Variables candidatas del modelo (LASSO elige cuáles se quedan).
 # Sin combinaciones exactas de otras (harían el Cox singular): no entran el total
@@ -35,6 +36,33 @@ FEATURES = [
     "fvc_last", "fvc_slope", "fvc_min", "weight_loss_pct", "weight_slope", "bmi",
     "kings_regions", "old_scale",
 ]
+
+# ── Variables candidatas adicionales (docs/15) ───────────────────────
+# Se calculan siempre en el dataset de landmarks; el `spec` del modelo decide si entran.
+BULBAR_ITEMS = ["q1", "q2"]                       # M3: habla y salivación por separado (q3 ya está)
+DYNAMIC_FEATURES = ["dysphagia_months", "fvc80_months"]   # M13: "cuánto tiempo lleva así"
+LAB_FEATURES = ["bicarbonate", "chloride", "albumin", "creatinine"]   # M10: analíticas
+SPLINE_FEATURES = ["fvc_last", "dfs", "age", "months_since_onset"]   # M4: efectos curvos
+INTERACTIONS = [("fvc_last", "fvc_slope"), ("bulbar_onset", "q3")]   # M9
+
+DEFAULT_SPEC = {"weights": False, "bulbar_items": False, "splines": False,
+                "dynamic": False, "labs": False, "interactions": False}
+
+
+def feature_set(spec: dict | None = None) -> list[str]:
+    """Variables candidatas según las opciones del modelo (`spec`, ver docs/15)."""
+    spec = {**DEFAULT_SPEC, **(spec or {})}
+    feats = list(FEATURES)
+    if spec["bulbar_items"]:
+        # Subescala bulbar = q1 + q2 + q3: se sustituye por sus partes (sin colinealidad exacta)
+        feats = [f for f in feats if f != "bulbar"]
+        feats[feats.index("q3"):feats.index("q3")] = BULBAR_ITEMS
+    if spec["dynamic"]:
+        feats += DYNAMIC_FEATURES
+    if spec["labs"]:
+        feats += LAB_FEATURES
+    return feats
+
 
 # Nombres legibles (para la app, el resumen del modelo y el narrador)
 FEATURE_LABELS = {
@@ -66,7 +94,31 @@ FEATURE_LABELS = {
     "bmi": "IMC",
     "kings_regions": "Regiones afectadas (estadio King's)",
     "old_scale": "Escala antigua (sin ítems 10-12 separados)",
+    "dysphagia_months": "Meses con dificultad para tragar (ítem 3 < 4)",
+    "fvc80_months": "Meses con FVC por debajo del 80 %",
+    "bicarbonate": "Bicarbonato en sangre (mmol/L)",
+    "chloride": "Cloro en sangre (mmol/L)",
+    "albumin": "Albúmina (g/L)",
+    "creatinine": "Creatinina (µmol/L, refleja masa muscular)",
+    "fvc_missing": "Sin FVC reciente",
+    "weight_missing": "Sin peso reciente",
+    "lab_missing": "Sin analítica reciente",
 }
+
+
+def feature_label(col: str) -> str:
+    """Etiqueta legible también para términos derivados (curvas e interacciones)."""
+    if col.endswith("__rcs"):
+        return f"{FEATURE_LABELS.get(col[:-5], col[:-5])} (parte curva)"
+    if "__x__" in col:
+        a, b = col.split("__x__")
+        return f"{FEATURE_LABELS.get(a, a)} × {FEATURE_LABELS.get(b, b)}"
+    return FEATURE_LABELS.get(col, col)
+
+
+def base_variable(col: str) -> str:
+    """Variable original de un término (la parte curva pertenece a su variable)."""
+    return col[:-5] if col.endswith("__rcs") else col
 
 
 # ── Utilidades ────────────────────────────────────────────────────────
@@ -99,11 +151,12 @@ def kings_regions(row) -> float:
 
 # ── Variables de un paciente ──────────────────────────────────────────
 def patient_features(visits: pd.DataFrame, fvc: pd.DataFrame, weight: pd.DataFrame,
-                     patient: pd.Series | dict) -> pd.DataFrame:
+                     patient: pd.Series | dict, labs: pd.DataFrame | None = None) -> pd.DataFrame:
     """Variables de TODAS las visitas de un paciente (una fila por visita).
 
     `visits`: filas de `load.load_alsfrs()` de este paciente (ordenadas por día).
     `fvc`, `weight`: filas de este paciente. `patient`: fila de `load.load_patients()`.
+    `labs` (opcional): filas de `load.load_labs()` de este paciente.
     Cada fila usa solo datos con día <= su visita.
     """
     p = dict(patient)
@@ -119,6 +172,17 @@ def patient_features(visits: pd.DataFrame, fvc: pd.DataFrame, weight: pd.DataFra
     resp12 = (v["r1"] + v["r2"]).to_numpy(float)
     total = v["total48"].to_numpy(float)
     bulbar = v["bulbar"].to_numpy(float)
+    q3 = v["q3"].to_numpy(float)
+    lab = {}
+    if labs is not None and len(labs):
+        for name in LAB_FEATURES:
+            l = labs[labs["test"] == name].dropna(subset=["value"]).sort_values("day")
+            lab[name] = (l["day"].to_numpy(float), l["value"].to_numpy(float))
+
+    def _months_since_first(days, mask, t):
+        """Meses desde la primera vez (<= t) que se cumplió `mask`; 0 si nunca."""
+        hit = days[(days <= t) & mask]
+        return (t - hit.min()) / DPM if len(hit) else 0.0
 
     rows = []
     for i, t in enumerate(vd):
@@ -177,6 +241,10 @@ def patient_features(visits: pd.DataFrame, fvc: pd.DataFrame, weight: pd.DataFra
             "bmi": w_now / (height / 100) ** 2 if pd.notna(w_now) and pd.notna(height) else np.nan,
             "kings_regions": kings_regions(r),
             "old_scale": float(not bool(r["revised"])),
+            "dysphagia_months": _months_since_first(vd, q3 < 4, t),
+            "fvc80_months": _months_since_first(fd, fv < 80, t) if len(fd) else 0.0,
+            **{name: _last_before(*lab[name], t, LAB_MAX_AGE_DAYS) if name in lab else np.nan
+               for name in LAB_FEATURES},
             # columnas de contexto (no son variables del modelo)
             "has_q5b": bool(r["has_q5b"]),
             "r3": r["r3"],
@@ -238,7 +306,8 @@ def add_outcomes(lm: pd.DataFrame, events: pd.DataFrame,
 
 
 def build_landmark_dataset(alsfrs: pd.DataFrame, fvc: pd.DataFrame, weight: pd.DataFrame,
-                           patients: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
+                           patients: pd.DataFrame, events: pd.DataFrame,
+                           labs: pd.DataFrame | None = None) -> pd.DataFrame:
     """Dataset de landmarks: variables de cada visita + desenlaces desde esa visita.
 
     Los modelos filtran después con `at_risk_*` y `time_* > 0`.
@@ -246,12 +315,14 @@ def build_landmark_dataset(alsfrs: pd.DataFrame, fvc: pd.DataFrame, weight: pd.D
     fvc_g = dict(tuple(fvc.groupby("subject_id")))
     w_g = dict(tuple(weight.groupby("subject_id")))
     pats = patients.set_index("subject_id")
+    l_g = dict(tuple(labs.groupby("subject_id"))) if labs is not None and len(labs) else {}
     empty_f, empty_w = fvc.iloc[0:0], weight.iloc[0:0]
     parts = []
     for sid, visits in alsfrs.groupby("subject_id"):
         p = pats.loc[sid].to_dict() if sid in pats.index else {}
         p["subject_id"] = sid
-        parts.append(patient_features(visits, fvc_g.get(sid, empty_f), w_g.get(sid, empty_w), p))
+        parts.append(patient_features(visits, fvc_g.get(sid, empty_f), w_g.get(sid, empty_w), p,
+                                      l_g.get(sid)))
     lm = pd.concat(parts, ignore_index=True)
     return add_outcomes(lm, events)
 

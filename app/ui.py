@@ -1,5 +1,5 @@
 """
-Capa visual de PEGasus: estilos, componentes HTML y tema de las gráficas.
+Capa visual de Atempo: estilos, componentes HTML y tema de las gráficas.
 
 Solo presentación: no calcula nada clínico. Todo lo que se muestra sale de
 predict.py / explain.py tal cual.
@@ -12,34 +12,36 @@ import plotly.graph_objects as go
 import streamlit as st
 
 # Paleta
-INK = "#0F172A"
+INK = "#0B2A33"
 MUTED = "#64748B"
 LINE = "#E8EBF0"
-ACCENT = "#4F46E5"
-C_N = "#4F46E5"   # nutrición, igual que viz.py
-C_R = "#0EA5E9"   # respiración, igual que viz.py
+ACCENT = "#0E7C86"
+MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Atempo"><g transform="rotate(45 32 32)"><path d="M44.62 13.98 A22 22 0 0 1 33.92 53.92" fill="none" stroke="#7B61FF" stroke-width="7" stroke-linecap="round"/><path d="M30.08 53.92 A22 22 0 0 1 19.38 13.98" fill="none" stroke="#2F7FD8" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="9.5" r="4.8" fill="#0E7C86"/></g></svg>'  # símbolo Atempo (assets/brand/atempo-mark.svg)
+C_N = "#7B61FF"   # comer (violeta Atempo), igual que viz.py
+C_R = "#2F7FD8"   # respiración, igual que viz.py
 # Un solo color de acento: cuanto más intenso, más prioridad
-LIGHT_COLOR = {"rojo": "#4F46E5", "amarillo": "#A5B4FC", "verde": "#CBD5E1", "gris": "#94A3B8", None: "#E2E8F0"}
-LIGHT_SOFT = {"rojo": "#EEF2FF", "amarillo": "#F5F6FF", "verde": "#FFFFFF", "gris": "#FFFFFF", None: "#FFFFFF"}
+LIGHT_COLOR = {"rojo": "#0E7C86", "amarillo": "#7FC0C6", "verde": "#CBD5E1", "gris": "#94A3B8", None: "#E2E8F0"}
+LIGHT_SOFT = {"rojo": "#E6F3F4", "amarillo": "#F5F6FF", "verde": "#FFFFFF", "gris": "#FFFFFF", None: "#FFFFFF"}
 LIGHT_LABEL = {"rojo": "Plantear gastrostomía", "amarillo": "Vigilar de cerca",
                "verde": "Estable", "gris": "Con sonda", None: "Sin pronóstico"}
 
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
 html, body, [class*="css"], .stMarkdown, .stText, button, input, textarea, select {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
   -webkit-font-smoothing: antialiased;
 }
-.stApp { background: #F6F7F9; }
+.stApp { background: #F5F8F8; }
 .block-container { padding-top: 2.2rem; padding-bottom: 4rem; max-width: 1280px; }
 header[data-testid="stHeader"] { background: transparent; }
 [data-testid="stDecoration"], #MainMenu, footer, .stAppDeployButton, [data-testid="stAppDeployButton"],
 [data-testid="stMainMenu"], [data-testid="stToolbarActions"] { display: none !important; }
 [data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"] { visibility: visible !important; }
 
-h1, h2, h3 { letter-spacing: -0.02em; color: #0F172A; font-weight: 700 !important; }
+h1, h2, h3, .pg-title, .pg-brand-name, .gate-h { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important; }
+h1, h2, h3 { letter-spacing: -0.02em; color: #0B2A33; font-weight: 700 !important; }
 h1 { font-size: 2rem !important; }
 h3 { font-size: 1.05rem !important; }
 
@@ -52,8 +54,8 @@ section[data-testid="stSidebar"] [role="radiogroup"] label {
 }
 section[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: #F1F5F9; }
 section[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child { display: none; }
-section[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) { background: #EEF2FF; }
-section[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p { color: #4F46E5; font-weight: 600; }
+section[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) { background: #E6F3F4; }
+section[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p { color: #0E7C86; font-weight: 600; }
 section[data-testid="stSidebar"] [role="radiogroup"] p { font-size: 0.95rem; font-weight: 500; color: #334155; }
 
 /* Contenedores con borde = tarjetas */
@@ -73,8 +75,8 @@ div[data-testid="stMetricValue"] { font-weight: 700; letter-spacing: -0.02em; }
 /* Pestañas */
 .stTabs [data-baseweb="tab-list"] { gap: 4px; border-bottom: 1px solid #E8EBF0; }
 .stTabs [data-baseweb="tab"] { padding: 10px 14px; font-weight: 500; color: #64748B; }
-.stTabs [aria-selected="true"] { color: #0F172A !important; }
-.stTabs [data-baseweb="tab-highlight"] { background: #4F46E5; height: 2px; }
+.stTabs [aria-selected="true"] { color: #0B2A33 !important; }
+.stTabs [data-baseweb="tab-highlight"] { background: #0E7C86; height: 2px; }
 
 /* Botones */
 .stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {
@@ -90,28 +92,30 @@ div[data-testid="stMetricValue"] { font-weight: 700; letter-spacing: -0.02em; }
 
 /* Componentes propios */
 .pg-kicker { font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #64748B; margin-bottom: 4px; }
-.pg-title { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; color: #0F172A; line-height: 1.15; margin: 0 0 4px 0; }
+.pg-title { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; color: #0B2A33; line-height: 1.15; margin: 0 0 4px 0; }
 .pg-sub { color: #64748B; font-size: .95rem; margin-bottom: 18px; }
 .pg-card { background: #FFFFFF; border: 1px solid #E8EBF0; border-radius: 16px; padding: 18px 20px;
   box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.04); height: 100%; }
 .pg-kpi-label { display: flex; align-items: center; gap: 8px; color: #64748B; font-size: .82rem; font-weight: 500; }
-.pg-kpi-value { font-size: clamp(1.35rem, 2.1vw, 2.1rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 800; letter-spacing: -0.03em; color: #0F172A; margin-top: 6px; line-height: 1; }
+.pg-kpi-value { font-size: clamp(1.35rem, 2.1vw, 2.1rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 800; letter-spacing: -0.03em; color: #0B2A33; margin-top: 6px; line-height: 1; }
 .pg-kpi-sub { color: #94A3B8; font-size: .78rem; margin-top: 6px; }
 .pg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
 .pg-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
   font-size: .78rem; font-weight: 600; }
 .pg-hero { border-radius: 20px; padding: 22px 24px; border: 1px solid; }
-.pg-hero-msg { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.35; color: #0F172A; margin-top: 10px; }
+.pg-hero-msg { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.35; color: #0B2A33; margin-top: 10px; }
 .pg-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .pg-chip { background: #F1F5F9; color: #334155; border-radius: 8px; padding: 4px 10px; font-size: .8rem; font-weight: 500; }
 .pg-factor { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px;
   border-radius: 12px; background: #F8FAFC; margin-bottom: 8px; font-size: .9rem; color: #1E293B; }
 .pg-factor-tag { font-size: .75rem; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
 .pg-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
-.pg-logo { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%); color: white; font-weight: 800; font-size: 1.05rem;
-  box-shadow: 0 6px 16px rgba(79,70,229,.35); }
-.pg-brand-name { font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; color: #0F172A; line-height: 1.1; }
+.pg-logo { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; }
+.pg-logo svg { width: 38px; height: 38px; }
+.pg-logo-old { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #0E7C86 0%, #2F7FD8 100%); color: white; font-weight: 800; font-size: 1.05rem;
+  box-shadow: 0 6px 16px rgba(14,124,134,.35); }
+.pg-brand-name { font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; color: #0B2A33; line-height: 1.1; }
 .pg-brand-sub { color: #94A3B8; font-size: .72rem; font-weight: 500; }
 .pg-side-card { background: #F8FAFC; border: 1px solid #E8EBF0; border-radius: 12px; padding: 12px 14px; font-size: .78rem; color: #475569; line-height: 1.5; }
 .pg-note { color: #94A3B8; font-size: .78rem; line-height: 1.5; }
@@ -169,7 +173,7 @@ def hero(light, message: str, chips: list[str]) -> None:
 
 def factor(text: str, up: bool) -> str:
     if up:
-        tag = '<span class="pg-factor-tag" style="background:#EEF2FF;color:#4F46E5">↑ aumenta el riesgo</span>'
+        tag = '<span class="pg-factor-tag" style="background:#E6F3F4;color:#0E7C86">↑ aumenta el riesgo</span>'
     else:
         tag = '<span class="pg-factor-tag" style="background:#F1F5F9;color:#64748B">↓ reduce el riesgo</span>'
     return f'<div class="pg-factor"><span>{esc(text)}</span>{tag}</div>'
@@ -177,9 +181,9 @@ def factor(text: str, up: bool) -> str:
 
 def brand() -> None:
     st.sidebar.markdown(
-        '<div class="pg-brand"><div class="pg-logo">P</div><div>'
-        '<div class="pg-brand-name">PEGasus</div>'
-        '<div class="pg-brand-sub">Gastrostomía a tiempo en la ELA</div></div></div>',
+        f'<div class="pg-brand"><div class="pg-logo">{MARK}</div><div>'
+        '<div class="pg-brand-name">atempo</div>'
+        '<div class="pg-brand-sub">Comer y respirar, a tiempo</div></div></div>',
         unsafe_allow_html=True)
 
 
@@ -260,7 +264,7 @@ def patient_card(light, title: str, text_html: str) -> None:
         f'<div style="background:linear-gradient(180deg,#FFFFFF 0%,#FBFAFF 100%);border:1px solid #E8EBF0;'
         f'border-radius:24px;padding:30px 32px;box-shadow:0 8px 30px rgba(15,23,42,.06)">'
         f'<div style="display:flex;align-items:center;gap:10px">{dot(light, 12)}</div>'
-        f'<div style="font-size:1.7rem;font-weight:800;letter-spacing:-0.025em;color:#0F172A;margin:12px 0 14px;'
+        f'<div style="font-size:1.7rem;font-weight:800;letter-spacing:-0.025em;color:#0B2A33;margin:12px 0 14px;'
         f'line-height:1.2">{esc(title)}</div>'
         f'<div style="font-size:1.08rem;line-height:1.65;color:#334155">{text_html}</div></div>',
         unsafe_allow_html=True)
@@ -273,8 +277,8 @@ def patient_steps(light, lang: str = "es") -> None:
         on = i == active
         cells.append(
             f'<div style="flex:1;text-align:center;padding:16px 8px;border-radius:14px;'
-            f'background:{"#EEF2FF" if on else "#F8FAFC"};border:1px solid {"#C7D2FE" if on else "#EEF1F5"}">'
-            f'<div style="font-weight:{700 if on else 500};color:{"#4F46E5" if on else "#94A3B8"};font-size:.98rem">'
+            f'background:{"#E6F3F4" if on else "#F8FAFC"};border:1px solid {"#B7DCDF" if on else "#EEF1F5"}">'
+            f'<div style="font-weight:{700 if on else 500};color:{"#0E7C86" if on else "#94A3B8"};font-size:.98rem">'
             f'{esc(name)}</div></div>')
     st.markdown(f'<div style="display:flex;gap:10px">{"".join(cells)}</div>', unsafe_allow_html=True)
 
@@ -290,7 +294,7 @@ AGENDA_CSS = """
   justify-content: flex-start; text-align: left; font-size: .78rem; font-weight: 600; padding: 6px 9px;
   min-height: 0; background: #F8FAFC; border: 1px solid #EEF1F5; box-shadow: none; color: #1E293B;
 }
-.st-key-agenda .stButton > button:hover { background: #EEF2FF; border-color: #C7D2FE; color: #4F46E5; }
+.st-key-agenda .stButton > button:hover { background: #E6F3F4; border-color: #B7DCDF; color: #0E7C86; }
 .st-key-agenda .stButton > button[kind="tertiary"] { background: transparent; border: none; color: #94A3B8;
   font-size: .72rem; justify-content: center; padding: 0; }
 .st-key-agenda .stButton > button p { font-size: .78rem; }
@@ -314,22 +318,22 @@ CAL_CSS = """
   margin:-4px; padding:4px; transition:background .15s ease; }
 .cal a.cell:hover { background:#F8FAFC; }
 .cal .sel a.cell { background:#F5F6FF; }
-.cal .num { font-size:.85rem; font-weight:600; color:#0F172A; width:26px; height:26px; display:flex;
+.cal .num { font-size:.85rem; font-weight:600; color:#0B2A33; width:26px; height:26px; display:flex;
   align-items:center; justify-content:center; border-radius:50%; margin-bottom:4px; }
 .cal .out .num { color:#CBD5E1; }
-.cal .today .num { background:#4F46E5; color:#fff; }
+.cal .today .num { background:#0E7C86; color:#fff; }
 .cal .ev { font-size:.72rem; color:#334155; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   padding:2px 6px; border-radius:6px; margin-bottom:2px; display:flex; gap:6px; align-items:center; }
 .cal .ev i { width:3px; height:12px; border-radius:2px; flex:none; }
-.cal .ev.hi { background:#EEF2FF; color:#3730A3; font-weight:600; }
+.cal .ev.hi { background:#E6F3F4; color:#0B5E66; font-weight:600; }
 .cal .ev.past { color:#94A3B8; }
 .cal .more { font-size:.68rem; color:#94A3B8; padding-left:6px; }
 .row-link { display:flex; align-items:center; gap:14px; padding:12px 6px; border-bottom:1px solid #F1F5F9;
   text-decoration:none !important; color:inherit; border-radius:10px; transition:background .15s ease; }
 .row-link:hover { background:#F8FAFC; }
-.row-time { font-variant-numeric:tabular-nums; font-weight:600; color:#0F172A; width:46px; font-size:.9rem; }
+.row-time { font-variant-numeric:tabular-nums; font-weight:600; color:#0B2A33; width:46px; font-size:.9rem; }
 .row-main { flex:1; min-width:0; }
-.row-name { font-weight:600; color:#0F172A; font-size:.92rem; }
+.row-name { font-weight:600; color:#0B2A33; font-size:.92rem; }
 .row-sub { color:#64748B; font-size:.8rem; margin-top:2px; }
 .row-chev { color:#CBD5E1; font-size:1.1rem; }
 </style>
@@ -420,13 +424,13 @@ def change_rows(changes: list[dict]) -> str:
     rows = []
     for c in changes:
         worse = c.get("direction") == "+"
-        col = "#4F46E5" if worse else "#64748B"
+        col = "#0E7C86" if worse else "#64748B"
         tag = "empeora" if worse else "mejora"
         rows.append(f'<div class="pg-factor"><span>{esc(c["label"])}</span>'
                     f'<span style="display:flex;gap:10px;align-items:center">'
-                    f'<span style="font-variant-numeric:tabular-nums;color:#0F172A;font-weight:600">'
+                    f'<span style="font-variant-numeric:tabular-nums;color:#0B2A33;font-weight:600">'
                     f'{esc(c["delta_text"])}</span>'
-                    f'<span class="pg-factor-tag" style="background:{"#EEF2FF" if worse else "#F1F5F9"};color:{col}">'
+                    f'<span class="pg-factor-tag" style="background:{"#E6F3F4" if worse else "#F1F5F9"};color:{col}">'
                     f'{tag}</span></span></div>')
     return "".join(rows)
 
@@ -435,9 +439,9 @@ def quality_badge(q: dict) -> str:
     conf = q.get("confidence", "alta")
     fill = {"alta": 3, "media": 2, "baja": 1}.get(conf, 3)
     bars = "".join(f'<span style="width:6px;height:{8 + 4 * i}px;border-radius:2px;display:inline-block;'
-                   f'background:{"#4F46E5" if i < fill else "#E2E8F0"}"></span>' for i in range(3))
+                   f'background:{"#0E7C86" if i < fill else "#E2E8F0"}"></span>' for i in range(3))
     return (f'<span style="display:inline-flex;align-items:flex-end;gap:3px;margin-right:8px">{bars}</span>'
-            f'<span style="font-weight:600;color:#0F172A">Confianza {esc(conf)}</span>')
+            f'<span style="font-weight:600;color:#0B2A33">Confianza {esc(conf)}</span>')
 
 
 def factor_rich(f: dict, fallback_text: str) -> str:
@@ -450,9 +454,9 @@ def factor_rich(f: dict, fallback_text: str) -> str:
     if strength is not None:
         bar = (f'<div style="width:90px;height:6px;border-radius:3px;background:#EEF1F5;overflow:hidden">'
                f'<div style="width:{max(6, min(100, 100 * float(strength))):.0f}%;height:100%;'
-               f'background:{"#4F46E5" if up else "#94A3B8"}"></div></div>')
-    tag = (f'<span class="pg-factor-tag" style="background:{"#EEF2FF" if up else "#F1F5F9"};'
-           f'color:{"#4F46E5" if up else "#64748B"}">{"↑ aumenta" if up else "↓ reduce"}</span>')
+               f'background:{"#0E7C86" if up else "#94A3B8"}"></div></div>')
+    tag = (f'<span class="pg-factor-tag" style="background:{"#E6F3F4" if up else "#F1F5F9"};'
+           f'color:{"#0E7C86" if up else "#64748B"}">{"↑ aumenta" if up else "↓ reduce"}</span>')
     return (f'<div class="pg-factor"><div><div>{esc(fallback_text)}</div>{sub}</div>'
             f'<div style="display:flex;gap:10px;align-items:center">{bar}{tag}</div></div>')
 
@@ -473,15 +477,15 @@ def peg_risk_by_fvc(fvc) -> tuple[str, str, str]:
     if fvc > 50:
         return "Bajo", "FVC > 50 %: buen momento para hacerla por endoscopia", "#CBD5E1"
     if fvc >= 30:
-        return "Moderado", "FVC 30-50 %: valoración de anestesia y endoscopista con experiencia", "#A5B4FC"
-    return "Alto", "FVC < 30 %: considerar soporte respiratorio durante el procedimiento o la vía radiológica", "#4F46E5"
+        return "Moderado", "FVC 30-50 %: valoración de anestesia y endoscopista con experiencia", "#7FC0C6"
+    return "Alto", "FVC < 30 %: considerar soporte respiratorio durante el procedimiento o la vía radiológica", "#0E7C86"
 
 
 def fvc_risk_card(fvc) -> str:
     level, text, color = peg_risk_by_fvc(fvc)
     scale = "".join(
         f'<div style="flex:1;height:8px;border-radius:4px;background:{c if lv == level else "#EEF1F5"}"></div>'
-        for lv, c in [("Bajo", "#CBD5E1"), ("Moderado", "#A5B4FC"), ("Alto", "#4F46E5")])
+        for lv, c in [("Bajo", "#CBD5E1"), ("Moderado", "#7FC0C6"), ("Alto", "#0E7C86")])
     val = "—" if fvc is None or fvc != fvc else f"{fvc:.0f} %"
     return (f'<div class="pg-kpi-value" style="font-size:1.8rem">{esc(level)}</div>'
             f'<div class="pg-kpi-sub" style="margin-bottom:10px">FVC actual {esc(val)}</div>'

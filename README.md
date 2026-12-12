@@ -1,9 +1,15 @@
-# 🐴 PEGasus: llegar a tiempo a la gastrostomía en la ELA
+<p align="center"><img src="assets/brand/atempo-logo.svg" alt="Atempo" height="64"></p>
+
+# Atempo: comer y respirar, a tiempo
+
+> *Menjar i respirar, a temps.* El momento justo para la gastrostomía en la ELA.
 
 > **bitsxLaMarató 2026**: hackathon por las enfermedades neurodegenerativas y neuromusculares (FIB · UPC, 11–13 de diciembre de 2026)
 > **Reto:** *Menjar i respirar amb seguretat: quan és el moment de la gastrostomia en l'ELA?*, propuesto por el **IDIBELL** (Hospital de Bellvitge)
 
-*PEG* = *Percutaneous Endoscopic Gastrostomy*, el tubo que permite alimentarse directamente al estómago. **PEGasus** quiere ayudar a que llegue **a tiempo**: ni tan pronto que no hiciera falta, ni tan tarde que sea peligroso.
+**Atempo** = *a temps* (catalán), *a tiempo* (castellano) y *a tempo* (en música, volver al ritmo). La gastrostomía (PEG, *Percutaneous Endoscopic Gastrostomy*) es el tubo que permite alimentarse directamente al estómago. **Atempo** quiere ayudar a que llegue **a tiempo**: ni tan pronto que no hiciera falta, ni tan tarde que sea peligroso.
+
+> Identidad de marca: [docs/16_identidad.md](docs/16_identidad.md). El proyecto se llamó **PEGasus** hasta el 12/12; el paquete de Python sigue llamándose `pegasus` para no romper las ramas abiertas.
 
 ---
 
@@ -51,7 +57,7 @@ Detalle técnico en [docs/08_arquitectura.md](docs/08_arquitectura.md).
 
 Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hacen **una única predicción** y **no modelan juntas** nutrición y respiración. Es justo el hueco que señaló el IDIBELL en la presentación del reto. Nosotros:
 
-| Ellos | PEGasus |
+| Ellos | Atempo |
 |---|---|
 | Una predicción en un momento | **Predicción dinámica** que se recalcula en cada visita (*landmarking*) |
 | Solo nutrición | **Nutrición vs. respiración vs. fallecimiento** como **riesgos competitivos** |
@@ -93,7 +99,7 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 └── reports/                 ← resultados agregados del entrenamiento (resultados_synthetic.md)
 ```
 
-## 📍 Dónde estamos (11/12, noche)
+## 📍 Dónde estamos (12/12, mediodía)
 
 | | Estado |
 |---|---|
@@ -105,6 +111,8 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 | Decisiones sobre los datos | ✅ Tomadas y justificadas, con sensibilidad ([docs/11 §6](docs/11_datos_reales.md#6-decisiones-tomadas-1112)) |
 | Revisión de pacientes | ✅ Hecha: dataset entero + 8 casos a mano; corregidos los eventos falsos por valores aislados ([docs/11 §7](docs/11_datos_reales.md#7-revisión-de-pacientes-paso-16-1112)) |
 | Revisión de producto y explicabilidad | ✅ Hecha: 13 hallazgos, 12 decisiones, propuestas priorizadas en las issues #20-#31 ([docs/13](docs/13_producto_explicabilidad.md)) |
+| Decisiones del modelo | ✅ Implementadas (M1-M14) y lanzadas de una vez en MareNostrum 5; el modelo definitivo se elige con validación cruzada ([docs/15](docs/15_decisiones_modelo.md)) |
+| Validación con fechas reales | ✅ La regla de sonda detecta el 84 % de las gastrostomías reales (70 % en la misma visita). **El 51 % se hicieron con FVC < 50 %: tarde según las guías** ([informe](reports/validacion_eventos.md)) |
 | **Hoy (sábado)** | Reparto en [docs/14](docs/14_plan_sabado.md): **Fabian + Pau** modelo (y ampliarlo) · **Marc + Guillem** app. Congelar a las 17:00; la presentación se decide después |
 
 ## Cómo ejecutarlo

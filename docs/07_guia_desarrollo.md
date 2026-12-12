@@ -3,8 +3,8 @@
 ## 1. Puesta en marcha (5 minutos)
 
 ```bash
-git clone https://github.com/fabianbirchh/bitsxmarato-pegasus.git
-cd bitsxmarato-pegasus
+git clone https://github.com/fabianbirchh/atempo.git
+cd atempo
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 pytest -q                 # 11 tests

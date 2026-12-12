@@ -29,7 +29,7 @@ def main() -> None:
     for p in files:
         print(f"  - {p.relative_to(d)}")
 
-    print("\nTablas que necesita PEGasus:")
+    print("\nTablas que necesita Atempo:")
     for key in load.FILE_KEYWORDS:
         try:
             p = load._find_file(key, d)

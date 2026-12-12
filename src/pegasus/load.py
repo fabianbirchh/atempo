@@ -48,6 +48,7 @@ FILE_KEYWORDS = {
     "death": ["death"],
     "riluzole": ["riluzole"],
     "svc": ["svc", "slowvital"],
+    "labs": ["labs", "laboratory"],
 }
 
 ID_ALIASES = ["subject_id", "Subject_ID", "SubjectID", "subjectid", "SUBJECT_ID"]
@@ -310,6 +311,46 @@ def load_patients(data_dir: Path | None = None) -> pd.DataFrame:
     return pats.reset_index()
 
 
+LAB_NAMES = {   # nombre en PRO-ACT → nombre corto (docs/15 · M10)
+    "Bicarbonate": "bicarbonate", "Carbon Dioxide": "bicarbonate",   # CO2 total ≈ bicarbonato
+    "Chloride": "chloride", "Albumin": "albumin", "Creatinine": "creatinine",
+}
+LAB_RANGES = {"bicarbonate": (10, 45), "chloride": (80, 125), "albumin": (20, 60),
+              "creatinine": (10, 300)}   # valores fuera = error de unidades o de registro
+
+
+def load_labs(data_dir: Path | None = None) -> pd.DataFrame:
+    """Analíticas útiles en formato largo: subject_id, day, test, value.
+
+    Bicarbonato y cloro: la hipoventilación retiene CO2 y el riñón compensa subiendo el
+    bicarbonato y bajando el cloro (Manera 2021, 2023). Creatinina: refleja masa muscular
+    (Chiò 2014). Albúmina: estado nutricional. Si no hay tabla de analíticas → vacío.
+    """
+    data_dir = Path(data_dir or config.DATA_DIR)
+    try:
+        path = _find_file("labs", data_dir)
+    except (FileNotFoundError, KeyError):
+        return pd.DataFrame(columns=["subject_id", "day", "test", "value"])
+    raw = pd.read_csv(path, low_memory=False, usecols=lambda c: True)
+    raw = raw.rename(columns={_col(raw, *ID_ALIASES): "subject_id"})
+    name, val = _col(raw, "Test_Name"), _col(raw, "Test_Result")
+    unit, day = _col(raw, "Test_Unit"), _col(raw, "Laboratory_Delta")
+    df = raw[raw[name].isin(LAB_NAMES)].copy()
+    out = pd.DataFrame({"subject_id": df["subject_id"].values,
+                        "day": _num(df[day]).values,
+                        "test": df[name].map(LAB_NAMES).values,
+                        "value": _num(df[val]).values,
+                        "unit": df[unit].astype(str).str.lower().values})
+    mgdl = (out["test"] == "creatinine") & out["unit"].str.contains("mg/dl")
+    out.loc[mgdl, "value"] *= 88.4                       # mg/dL → µmol/L
+    pct = (out["test"] == "albumin") & (out["unit"] == "%")
+    out.loc[pct, "value"] = np.nan                       # unidad ambigua: fuera
+    for t, (lo, hi) in LAB_RANGES.items():
+        bad = (out["test"] == t) & ~out["value"].between(lo, hi)
+        out.loc[bad, "value"] = np.nan
+    return out.dropna(subset=["day", "value"]).drop(columns="unit").sort_values(["subject_id", "day"])
+
+
 def load_all(data_dir: Path | None = None) -> dict[str, pd.DataFrame]:
     """Todas las tablas limpias de una vez."""
     return {
@@ -317,4 +358,5 @@ def load_all(data_dir: Path | None = None) -> dict[str, pd.DataFrame]:
         "fvc": load_fvc(data_dir),
         "weight": load_weight(data_dir),
         "patients": load_patients(data_dir),
+        "labs": load_labs(data_dir),
     }
