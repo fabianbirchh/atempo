@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import html
 import re
-from datetime import date, timedelta
+from datetime import date
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -353,43 +353,6 @@ def window_text(left) -> str:
 
 def month_year(d) -> str:
     return f"{_MES[d.month - 1]} {d.year}"
-
-
-def window_bar(w, light=None, has_niv: bool = False, start: date | None = None, today: date | None = None) -> str:
-    """Ventana segura en HTML. Arriba, la frase (cuándo se cierra y cuánto queda); debajo, una barra de 12 meses
-    desde la visita: azul = más segura, rosa = más arriesgada, marca negra = hoy. Solo dos etiquetas fijas
-    (inicio y 12 m), para que nada se pise a ningún ancho. Si ya usa VNI no hay barra: solo la frase."""
-    today = today or date.today()
-    start = start or today
-    el = max(0.0, (today - start).days / DPM_)
-    pct = lambda m: f"{100 * max(0.0, min(m, 12.0)) / 12:.1f}%"
-    start_lab = "Hoy" if (date.today() - start).days < 15 else (
-        f"Visita del {start.day} {_MES[start.month - 1]}" + (f" {start.year}" if start.year != date.today().year else ""))
-    if has_niv:
-        return ('<div class="ws ws-closed"><i class="ws-ic">air</i><div>'
-                '<b>Ventana cerrada: ya usa VNI</b><span>Si la gastrostomía está indicada, cuanto antes mejor: la '
-                'respiración seguirá empeorando.</span></div></div>')
-    if w is None or w != w:
-        head, sub, m = "Más de 12 meses", "El riesgo de necesitar VNI es bajo durante el próximo año.", 12.0
-    else:
-        m = min(float(w), 12.0)
-        end = start + timedelta(days=round(m * DPM_))
-        left = m - el
-        if today != date.today():                     # se mira tal como estaba en una visita pasada
-            head, sub = f"Se cierra hacia {month_year(end)}", f"{window_text(m)} desde la visita."
-        elif end >= today:
-            head = f"Se cierra hacia {month_year(end)}"
-            sub = (f"Quedan {window_text(left)}." if left >= 1 else "Queda menos de un mes.")
-        else:
-            head, sub = f"Se cerró hacia {month_year(end)}", "Conviene verle pronto."
-    now = f'<i class="ws-now" style="left:{pct(el)}" title="Hoy"></i>' if 0.5 <= el <= 12 else ""
-    dot = "" if m >= 12 else f'<i class="ws-dot" style="left:{pct(m)}"></i>'
-    leg = ('<span class="ws-lg"><i style="background:#2F5D8A"></i>más segura</span>'
-           + ("" if m >= 12 else '<span class="ws-lg"><i style="background:#EBD3D1"></i>más arriesgada</span>')
-           + ('<span class="ws-lg"><i class="ws-lg-now"></i>hoy</span>' if now else ""))
-    return (f'<div class="ws"><div class="ws-h"><b>{esc(head)}</b><span>{esc(sub)}</span></div>'
-            f'<div class="ws-tr"><span class="ws-safe" style="width:{pct(m)}"></span>{dot}{now}</div>'
-            f'<div class="ws-ax"><span>{esc(start_lab)}</span><span class="ws-lgs">{leg}</span><span>12 meses</span></div></div>')
 
 
 # ── Modo paciente ─────────────────────────────────────────────────────
@@ -876,27 +839,6 @@ a.px-row:hover .px-chev { color:#A6322D; transform:translateX(2px); }
 .st-key-fi_tl button:hover::before { transform:translateX(-50%) scale(1.15); }
 .st-key-fi_tl [data-testid="stBaseButton-segmented_controlActive"] { color:#0F172A !important; font-weight:700; }
 .st-key-fi_tl [data-testid="stBaseButton-segmented_controlActive"]::before { box-shadow:0 0 0 2px #0F172A; }
-/* Ventana segura (HTML) */
-.ws { padding:4px 0 0; }
-.ws-h { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 10px; margin-bottom:14px; }
-.ws-h b { font:650 1.1rem/1.3 'Plus Jakarta Sans',Inter,sans-serif; color:#0F172A; }
-.ws-h span { font-size:.85rem; color:#64748B; }
-.ws-tr { position:relative; height:10px; border-radius:99px; background:#EBD3D1; }
-.ws-safe { position:absolute; left:0; top:0; bottom:0; border-radius:99px; background:#2F5D8A; }
-.ws-dot { position:absolute; top:50%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff;
-  border:3px solid #2F5D8A; box-sizing:border-box; }
-.ws-now { position:absolute; top:-5px; bottom:-5px; width:3px; margin-left:-1.5px; background:#0F172A; border-radius:2px; }
-.ws-ax { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:8px; font-size:.75rem;
-  color:#94A3B8; }
-.ws-lgs { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 14px; }
-.ws-lg { display:inline-flex; align-items:center; gap:5px; color:#64748B; }
-.ws-lg i { width:12px; height:6px; border-radius:3px; display:inline-block; }
-.ws-lg i.ws-lg-now { width:3px; height:12px; background:#0F172A; border-radius:2px; }
-.ws-closed { display:flex; gap:12px; align-items:flex-start; background:#FBF3F2; border-radius:14px; padding:14px 16px; }
-.ws-closed .ws-ic { font-family:'Material Symbols Rounded'; font-style:normal; color:#A6322D; font-size:22px; line-height:1.3; }
-.ws-closed b { display:block; font:650 1.02rem/1.35 'Plus Jakarta Sans',Inter,sans-serif; color:#0F172A; }
-.ws-closed span { font-size:.85rem; color:#64748B; }
-@media (max-width: 640px) { .ws-lgs { display:none; } }
 /* Ficha: tira de cifras y tarjetas */
 .fs-strip { display:grid; grid-template-columns:repeat(4, 1fr); background:#fff; border:1px solid #E8EBF0; border-radius:18px;
   margin:16px 0; }
@@ -909,7 +851,7 @@ a.px-row:hover .px-chev { color:#A6322D; transform:translateX(2px); }
 .fs-in { margin:14px 0 2px; background:#F8FAFC; border-color:#F1F5F9; }
 .fs-in > div { border-left-color:#E8EBF0; }
 [class*="st-key-fc_"] { background:#fff; border:1px solid #E8EBF0; border-radius:18px; padding:18px 22px; }
-.st-key-fc_window, .st-key-fc_similar { margin-top:4px; }
+.st-key-fc_similar { margin-top:4px; }
 [data-testid="stColumn"]:has(> [data-testid="stVerticalBlock"] > .st-key-fc_changes) > [data-testid="stVerticalBlock"],
 [data-testid="stColumn"]:has(> [data-testid="stVerticalBlock"] > .st-key-fc_quality) > [data-testid="stVerticalBlock"] { height:100%; }
 [data-testid="stLayoutWrapper"]:has(> .st-key-fc_changes), [data-testid="stLayoutWrapper"]:has(> .st-key-fc_quality),

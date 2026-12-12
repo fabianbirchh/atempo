@@ -737,7 +737,7 @@ elif page == "Ficha":
                             f"quedaban ≈ {win:.0f} meses. Conviene verle pronto."))
     elif win is not None and win == win:
         end = v_day + timedelta(days=round(win * 30.44))
-        why.append(("resp", f"<b>Ventana segura: {ui.window_text(left)}</b> "
+        why.append(("resp", f"<b>Ventana segura de {ui.window_text(left)}</b> "
                             f"(hasta {ui.month_year(end)}): después, la respiración hará el procedimiento más "
                             "arriesgado."))
     else:
@@ -907,14 +907,6 @@ elif page == "Ficha":
                 lo6, hi6 = unc["N"]["6m"]
                 st.markdown(f"<div class='fc-sub'>Banda: lo que dirían {unc['B']} modelos entrenados con muestras "
                             f"distintas. Sonda a 6 meses entre {lo6:.0%} y {hi6:.0%}.</div>", unsafe_allow_html=True)
-        with st.container(key="fc_window"):
-            st.markdown("<div class='fc-h'>Ventana segura para la gastrostomía</div>"
-                        f"<div class='fc-sub'>Hasta que el riesgo de necesitar VNI llega al {safe_risk:.0%}, la "
-                        "gastrostomía es más segura; después, la respiración la hace más arriesgada.</div>", unsafe_allow_html=True)
-            st.markdown(ui.window_bar(pr["safe_window_months"], light, has_niv=pr["has_r"],
-                                      start=date.fromisoformat(str(dates[idx])[:10]),
-                                      today=date.today() if from_today else date.fromisoformat(str(dates[idx])[:10])),
-                        unsafe_allow_html=True)
 
     elif sec == "Evolución":
         with st.container(key="fc_evo"):
