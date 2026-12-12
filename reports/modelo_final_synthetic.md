@@ -57,6 +57,20 @@ Opciones del modelo: interactions · penalización 0.05 · pacientes de prueba: 
 
 ![Curva de decisión](figures/final_decision_synthetic.png)
 
+## Equidad: ¿funciona igual en todos? (#30)
+
+C-index, riesgo medio predicho frente a observado a 6 meses (Aalen-Johansen) y sensibilidad del semáforo por subgrupo. Si un subgrupo va claramente peor, se dice en la app (nivel de confianza).
+
+| subgrupo       |   pacientes |   C_N |   predicho_N_6m |   observado_N_6m |   C_R |   predicho_R_6m |   observado_R_6m |   sensibilidad_N |
+|:---------------|------------:|------:|----------------:|-----------------:|------:|----------------:|-----------------:|-----------------:|
+| Todos          |         600 | 0.966 |           0.073 |            0.075 | 0.893 |           0.1   |            0.087 |            0.852 |
+| Mujeres        |         255 | 0.963 |           0.094 |            0.106 | 0.887 |           0.109 |            0.088 |            0.865 |
+| Hombres        |         345 | 0.966 |           0.059 |            0.053 | 0.9   |           0.093 |            0.086 |            0.824 |
+| < 65 años      |         461 | 0.97  |           0.072 |            0.07  | 0.907 |           0.098 |            0.081 |            0.868 |
+| ≥ 65 años      |         141 | 0.955 |           0.078 |            0.09  | 0.851 |           0.106 |            0.106 |            0.808 |
+| Inicio bulbar  |         180 | 0.846 |           0.348 |            0.396 | 0.905 |           0.116 |            0.063 |            0.903 |
+| Inicio espinal |         420 | 0.967 |           0.029 |            0.022 | 0.897 |           0.093 |            0.096 |            0.739 |
+
 ## Qué ha aprendido el modelo
 
 | evento   | descripcion                                 |    HR |   HR_IC95_inf |   HR_IC95_sup |   HR_por_DE |

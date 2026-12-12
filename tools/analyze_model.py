@@ -47,6 +47,33 @@ def harm_tables(test, p) -> dict:
     return out
 
 
+SUBGROUPS = {
+    "Mujeres": lambda d: d["male"] == 0, "Hombres": lambda d: d["male"] == 1,
+    "< 65 años": lambda d: d["age"] < 65, "≥ 65 años": lambda d: d["age"] >= 65,
+    "Inicio bulbar": lambda d: d["bulbar_onset"] == 1, "Inicio espinal": lambda d: d["bulbar_onset"] == 0,
+}
+
+
+def subgroup_table(test, p, thr) -> pd.DataFrame:
+    """#30 · Equidad: discriminación, calibración y sensibilidad por subgrupo (prueba)."""
+    rows = []
+    for name, f in [("Todos", lambda d: d["subject_id"].notna())] + list(SUBGROUPS.items()):
+        k = f(test).fillna(False).to_numpy()
+        d, q = test[k], p[k]
+        r = {"subgrupo": name, "pacientes": d["subject_id"].nunique()}
+        for ev in ["N", "R"]:
+            try:
+                r[f"C_{ev}"] = E.c_index(d, q[f"p_{ev}_6m"], ev)
+                m, t, st = E._ts(d, ev)
+                r[f"predicho_{ev}_6m"] = float(np.asarray(q[f"p_{ev}_6m"])[m.to_numpy()].mean())
+                r[f"observado_{ev}_6m"] = E.aalen_johansen(t, st, 6 * config.DAYS_PER_MONTH, 1)
+            except Exception:  # subgrupo sin eventos
+                r[f"C_{ev}"] = np.nan
+        r["sensibilidad_N"] = E.threshold_metrics(d, q["p_N_6m"], "N", 6, thr)["sensibilidad"]
+        rows.append(r)
+    return pd.DataFrame(rows)
+
+
 def fig_calibration(test, p, path):
     fig, axes = plt.subplots(1, 2, figsize=(9, 4.2))
     for ax, ev in zip(axes, ["N", "R"]):
@@ -186,6 +213,10 @@ def main() -> None:
     for ev in ["N", "R"]:
         L += [f"### {EV_NAME[ev]} a 6 meses", "", ht[ev].round(3).to_markdown(index=False), ""]
     L += [f"![Curva de decisión]({rel(figs['decision'])})", "",
+          "## Equidad: ¿funciona igual en todos? (#30)", "",
+          "C-index, riesgo medio predicho frente a observado a 6 meses (Aalen-Johansen) y sensibilidad del semáforo "
+          "por subgrupo. Si un subgrupo va claramente peor, se dice en la app (nivel de confianza).", "",
+          subgroup_table(test, p, config.threshold_from_harm(harm)).round(3).to_markdown(index=False), "",
           "## Qué ha aprendido el modelo", "",
           summary[["evento", "descripcion", "HR", "HR_IC95_inf", "HR_IC95_sup", "HR_por_DE"]].round(3)
           .to_markdown(index=False), "",
