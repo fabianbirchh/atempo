@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import config, events, evaluate as E, features, load, models
+from . import config, events, evaluate as E, features, insights, load, models, similar
 
 DPM = config.DAYS_PER_MONTH
 
@@ -69,6 +69,9 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
     penalizer = penalizer or 0.02
 
     main = models.CauseSpecificCox(penalizer=penalizer, spec=spec).fit(train)
+    # Explicabilidad guardada con el modelo (solo cifras agregadas, ningún paciente):
+    main.reference_ = insights.build_reference(train)        # #22 «lo típico» por meses de evolución
+    main.similar_ = similar.build(train)                     # #28 «pacientes como este»
     base = models.BaselineModel().fit(train)
     lizio = models.LizioAFPM().fit(train)
     log(f"Modelos ajustados en {time.time() - t0:.0f} s")
@@ -134,6 +137,7 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
                         for ev in ["N", "R"] for h in config.HORIZONS_MONTHS},
         "decision_curve": {f"{ev}_6m": E.decision_curve(test, p_main[f"p_{ev}_6m"], ev, 6).to_dict("records")
                            for ev in ["N", "R"]},
+        "subgroups": E.subgroup_metrics(test, p_main),         # #30 equidad
         "summary": main.summary().to_dict("records"),
         "train_feature_stats": train[[f for f in main.features if f in train]].describe().loc[["mean", "std"]].to_dict(),
         "seconds": round(time.time() - t0, 1),
@@ -287,6 +291,13 @@ def write_report(metrics: dict, path: Path) -> None:
         "### Regla alternativa: sensibilidad ≥ objetivo",
         "",
         pd.DataFrame(metrics.get("at_threshold_sensitivity_rule", {})).T.round(3).to_markdown(),
+        "",
+        "## Rendimiento por subgrupos (prueba)",
+        "",
+        f"Sin cifra si el subgrupo tiene menos de {E.MIN_SUBGROUP_EVENTS} eventos.",
+        "",
+        E.subgroup_table(metrics.get("subgroups", {})).round(3).to_markdown(index=False)
+        if metrics.get("subgroups") else "(no calculado en esta versión)",
         "",
         "## Variables elegidas por LASSO (hazard ratio e IC 95 %)",
         "",

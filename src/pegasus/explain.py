@@ -122,6 +122,7 @@ def build_payload(patient: dict, result: dict, audience: str, language: str = "e
                      "efecto": ("aumenta" if c["direction"] == "+" else "reduce") if language == "es"
                      else ("augmenta" if c["direction"] == "+" else "redueix")}
                     for c in result.get("changes", [])[:3]],
+        "similar": (result.get("similar") or {}).get("text"),
         "data_quality": {"confidence": dq.get("confidence", "alta"),
                          "missing": [m["text"] for m in dq.get("missing", [])],
                          "reasons": dq.get("reasons", [])},
@@ -165,6 +166,8 @@ def _medico(pl: dict, lang: str) -> str:
             f"- Factores principales: {fx}.",
             f"- Modelo {m['version']} (C-index nutrición {m['c_index_N']}). Apoyo a la decisión: decide el equipo.",
         ]
+        if pl.get("similar"):
+            lines.insert(-1, f"- Pacientes como este: {pl['similar']}")
         if pl.get("changes"):
             lines.insert(-1, "- Qué ha cambiado desde la última visita: " + "; ".join(
                 f"{c['factor']} {c['cambio']} ({c['efecto']} riesgo de {c['evento']})" for c in pl["changes"]) + ".")

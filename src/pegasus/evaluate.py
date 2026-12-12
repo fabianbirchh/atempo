@@ -230,3 +230,50 @@ def evaluate_event(df_test: pd.DataFrame, preds: pd.DataFrame, event: str,
 def compare_models(results: dict[str, dict[str, float]]) -> pd.DataFrame:
     """Tabla final para la diapositiva: una fila por modelo."""
     return pd.DataFrame(results).T
+
+
+# ── #30 · Rendimiento por subgrupos (equidad) ─────────────────────────
+SUBGROUPS = {
+    "sexo_hombre": ("Hombres", lambda d: d["male"] == 1),
+    "sexo_mujer": ("Mujeres", lambda d: d["male"] == 0),
+    "edad_<55": ("Edad < 55", lambda d: d["age"] < 55),
+    "edad_55-65": ("Edad 55-65", lambda d: (d["age"] >= 55) & (d["age"] < 65)),
+    "edad_>=65": ("Edad ≥ 65", lambda d: d["age"] >= 65),
+    "inicio_bulbar": ("Inicio bulbar", lambda d: d["bulbar_onset"] == 1),
+    "inicio_espinal": ("Inicio espinal", lambda d: d["bulbar_onset"] == 0),
+}
+MIN_SUBGROUP_EVENTS = 10   # con menos eventos el C-index no es fiable: no se informa
+
+
+def subgroup_metrics(df_test: pd.DataFrame, preds: pd.DataFrame, horizon_months: int = 6) -> dict:
+    """C-index y calibración de N y R en cada subgrupo del conjunto de PRUEBA.
+
+    Devuelve {clave: {"label", "n_patients", "events_N", "c_index_N", "calib_slope_N", …}}.
+    Solo cifras agregadas; un subgrupo con < MIN_SUBGROUP_EVENTS eventos da None en sus métricas.
+    La app lo usa en el nivel de confianza (insights.data_quality)."""
+    out = {}
+    for key, (label, mask_fn) in SUBGROUPS.items():
+        try:
+            mask = mask_fn(df_test).fillna(False).to_numpy(bool)
+        except KeyError:
+            continue
+        d, p = df_test[mask], preds[mask]
+        row = {"label": label, "n_patients": int(d["subject_id"].nunique())}
+        for ev in ("N", "R"):
+            m, _, s = _ts(d, ev)
+            n_ev = int((s == 1).sum())
+            row[f"events_{ev}"] = n_ev
+            ok = n_ev >= MIN_SUBGROUP_EVENTS
+            col = f"p_{ev}_{horizon_months}m"
+            row[f"c_index_{ev}"] = c_index(d, p[col], ev) if ok else None
+            row[f"calib_slope_{ev}"] = calibration_slope(d, p[col], ev, horizon_months) if ok else None
+        out[key] = row
+    return out
+
+
+def subgroup_table(sub: dict) -> pd.DataFrame:
+    rows = [{"Subgrupo": v["label"], "Pacientes": v["n_patients"],
+             "Eventos N": v["events_N"], "C-index N": v["c_index_N"], "Pendiente calib. N": v["calib_slope_N"],
+             "Eventos R": v["events_R"], "C-index R": v["c_index_R"], "Pendiente calib. R": v["calib_slope_R"]}
+            for v in sub.values()]
+    return pd.DataFrame(rows)

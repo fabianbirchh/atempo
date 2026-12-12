@@ -182,3 +182,30 @@ def test_interaction_goes_to_continuous_variable():
     assert insights.base_variable("bulbar_onset__x__q3") == "q3"
     assert insights.group_of("fvc_last__x__fvc_slope") == "fvc"
     assert insights.group_of("fvc_last__rcs") == "fvc"
+
+
+def test_similar_patients_are_aggregated(lm):
+    """#28: solo celdas agregadas con ≥ MIN_PATIENTS pacientes; el paciente encuentra la suya."""
+    from pegasus import similar
+    train, _ = features.patient_split(lm)
+    tab = similar.build(train)
+    assert tab["cells"], "debería haber al menos una celda"
+    for cell in tab["cells"].values():
+        assert cell["n_N"] >= similar.MIN_PATIENTS and cell["n_R"] >= similar.MIN_PATIENTS
+        assert 0 <= cell["p_N_6m"] <= cell["p_N_12m"] + 1e-9 <= 1 + 1e-9
+        assert "subject_id" not in cell
+    hit = similar.lookup(tab, train.iloc[[0]])
+    assert hit is None or ("De cada 100" in hit["text"] and hit["n"] >= similar.MIN_PATIENTS)
+
+
+def test_subgroup_metrics(fitted, lm):
+    """#30: métricas por subgrupo en prueba, con None si hay pocos eventos."""
+    from pegasus import evaluate as E
+    _, test = features.patient_split(lm)
+    sub = E.subgroup_metrics(test, fitted.predict_cumulative_incidence(test))
+    assert {"inicio_bulbar", "inicio_espinal", "sexo_hombre", "sexo_mujer"} <= set(sub)
+    for v in sub.values():
+        for ev in ("N", "R"):
+            c = v[f"c_index_{ev}"]
+            assert c is None or 0 <= c <= 1
+            assert (c is None) == (v[f"events_{ev}"] < E.MIN_SUBGROUP_EVENTS)

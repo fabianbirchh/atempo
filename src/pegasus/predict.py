@@ -11,7 +11,7 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
-from . import config, db, features, insights, registry
+from . import config, db, features, insights, registry, similar
 from .models import GRID_DAYS
 
 DPM = config.DAYS_PER_MONTH
@@ -119,6 +119,7 @@ def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = N
         "top_factors": {ev: insights.clinical_factors(model, row, ev, 3) for ev in ("N", "R")},  # #22
         "changes": insights.what_changed(model, prev, row),                # #23
         "data_quality": insights.data_quality(model, row, metrics),        # #24
+        "similar": similar.lookup(getattr(model, "similar_", None), row),  # #28
         "features": row.iloc[0].to_dict(),
         "visit_index": upto,
     }
