@@ -88,6 +88,14 @@
 
 Efectos en unidades clínicas (×riesgo por 10 puntos de FVC, 1 punto de deglución…), con su peso y su estabilidad: [efectos_clinicos_proact.md](../reports/efectos_clinicos_proact.md). Explicación para todo el mundo: [18_modelo_explicado.md](18_modelo_explicado.md).
 
+### Modelo v8 (definitivo): umbrales y últimas pruebas
+
+| # | Decisión | Por qué | Resultado |
+|---|---|---|---|
+| **M24** | **Probar elastic net** (l1_ratio 0,7 y 0,5 frente a 0,9) | Con variables parecidas (subescala bulbar e ítem de deglución) LASSO elige una u otra; el elastic net las reparte y podría dar explicaciones más estables | Validación cruzada en el entrenamiento: +0,001 de C-index y +1 punto de estabilidad de la explicación, con 3-4 variables más. **No llega al criterio para quedarse** → seguimos con 0,9 ([informe](../reports/experimentos_extra_proact.md)) |
+| **M25** | **Recalibración con pesos IPCW** y opción de corregir solo el «nivel» | La recalibración anterior ignoraba a los pacientes censurados antes de 6 meses (más sanos): subía de más el riesgo medio (sonda: predecía 11,5 % y pasaban 10,2 %). Con IPCW cada visita pesa lo que representa, como en el Brier. Regla fijada antes de mirar la prueba: pendiente si se aleja de 1 más de 0,1; si no, solo el nivel si el riesgo medio se desvía > 10 % | Fuera de pliegue: sonda pendiente 1,12 → se corrige; VNI 1,12 → **ahora también se corrige**; el riesgo medio ya cuadraba (10,3 % frente a 9,9 %; 17,9 % frente a 17,3 %) |
+| **M26** | **Umbrales con fórmula y comprobados con datos** ([informe](../reports/umbrales_proact.md)) | Teoría de la decisión: avisar compensa si `p ≥ 1 / (1 + beneficio/daño)`. Se comparan con Youden, sensibilidad ≥ 90 % y el rango útil de la curva de decisión, todos elegidos fuera de pliegue en el entrenamiento | **Sonda rojo = 4:1 → 20 %** (decisión invasiva). **Sonda amarillo = 9:1 → 10 %**, que coincide con el equilibrio de Youden (9,5 %). **VNI = 6:1 → 14 %**: la acción (adelantar la evaluación respiratoria) es poco invasiva y llegar tarde resta supervivencia (Bourke 2006); coincide con Youden (15,5 %). Todos dentro del rango útil (2-56 % sonda, 2-48 % VNI) |
+
 ### 🥊 Retadores (M7): ¿gana la IA compleja?
 
 Misma prueba, IC 95 % bootstrap por paciente de la diferencia con el Cox ([informe](../reports/retadores_proact.md)):

@@ -84,6 +84,14 @@ RECALIBRATION_MIN_OUTCOMES = 30      # resultados locales mínimos para recalibr
 HARM_RATIO = 4.0
 THRESHOLD_RULE = "harm"         # "harm" (por defecto) o "sensitivity" (umbral con sensibilidad ≥ objetivo)
 TARGET_SENSITIVITY = 0.85       # se sigue midiendo como comprobación
+# Amarillo de la sonda: 9:1 → 10 %. Coincide con el umbral de Youden (9,5 %) elegido fuera de pliegue
+# en el entrenamiento (reports/umbrales_proact.md, M26).
+HARM_RATIO_YELLOW = 9.0
+# VNI (M26): la acción es «adelantar la evaluación respiratoria» (espirometría, gasometría,
+# neumología), poco invasiva y reversible; llegar tarde resta supervivencia y calidad de vida
+# (Bourke 2006). Por eso se acepta más falsa alarma que en la sonda: 6:1 → 14 %, que coincide con
+# el umbral de Youden en entrenamiento (15,5 %).
+HARM_RATIO_R = 6.0
 
 
 def threshold_from_harm(harm_ratio: float) -> float:

@@ -1,4 +1,4 @@
-# Validación de lo que enseña la ficha · modelo v7
+# Validación de lo que enseña la ficha · modelo v8
 
 Pacientes de prueba (no vistos al entrenar). Solo cifras agregadas.
 
@@ -43,7 +43,7 @@ Solo sonda: la VNI no se puede definir con la escala antigua.
 
 | entrena → prueba   |   pacientes_entrena |   pacientes_prueba |   eventos_N_prueba |   C_N_otra_epoca |   C_N_modelo_todo |   IPA_N_otra_epoca |   IPA_N_modelo_todo |   pred_6m_otra_epoca |   obs_6m |
 |:-------------------|--------------------:|-------------------:|-------------------:|-----------------:|------------------:|-------------------:|--------------------:|---------------------:|---------:|
-| revisada → antigua |                4950 |                691 |                596 |            0.886 |             0.891 |              0.183 |               0.233 |                0.118 |    0.079 |
+| revisada → antigua |                4950 |                691 |                596 |            0.886 |             0.891 |              0.183 |               0.23  |                0.118 |    0.079 |
 | antigua → revisada |                2586 |               1194 |               1242 |            0.86  |             0.878 |              0.188 |               0.286 |                0.067 |    0.118 |
 
 ## 4 · Rendimiento según el momento de la enfermedad (C-index a 6 meses)

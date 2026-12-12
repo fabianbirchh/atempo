@@ -170,7 +170,7 @@ class CompetingCox:
 
     def _lasso_select(self, data: pd.DataFrame, cols: list[str]) -> list[str]:
         # Elastic net casi puro LASSO: el 10 % de L2 evita problemas con variables correlacionadas
-        lasso = CoxPHFitter(penalizer=self.penalizer, l1_ratio=0.9)
+        lasso = CoxPHFitter(penalizer=self.penalizer, l1_ratio=float(self.spec.get("l1_ratio", 0.9)))
         extra = ["w"] if "w" in data else []
         lasso.fit(data[cols + ["T", "E"] + extra], "T", "E",
                   weights_col="w" if extra else None, robust=bool(extra))

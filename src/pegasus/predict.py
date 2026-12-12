@@ -74,9 +74,16 @@ def semaphore_threshold(metrics: dict, harm_ratio: float | None = None) -> float
 
 
 def yellow_threshold(metrics: dict, thr_red: float) -> float:
-    """Umbral amarillo del modelo (tools/semaforo.py); si no lo trae, la mitad del rojo."""
+    """Umbral amarillo: el del modelo si lo trae; si no, la relación de daños 9:1 (10 %, M26)."""
     y = metrics.get("thresholds", {}).get("N_6m_yellow")
-    return min(float(y), thr_red) if y is not None else thr_red / 2
+    if y is None:
+        y = config.threshold_from_harm(config.HARM_RATIO_YELLOW)
+    return min(float(y), thr_red)
+
+
+def threshold_r(metrics: dict) -> float:
+    """Umbral de aviso respiratorio (P(VNI a 6 m)): relación de daños 6:1 → 14 % (M26)."""
+    return float(metrics.get("thresholds", {}).get("R_6m", config.threshold_from_harm(config.HARM_RATIO_R)))
 
 
 def _uncertainty(model, row):
@@ -140,6 +147,9 @@ def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = N
     light = _traffic_light(p["p_n_6m"], p["p_n_12m"], window, thr, has_n, has_r, p_rf, thr_y)
     p.update({"p_r_before_n": p_rf, "safe_window_months": window, "traffic_light": light,
               "threshold_n6": thr, "threshold_n6_yellow": thr_y, "has_n": has_n, "has_r": has_r,
+              "threshold_r6": threshold_r(metrics),
+              # Aviso respiratorio: «valorar adelantar la evaluación respiratoria» (no cambia el color)
+              "alert_r": bool(not has_r and p["p_r_6m"] >= threshold_r(metrics)),
               "message_key": _message_key(light, p_rf, has_r)})
     from .explain import MESSAGES
     p["message"] = MESSAGES["es"][p["message_key"]]

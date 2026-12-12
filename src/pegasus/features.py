@@ -46,7 +46,8 @@ SPLINE_FEATURES = ["fvc_last", "dfs", "age", "months_since_onset"]   # M4: efect
 INTERACTIONS = [("fvc_last", "fvc_slope"), ("bulbar_onset", "q3")]   # M9
 
 DEFAULT_SPEC = {"weights": False, "bulbar_items": False, "splines": False,
-                "dynamic": False, "labs": False, "interactions": False}
+                "dynamic": False, "labs": False, "interactions": False,
+                "l1_ratio": 0.9}   # mezcla L1/L2 de la selección (M24: 0,9 = casi LASSO)
 
 
 def feature_set(spec: dict | None = None) -> list[str]:

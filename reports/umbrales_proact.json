@@ -1,0 +1,158 @@
+{
+ "N": {
+  "reglas": [
+   {
+    "regla": "Daños 2:1",
+    "umbral": 0.333,
+    "sensibilidad": 0.4443106323236856,
+    "especificidad": 0.9545220045558194,
+    "visitas_con_aviso_%": 8.55687849662889,
+    "aciertan_los_avisos_%": 52.85009926473025,
+    "avisos_por_caso": 1.8921440336203013,
+    "beneficio_neto": 0.024798629316811174
+   },
+   {
+    "regla": "Daños 3:1",
+    "umbral": 0.25,
+    "sensibilidad": 0.5649747771807228,
+    "especificidad": 0.9268965045376839,
+    "visitas_con_aviso_%": 12.257925692153206,
+    "aciertan_los_avisos_%": 46.91228011700996,
+    "avisos_por_caso": 2.1316380220824294,
+    "beneficio_neto": 0.035617119119239066
+   },
+   {
+    "regla": "Daños 4:1",
+    "umbral": 0.2,
+    "sensibilidad": 0.6474909980802871,
+    "especificidad": 0.9008550628976616,
+    "visitas_con_aviso_%": 15.392339693013914,
+    "aciertan_los_avisos_%": 42.81575062699623,
+    "avisos_por_caso": 2.335589088958957,
+    "beneficio_neto": 0.04364003625876112
+   },
+   {
+    "regla": "Daños 6:1",
+    "umbral": 0.143,
+    "sensibilidad": 0.7510956368229751,
+    "especificidad": 0.8525864102296785,
+    "visitas_con_aviso_%": 20.77894132836035,
+    "aciertan_los_avisos_%": 36.79139787092022,
+    "avisos_por_caso": 2.7180266526116315,
+    "beneficio_neto": 0.05438039321899031
+   },
+   {
+    "regla": "Daños 9:1",
+    "umbral": 0.1,
+    "sensibilidad": 0.8566673908284351,
+    "especificidad": 0.7914871530839751,
+    "visitas_con_aviso_%": 27.349017357624444,
+    "aciertan_los_avisos_%": 31.88195727697406,
+    "avisos_por_caso": 3.13657029056439,
+    "beneficio_neto": 0.06638404007741641
+   },
+   {
+    "regla": "Youden (equilibrio)",
+    "umbral": 0.095,
+    "sensibilidad": 0.8699258298325798,
+    "especificidad": 0.781390637615931,
+    "visitas_con_aviso_%": 28.381867737770765,
+    "aciertan_los_avisos_%": 31.1972074514776,
+    "avisos_por_caso": 3.2054151050389508,
+    "beneficio_neto": 0.06793126384724274
+   },
+   {
+    "regla": "Sensibilidad ≥ 90 %",
+    "umbral": 0.06,
+    "sensibilidad": 0.9653430518239134,
+    "especificidad": 0.6806925760292705,
+    "visitas_con_aviso_%": 38.3087075025104,
+    "aciertan_los_avisos_%": 25.64830338078729,
+    "avisos_por_caso": 3.8988933698791284,
+    "beneficio_neto": 0.07994847894733904
+   }
+  ],
+  "rango_util": [
+   0.02,
+   0.555
+  ]
+ },
+ "R": {
+  "reglas": [
+   {
+    "regla": "Daños 2:1",
+    "umbral": 0.333,
+    "sensibilidad": 0.4105428109942371,
+    "especificidad": 0.8941026227719661,
+    "visitas_con_aviso_%": 15.028412525692177,
+    "aciertan_los_avisos_%": 41.369485665015176,
+    "avisos_por_caso": 2.4172405915253314,
+    "beneficio_neto": 0.01724152292784064
+   },
+   {
+    "regla": "Daños 3:1",
+    "umbral": 0.25,
+    "sensibilidad": 0.558992743024811,
+    "especificidad": 0.8184492597651724,
+    "visitas_con_aviso_%": 23.66098416152823,
+    "aciertan_los_avisos_%": 35.77734778214546,
+    "avisos_por_caso": 2.7950646484171355,
+    "beneficio_neto": 0.03330037099220054
+   },
+   {
+    "regla": "Daños 4:1",
+    "umbral": 0.2,
+    "sensibilidad": 0.6855827494850841,
+    "especificidad": 0.742108127866849,
+    "visitas_con_aviso_%": 31.991294885745376,
+    "aciertan_los_avisos_%": 32.45359708598078,
+    "avisos_por_caso": 3.0813225336798715,
+    "beneficio_neto": 0.04911394677591915
+   },
+   {
+    "regla": "Daños 6:1",
+    "umbral": 0.143,
+    "sensibilidad": 0.8620959613169955,
+    "especificidad": 0.5975320741675747,
+    "visitas_con_aviso_%": 47.01970741143755,
+    "aciertan_los_avisos_%": 27.765817571015276,
+    "avisos_por_caso": 3.6015507104818676,
+    "beneficio_neto": 0.07363422842457654
+   },
+   {
+    "regla": "Daños 9:1",
+    "umbral": 0.1,
+    "sensibilidad": 0.9518693562520132,
+    "especificidad": 0.4213158368278137,
+    "visitas_con_aviso_%": 63.4143392576472,
+    "aciertan_los_avisos_%": 22.731319784575295,
+    "avisos_por_caso": 4.39921662920147,
+    "beneficio_neto": 0.0895881170627921
+   },
+   {
+    "regla": "Youden (equilibrio)",
+    "umbral": 0.155,
+    "sensibilidad": 0.8234943609876209,
+    "especificidad": 0.6335266514405251,
+    "visitas_con_aviso_%": 43.34421472615161,
+    "aciertan_los_avisos_%": 28.771616844531465,
+    "avisos_por_caso": 3.4756475640682214,
+    "beneficio_neto": 0.06766549472217454
+   },
+   {
+    "regla": "Sensibilidad ≥ 90 %",
+    "umbral": 0.1,
+    "sensibilidad": 0.9518693562520132,
+    "especificidad": 0.4213158368278137,
+    "visitas_con_aviso_%": 63.4143392576472,
+    "aciertan_los_avisos_%": 22.731319784575295,
+    "avisos_por_caso": 4.39921662920147,
+    "beneficio_neto": 0.0895881170627921
+   }
+  ],
+  "rango_util": [
+   0.02,
+   0.485
+  ]
+ }
+}

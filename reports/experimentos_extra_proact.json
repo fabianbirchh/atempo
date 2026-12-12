@@ -1,0 +1,53 @@
+[
+ {
+  "candidato":"ref",
+  "l1_ratio":0.9,
+  "C_N":0.8602174205,
+  "IPA_N":0.2238524602,
+  "variables_N":17.6,
+  "factor_principal_igual_N_%":89.0,
+  "C_R":0.7580736384,
+  "IPA_R":0.1314729538,
+  "variables_R":18.6,
+  "factor_principal_igual_R_%":80.1,
+  "dC_N":0.0,
+  "dIPA_N":0.0,
+  "dC_R":0.0,
+  "dIPA_R":0.0,
+  "decision":"referencia"
+ },
+ {
+  "candidato":"EN70",
+  "l1_ratio":0.7,
+  "C_N":0.8611513101,
+  "IPA_N":0.2254824773,
+  "variables_N":20.2,
+  "factor_principal_igual_N_%":89.0,
+  "C_R":0.7576328949,
+  "IPA_R":0.1316726721,
+  "variables_R":19.2,
+  "factor_principal_igual_R_%":81.1,
+  "dC_N":0.0009338896,
+  "dIPA_N":0.0016300171,
+  "dC_R":-0.0004407435,
+  "dIPA_R":0.0001997183,
+  "decision":"no mejora"
+ },
+ {
+  "candidato":"EN50",
+  "l1_ratio":0.5,
+  "C_N":0.861165103,
+  "IPA_N":0.2253831992,
+  "variables_N":21.4,
+  "factor_principal_igual_N_%":90.3,
+  "C_R":0.7586326808,
+  "IPA_R":0.133484174,
+  "variables_R":20.8,
+  "factor_principal_igual_R_%":81.8,
+  "dC_N":0.0009476825,
+  "dIPA_N":0.0015307391,
+  "dC_R":0.0005590423,
+  "dIPA_R":0.0020112202,
+  "decision":"no mejora"
+ }
+]

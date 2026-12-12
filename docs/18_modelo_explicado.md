@@ -48,12 +48,12 @@ FVC (última, mínima y pendiente), peso (perdido, pendiente e IMC), estadio de 
 
 | # | Decisión | En fácil |
 |---|---|---|
-| 1 | Probamos **6 ideas** para mejorar el modelo base y **solo nos quedamos con las analíticas** | Las otras 5 (pesos por ensayo, ítems bulbares por separado, curvas, variables dinámicas, interacciones) no mejoraban fuera de la muestra. Ver M1-M6 en docs/15 |
+| 1 | Probamos **7 ideas** para mejorar el modelo base y **solo nos quedamos con las analíticas** | Las otras 6 (pesos por ensayo, ítems bulbares por separado, curvas, variables dinámicas, interacciones y elastic net) no mejoraban lo suficiente fuera de la muestra. Ver M1-M6 y M24 en docs/15 |
 | 2 | **Que falte un dato nunca baja el riesgo** | El modelo había aprendido que «no tener analítica» o «no tener peso reciente» bajaba el riesgo de VNI: era una casualidad de cómo recogía datos cada ensayo. En la consulta faltarán a menudo, así que se quitaron. Si falta, se usa el valor típico. Que falte la FVC sí sube el riesgo (suele faltar en quien ya no puede soplar) y se mantiene |
-| 3 | **Recalibrar la sonda y «¿cuál antes?»**, no la VNI | Los dos primeros eran algo tímidos: decían 79 y pasaba 86. La VNI casi no se desviaba (regla: solo se corrige si se aleja más de un 10 %) |
+| 3 | **Recalibrar los tres submodelos** con validación cruzada dentro del entrenamiento | Eran algo tímidos: decían 79 y pasaba 86. La corrección tiene en cuenta a los pacientes que dejan de venir antes de 6 meses (pesos IPCW); sin eso, la primera versión subía de más el riesgo medio. Regla fijada antes del examen: solo se corrige si se aleja más de un 10 % |
 | 4 | **Probar IA más compleja** (boosting tipo XGBoost y bosque aleatorio) | Ganan como mucho 0,007 en sonda y nada en VNI. **Nos quedamos con el modelo que se puede explicar** |
 | 5 | **«Escala antigua» no se enseña como motivo** | Es un ajuste por el tipo de ensayo, no algo del paciente. En la consulta siempre vale 0 |
-| 6 | **Semáforo: rojo a partir del 20 %** | Partimos de que llegar tarde a la sonda es unas 4 veces peor que plantearla antes de hora; esa proporción da el 20 %. Se puede cambiar con un número |
+| 6 | **Umbrales con fórmula** (sección 6 bis) | Rojo de sonda 20 %, amarillo 10 %, aviso respiratorio 14 %. Salen de la teoría de la decisión y coinciden con lo que dicen los datos |
 
 ## 5 · Qué ha aprendido
 
@@ -86,15 +86,14 @@ siempre en el de VNI.
 | … un modelo sencillo (ΔFS + inicio bulbar) | 0,773 → ganamos por +0,110 | 0,695 → +0,092 |
 | … boosting tipo XGBoost / bosque aleatorio | 0,884 / 0,889 (no merece perder la explicación) | 0,767 / 0,786 |
 | **¿Mejor que decir la media a todos?** (IPA a 6 meses) | **+0,28** (Lizio: −0,15, peor que la media) | **+0,14** |
-| **¿Sus números son verdad?** Riesgo medio a 6 meses | Predice 11,5 %, pasan 10,2 % | Predice 18,3 %, pasan 15,1 % (algo alarmista) |
-| **Semáforo en el 20 %**: de 100 que lo necesitarán en 6 meses, avisa a… | **69** | 69 |
-| … y de 100 que no, deja tranquilos a… | **88** | 74 |
+| **¿Sus números son verdad?** Riesgo medio a 6 meses | Predice **10,3 %**, pasan **10,2 %** | Predice 18,3 %, pasan 15,1 %: en el examen hubo menos VNI que en el entrenamiento (17 %) |
+| **Semáforo** (umbrales de la sección 6 bis) | Rojo: avisa a **67** de cada 100 que la necesitarán; rojo + amarillo: a **91**. En verde, 98 de cada 100 no la necesitan en 6 meses | Aviso respiratorio: detecta a **86** de cada 100; salta en el 47 % de las visitas |
 
 **Aviso temprano** (simulación con los pacientes del examen que llegaron a la sonda): el rojo se
-habría encendido de media **4,7 meses antes**, con la FVC al **68 %**; en la realidad la sonda llegó
-con la FVC al **47 %**. De los que llegaron tarde (FVC < 50 %), al **54 %** se le habría avisado a
-tiempo. El precio: de cada 100 avisos, unos 62 acaban en sonda en 12 meses y 27 son de pacientes que
-fallecen antes ([informe](../reports/aviso_temprano_proact.md)).
+habría encendido de media **4,4 meses antes**, con la FVC al **68 %**; en la realidad la sonda llegó
+con la FVC al **47 %**. De los que llegaron tarde (FVC < 50 %), a casi la **mitad (49 %)** se le habría
+avisado a tiempo. El precio: de cada 100 avisos, 64 acaban en sonda en 12 meses y 27 son de pacientes
+que fallecen antes ([informe](../reports/aviso_temprano_proact.md)).
 
 **¿Funciona igual en todos?** Mujeres y hombres, menores y mayores de 65: C-index de sonda entre
 0,87 y 0,90. El grupo más difícil es el **inicio bulbar** (0,78), y la ficha lo avisa bajando la
@@ -110,6 +109,27 @@ Informe completo: [modelo_final_proact.md](../reports/modelo_final_proact.md).
 - **IPA**: cuánto mejor es que decir a todos la media (0 = igual que la media; negativo = peor).
 - **Sensibilidad**: de 100 que necesitarán sonda en 6 meses, a cuántos avisa.
   **Especificidad**: de 100 que no, a cuántos deja tranquilos.
+
+## 6 bis · Los umbrales: de dónde sale cada número
+
+**La fórmula** (teoría de la decisión; Pauker y Kassirer 1980, Vickers y Elkin 2006). Avisar compensa
+cuando lo que se gana con los que sí lo necesitan supera lo que se pierde con las falsas alarmas:
+
+> `p × beneficio ≥ (1 − p) × daño`  →  **umbral = 1 / (1 + beneficio/daño)**
+
+Si llegar tarde es **N veces peor** que actuar antes de tiempo, el umbral es **1 / (1 + N)**.
+
+| Umbral | Relación de daños | Por qué esa relación | ¿Qué dicen los datos? |
+|---|---|---|---|
+| 🔴 **Sonda: 20 %** | 4:1 | La gastrostomía es un procedimiento invasivo: una falsa alarma pesa. Pero hacerla tarde (FVC < 50 %, mucho peso perdido) es más arriesgado y peor tolerada (guías EFNS/EAN, ProGas 2015) | Detecta 67 de cada 100; 2,3 avisos por cada caso real |
+| 🟡 **Sonda: 10 %** | 9:1 | «Vigilar de cerca»: la acción (más controles, hablarlo con el paciente) apenas tiene coste | **Coincide con el equilibrio estadístico (Youden, 9,5 %)**. Rojo + amarillo detecta a 91 de cada 100 |
+| 🫁 **VNI: 14 %** | 6:1 | La acción es **adelantar la evaluación respiratoria** (espirometría, gasometría, neumología): poco invasiva. Llegar tarde a la VNI resta supervivencia y calidad de vida (Bourke 2006) | **Coincide con Youden (15,5 %)**. Detecta 86 de cada 100 |
+
+Los tres están dentro del **rango útil** de la curva de decisión (el modelo da más beneficio que
+avisar a todos o a nadie entre el 2 % y el 56 % en sonda, y el 48 % en VNI). Todo se eligió con
+validación cruzada en el entrenamiento; el examen solo mide. Las alternativas (2:1, 3:1, sensibilidad
+≥ 90 %…) y lo que daría cada una están en [umbrales_proact.md](../reports/umbrales_proact.md), y en
+la app se puede cambiar la relación de daños con un número.
 
 ## 7 · Comprobaciones de que lo que enseña es verdad
 

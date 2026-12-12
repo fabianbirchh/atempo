@@ -17,6 +17,7 @@ import pandas as pd
 from . import config, events, evaluate as E, features, insights, load, models, semaforo, similar
 
 DPM = config.DAYS_PER_MONTH
+LAST_OOF: pd.DataFrame | None = None
 
 
 # ── Datos base ────────────────────────────────────────────────────────
@@ -50,36 +51,78 @@ def _oof_fold(train: pd.DataFrame, tr, va, penalizer, spec) -> pd.DataFrame:
     return m.predict_cumulative_incidence(train.iloc[va], [6]).assign(_row=va)
 
 
-def oof_recalibration(train: pd.DataFrame, penalizer: float, spec: dict | None, folds: int = 5,
-                      n_jobs: int = 1, horizon_months: int = 6) -> tuple[dict, dict]:
-    """Recalibración logística (intercepto y pendiente) del riesgo a 6 meses estimada con
-    predicciones FUERA DE PLIEGUE del entrenamiento (validación cruzada por paciente): corrige
-    que el modelo sea tímido o extremo sin mirar la prueba."""
+def oof_predictions(train: pd.DataFrame, penalizer: float, spec: dict | None, folds: int = 5,
+                    n_jobs: int = 1) -> pd.DataFrame:
+    """Predicciones FUERA DE PLIEGUE del entrenamiento (validación cruzada por paciente):
+    cada visita la predice un modelo que no ha visto a su paciente. Sin recalibrar."""
     from joblib import Parallel, delayed
-    from sklearn.linear_model import LogisticRegression
     parts = Parallel(n_jobs=min(n_jobs, folds))(delayed(_oof_fold)(train, tr, va, penalizer, spec)
                                                 for tr, va in models.cv_folds(train, folds))
     p = pd.concat(parts).sort_values("_row")
     p.index = train.index[p["_row"].to_numpy()]
+    return p.drop(columns="_row")
+
+
+def _logit(p):
+    p = np.clip(np.asarray(p, float), 1e-4, 1 - 1e-4)
+    return np.log(p / (1 - p))
+
+
+def fit_recal(df: pd.DataFrame, p: pd.Series, event: str, horizon_months: int = 6) -> dict:
+    """Recalibración de P(evento antes de h) con pesos IPCW (M25): pendiente + intercepto y,
+    aparte, solo intercepto («nivel»). Más los riesgos medios predicho y observado."""
+    from scipy.optimize import brentq
+    from sklearn.linear_model import LogisticRegression
+    m, y, w, use = E.ipcw_binary(df, event, horizon_months)
+    x = _logit(p.loc[m.to_numpy()].to_numpy())
+    lr = LogisticRegression(C=1e6).fit(x[use].reshape(-1, 1), y[use], sample_weight=w[use])
+    target = np.sum(w[use] * y[use]) / np.sum(w[use])
+    f = lambda a: np.sum(w[use] / (1 + np.exp(-(a + x[use])))) / np.sum(w[use]) - target
+    a0 = brentq(f, -5, 5)
+    return {"full": (float(lr.intercept_[0]), float(lr.coef_[0, 0])), "level": (float(a0), 1.0),
+            "pred": float(np.mean(1 / (1 + np.exp(-x)))), "obs": float(E.aalen_johansen(*E._ts(df, event)[1:], horizon_months * DPM, 1))}
+
+
+def choose_recal(fit: dict, min_dev: float = 0.10) -> tuple | None:
+    """Regla fijada antes de mirar la prueba: si la pendiente se aleja de 1 más de min_dev → se
+    corrige pendiente e intercepto; si no, pero el riesgo medio se desvía más de un min_dev
+    relativo → solo el nivel; si no, nada."""
+    if abs(fit["full"][1] - 1) > min_dev:
+        return fit["full"]
+    if fit["obs"] > 0 and abs(fit["pred"] - fit["obs"]) / fit["obs"] > min_dev:
+        return fit["level"]
+    return None
+
+
+def oof_recalibration(train: pd.DataFrame, penalizer: float, spec: dict | None, folds: int = 5,
+                      n_jobs: int = 1, horizon_months: int = 6, min_dev: float = 0.10,
+                      oof: pd.DataFrame | None = None) -> tuple[dict, dict]:
+    """Recalibración estimada con predicciones fuera de pliegue del ENTRENAMIENTO (nunca la
+    prueba): sonda y VNI con IPCW (M25) y «¿cuál antes?» (F, M20). Devuelve solo las que la
+    regla de `choose_recal` manda aplicar, y la información de todas."""
+    from sklearn.linear_model import LogisticRegression
+    p = oof if oof is not None else oof_predictions(train, penalizer, spec, folds, n_jobs)
     recal, info = {}, {}
     for ev in ["N", "R"]:
-        m, t, s = E._ts(train, ev)
-        h = horizon_months * DPM
-        known = (t >= h - 1) | (s != 0)
-        y = ((t <= h) & (s == 1))[known].astype(int)
-        pp = np.clip(p.loc[m.to_numpy(), f"p_{ev}_6m"].to_numpy()[known], 1e-4, 1 - 1e-4)
-        lr = LogisticRegression(C=1e6).fit(np.log(pp / (1 - pp)).reshape(-1, 1), y)
-        recal[ev] = (float(lr.intercept_[0]), float(lr.coef_[0, 0]))
-        info[ev] = {"intercepto": round(recal[ev][0], 3), "pendiente": round(recal[ev][1], 3)}
+        fit = fit_recal(train, p[f"p_{ev}_6m"], ev, horizon_months)
+        rc = choose_recal(fit, min_dev)
+        info[ev] = {"pendiente": round(fit["full"][1], 3), "intercepto": round(fit["full"][0], 3),
+                    "nivel": round(fit["level"][0], 3), "predicho": round(fit["pred"], 4),
+                    "observado": round(fit["obs"], 4),
+                    "aplicado": "no" if rc is None else ("pendiente" if rc is fit["full"] else "nivel")}
+        if rc is not None:
+            recal[ev] = rc
     # «F»: «si aparece uno de los dos, ¿cuál antes?» (P(R antes que N) entre quienes tienen uno en 12 m)
     f = train["at_risk_first"].to_numpy() & train["status_first"].isin([1, 2]).to_numpy() \
         & (train["time_first"].to_numpy() <= 12 * DPM)
     if f.sum() >= 50:
         y = (train["status_first"].to_numpy()[f] == 2).astype(int)
-        pp = np.clip(p.loc[train.index[f], "p_r_before_n"].to_numpy(), 1e-4, 1 - 1e-4)
-        lr = LogisticRegression(C=1e6).fit(np.log(pp / (1 - pp)).reshape(-1, 1), y)
-        recal["F"] = (float(lr.intercept_[0]), float(lr.coef_[0, 0]))
-        info["F"] = {"intercepto": round(recal["F"][0], 3), "pendiente": round(recal["F"][1], 3)}
+        lr = LogisticRegression(C=1e6).fit(_logit(p.loc[train.index[f], "p_r_before_n"]).reshape(-1, 1), y)
+        rf = (float(lr.intercept_[0]), float(lr.coef_[0, 0]))
+        info["F"] = {"intercepto": round(rf[0], 3), "pendiente": round(rf[1], 3),
+                     "aplicado": "pendiente" if abs(rf[1] - 1) > min_dev else "no"}
+        if abs(rf[1] - 1) > min_dev:
+            recal["F"] = rf
     return recal, info
 
 
@@ -109,10 +152,12 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
 
     main = models.CauseSpecificCox(penalizer=penalizer, spec=spec).fit(train)
     if oof_recal:   # M18: recalibración con predicciones fuera de pliegue del ENTRENAMIENTO
-        recal, recal_info = oof_recalibration(train, penalizer, spec, n_jobs=n_jobs)
-        # Solo se recalibra un evento si su pendiente fuera de pliegue se aleja de 1 más de recal_min_dev
-        main.recal_ = {ev: r for ev, r in recal.items() if abs(r[1] - 1) > recal_min_dev}
-        log(f"Recalibración fuera de pliegue: {recal_info} → se aplica a {sorted(main.recal_) or 'ninguno'}")
+        global LAST_OOF   # predicciones por visita: se quedan en memoria, NUNCA en el modelo guardado
+        LAST_OOF = oof_predictions(train, penalizer, spec, n_jobs=n_jobs)
+        main.recal_, recal_info = oof_recalibration(train, penalizer, spec, min_dev=recal_min_dev,
+                                                    oof=LAST_OOF)
+        main.recal_info_ = recal_info
+        log(f"Recalibración fuera de pliegue: {recal_info}")
     # Explicabilidad guardada con el modelo (solo cifras agregadas, ningún paciente):
     main.reference_ = insights.build_reference(train)        # #22 «lo típico» por meses de evolución
     main.similar_ = similar.build(train)                     # #28 «pacientes como este»

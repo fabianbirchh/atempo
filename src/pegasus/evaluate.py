@@ -142,6 +142,21 @@ def brier_at_horizon(df_test: pd.DataFrame, p: pd.Series, event: str, horizon_mo
     return float(np.sum(w * (y - pp) ** 2) / len(pp))
 
 
+def ipcw_binary(df: pd.DataFrame, event: str, horizon_months: float):
+    """«¿Tuvo el evento antes de h?» con pesos IPCW (como el Brier): las visitas censuradas antes de
+    h no cuentan y las demás pesan 1/G para representarlas. Devuelve (máscara, y, pesos, usable)."""
+    m, t, s = _ts(df, event)
+    h = horizon_months * DPM
+    G = _censoring_km(t, s)
+    had = (t <= h) & (s == 1)
+    other = (t <= h) & (s != 0) & (s != 1)
+    beyond = t > h
+    w = np.zeros(len(t))
+    w[had | other] = 1 / np.clip(G(t[had | other]), 1e-3, None)
+    w[beyond] = 1 / max(float(G(np.array([h]))[0]), 1e-3)
+    return m, had.astype(int), w, (had | other | beyond)
+
+
 def scaled_brier(df_test, p, event, horizon_months) -> float:
     """Brier escalado (IPA): 1 − Brier / Brier del modelo nulo (riesgo medio). > 0 = aporta."""
     m, t, s = _ts(df_test, event)

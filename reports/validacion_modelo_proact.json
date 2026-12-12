@@ -1,5 +1,5 @@
 {
-  "version": "v7",
+  "version": "v8",
   "r_first": {
     "visitas": 1802,
     "pacientes": 324,
@@ -295,7 +295,7 @@
       "C_N_otra_epoca": 0.8855438118123204,
       "C_N_modelo_todo": 0.8908136970569606,
       "IPA_N_otra_epoca": 0.18254182510195693,
-      "IPA_N_modelo_todo": 0.23295690204834218,
+      "IPA_N_modelo_todo": 0.23014221645598643,
       "pred_6m_otra_epoca": 0.11783255695912767,
       "obs_6m": 0.07926403904982193
     },
@@ -307,7 +307,7 @@
       "C_N_otra_epoca": 0.8596048591185685,
       "C_N_modelo_todo": 0.8775992426991527,
       "IPA_N_otra_epoca": 0.18790859327986942,
-      "IPA_N_modelo_todo": 0.2862726184080514,
+      "IPA_N_modelo_todo": 0.2864122485362356,
       "pred_6m_otra_epoca": 0.06749726363046309,
       "obs_6m": 0.11820957373164527
     }

@@ -1,4 +1,4 @@
-# Qué ha aprendido Atempo · modelo v7
+# Qué ha aprendido Atempo · modelo v8
 
 Cada fila: un cambio con sentido clínico y **cuánto multiplica el riesgo** de ese evento, con todo lo demás igual. ×1,5 = el riesgo sube un 50 %; ÷1,5 = baja a dos tercios.
 
