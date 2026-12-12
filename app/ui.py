@@ -181,28 +181,42 @@ def factor(text: str, up: bool) -> str:
 
 
 def brand_html() -> str:
-    return (f'<div class="pg-brand" style="margin:0"><div class="pg-logo">{MARK}</div><div>'
-            '<div class="pg-brand-name">atempo</div>'
-            '<div class="pg-brand-sub">Comer y respirar, a tiempo</div></div></div>')
+    return f'<div class="tb-brand">{MARK}<span>atempo</span></div>'
+
 
 
 TOPBAR_CSS = """
 <style>
 section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"],
 [data-testid="stExpandSidebarButton"], header[data-testid="stHeader"] { display:none !important; }
-.block-container { padding-top: 0.9rem !important; padding-bottom: 1.5rem !important; }
-.st-key-topbar { background:#FFFFFF; border:1px solid #E8EBF0; border-radius:16px; padding:8px 14px;
-  margin-bottom:6px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
-.st-key-topbar [data-testid="stButtonGroup"] { justify-content:center; }
+/* Ocupa todo el ancho de la pantalla */
+.block-container { max-width:100% !important; padding:0 2.25rem 1rem !important; }
+/* Barra superior fina, estilo apple.com: translúcida, de lado a lado, sin tarjeta */
+.st-key-topbar { position:sticky; top:0; z-index:999; margin-top:-2rem; padding:5px 0;
+  background:#FAFAFC; box-shadow:0 0 0 100vmax #FAFAFC, 0 1px 0 100vmax rgba(0,0,0,.07); clip-path:inset(0 -100vmax -1px); }
+.st-key-topbar [data-testid="stMarkdownContainer"] > div, .st-key-topbar [data-testid="stMarkdown"] { margin:0 !important; }
+.st-key-topbar [data-testid="stElementContainer"] { margin:0 !important; }
+.st-key-topbar [data-testid="stHorizontalBlock"] { min-height:38px; align-items:center; }
+.st-key-topbar .tb-brand { display:flex; align-items:center; gap:8px; text-decoration:none; }
+.st-key-topbar .tb-brand svg { width:22px; height:22px; }
+.st-key-topbar .tb-brand span { font:700 1.02rem 'Plus Jakarta Sans',Inter,sans-serif; letter-spacing:-.02em; color:#1D1D1F; }
+.st-key-topbar [data-testid="stButtonGroup"] { justify-content:center; gap:6px; }
 .st-key-topbar [data-testid="stButtonGroup"] button { border:none !important; background:transparent !important;
-  font-weight:500; color:#475569; padding:6px 16px; border-radius:10px !important; }
+  box-shadow:none !important; color:#1D1D1F; padding:4px 14px; min-height:0; border-radius:8px !important; opacity:.8; }
+.st-key-topbar [data-testid="stButtonGroup"] button:hover { opacity:1; }
+.st-key-topbar [data-testid="stButtonGroup"] button p { font-size:.86rem; font-weight:500; }
 .st-key-topbar [data-testid="stButtonGroup"] button[kind$="Active"],
 .st-key-topbar [data-testid="stButtonGroup"] button[aria-checked="true"],
-.st-key-topbar [data-testid="stButtonGroup"] button[aria-pressed="true"] {
-  background:#FBEFEE !important; color:#A6322D !important; font-weight:600; }
-.st-key-topbar [data-testid="stButtonGroup"] button p { font-size:.95rem; }
-.st-key-topbar [data-testid="stPopover"] button { border:1px solid #E8EBF0; background:#FFFFFF; color:#334155;
-  font-size:.88rem; }
+.st-key-topbar [data-testid="stButtonGroup"] button[aria-pressed="true"] { opacity:1; color:#A6322D !important; }
+.st-key-topbar [data-testid="stButtonGroup"] button[kind$="Active"] p { font-weight:600; }
+.st-key-topbar [data-testid="stPopover"] button { border:none !important; background:transparent !important;
+  box-shadow:none !important; color:#1D1D1F; min-height:0; padding:4px 6px; opacity:.8; }
+.st-key-topbar [data-testid="stPopover"] button:hover { opacity:1; }
+.st-key-topbar [data-testid="stPopover"] button p { font-size:.86rem; }
+.st-key-topbar [data-testid="stPopover"] { display:flex; justify-content:flex-end; }
+/* La agenda se estira a la altura de la pantalla */
+.cal td { height:calc((100vh - 250px) / var(--weeks, 6)) !important; min-height:68px; }
+.st-key-daybox { height:calc(100vh - 414px) !important; min-height:190px; }
 </style>
 """
 

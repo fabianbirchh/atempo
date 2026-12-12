@@ -125,12 +125,12 @@ def _on_nav():
 
 st.markdown(ui.TOPBAR_CSS, unsafe_allow_html=True)
 with st.container(key="topbar"):
-    tb = st.columns([1.5, 3.6, 1.9], vertical_alignment="center")
+    tb = st.columns([1.2, 4, 1.2], vertical_alignment="center")
     tb[0].markdown(ui.brand_html(), unsafe_allow_html=True)
     if iface == "clinico":
         tb[1].segmented_control("Menú", NAV, key="nav", on_change=_on_nav, label_visibility="collapsed")
     with tb[2]:
-        r1, r2 = st.columns([1, 1.25])
+        r1, r2 = st.columns([1, 1], gap="small")
         safe_risk, harm_ratio = config.SAFE_WINDOW_R_RISK, HARM_DEFAULT
         if iface == "clinico":
             with r1.popover("Ajustes", width="stretch"):
@@ -380,7 +380,7 @@ if page == "Agenda":
     left, right = st.columns([2.2, 1.3], gap="medium")
     with left:
         with st.container(border=True):
-            st.markdown(f'<table class="cal"><thead><tr>{head}</tr></thead><tbody>{"".join(rows_html)}</tbody></table>',
+            st.markdown(f'<table class="cal" style="--weeks:{weeks}"><thead><tr>{head}</tr></thead><tbody>{"".join(rows_html)}</tbody></table>',
                         unsafe_allow_html=True)
 
     with right:
