@@ -37,7 +37,12 @@ def ensure_table(conn) -> None:
         day        TEXT NOT NULL,
         time       TEXT NOT NULL,
         kind       TEXT DEFAULT 'Revisión',
-        created_at TEXT DEFAULT CURRENT_TIMESTAMP)""")
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        demo       INTEGER DEFAULT 0)""")
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(appointments)")}
+    if "demo" not in cols:   # BD anterior: todas sus citas venían de la agenda de demo
+        conn.execute("ALTER TABLE appointments ADD COLUMN demo INTEGER DEFAULT 0")
+        conn.execute("UPDATE appointments SET demo=1")
     conn.commit()
 
 
@@ -54,13 +59,14 @@ def seed_demo(conn, patients: pd.DataFrame, today: date | None = None) -> None:
     """Agenda de ejemplo: hoy los más urgentes; el resto, más tarde cuanto menos urgentes."""
     ensure_table(conn)
     today = today or date.today()
-    # Agenda de DEMO: se regenera cada día para que «hoy» siempre tenga consulta
+    # Agenda de DEMO: se regenera cada día para que «hoy» siempre tenga consulta. Solo se borran las citas
+    # de demo (demo=1): las que crea el equipo (Nueva cita, la próxima revisión al guardar una visita) se quedan.
     tag = f"{SEED_VERSION}:{today.isoformat()}"
     conn.execute("CREATE TABLE IF NOT EXISTS agenda_meta (k TEXT PRIMARY KEY, v TEXT)")
     row = conn.execute("SELECT v FROM agenda_meta WHERE k='seed'").fetchone()
     if row and row[0] == tag:
         return
-    conn.execute("DELETE FROM appointments")
+    conn.execute("DELETE FROM appointments WHERE demo=1")
     conn.execute("INSERT OR REPLACE INTO agenda_meta (k, v) VALUES ('seed', ?)", (tag,))
     conn.execute("DELETE FROM agenda_meta WHERE k='seed_esp'")   # que se vuelvan a poner las de otros especialistas
     rng = random.Random(7)
@@ -69,7 +75,9 @@ def seed_demo(conn, patients: pd.DataFrame, today: date | None = None) -> None:
         p = p[p["origen"].fillna("app") != "proact"]        # seguimiento cerrado: no vienen a consulta
     p["prio"] = p["traffic_light"].map(PRIORITY).fillna(4)
     p = p.sort_values(["prio", "safe_window_months"], na_position="last")
-    taken: set[tuple[str, str]] = set()
+    team = conn.execute(f"SELECT patient_id, day, time FROM appointments WHERE {NEURO_SQL}").fetchall()
+    taken: set[tuple[str, str]] = {(d_, t_) for _, d_, t_ in team}                # no pisar las citas del equipo
+    p = p[~p["patient_id"].isin({pid_ for pid_, d_, _ in team if d_ >= today.isoformat()})]   # ya tienen cita
 
     def book(pid, d: date, kind: str):
         free = [s for s in SLOTS if (d.isoformat(), s) not in taken]
@@ -77,7 +85,7 @@ def seed_demo(conn, patients: pd.DataFrame, today: date | None = None) -> None:
             return
         s = rng.choice(free)
         taken.add((d.isoformat(), s))
-        conn.execute("INSERT INTO appointments (patient_id, day, time, kind) VALUES (?,?,?,?)",
+        conn.execute("INSERT INTO appointments (patient_id, day, time, kind, demo) VALUES (?,?,?,?,1)",
                      (int(pid), d.isoformat(), s, kind))
 
     # Hoy: los rojos y algunos amarillos/verdes, para que la consulta de hoy sea realista
@@ -107,7 +115,7 @@ def seed_specialists(conn, patients: pd.DataFrame, today: date | None = None) ->
     row = conn.execute("SELECT v FROM agenda_meta WHERE k='seed_esp'").fetchone()
     if row and row[0] == tag:
         return
-    conn.execute(f"DELETE FROM appointments WHERE kind IN ({','.join('?' * len(OTHER_KINDS))})", OTHER_KINDS)
+    conn.execute(f"DELETE FROM appointments WHERE demo=1 AND kind IN ({','.join('?' * len(OTHER_KINDS))})", OTHER_KINDS)
     conn.execute("INSERT OR REPLACE INTO agenda_meta (k, v) VALUES ('seed_esp', ?)", (tag,))
     rng = random.Random(11)
     p = patients.copy()
@@ -126,7 +134,7 @@ def seed_specialists(conn, patients: pd.DataFrame, today: date | None = None) ->
             if free:
                 t = rng.choice(free)
                 taken.add((d, t))
-                conn.execute("INSERT INTO appointments (patient_id, day, time, kind) VALUES (?,?,?,?)",
+                conn.execute("INSERT INTO appointments (patient_id, day, time, kind, demo) VALUES (?,?,?,?,1)",
                              (int(r["patient_id"]), d, t, kind))
     conn.commit()
 
@@ -147,7 +155,8 @@ def between(conn, d0: date, d1: date, patients: pd.DataFrame, all_kinds: bool = 
     """Citas entre dos días. Por defecto solo las de neurología (la agenda del médico); `all_kinds` para la
     vista de la persona, que ve también nutrición, neumología y enfermería."""
     ensure_table(conn)
-    a = pd.read_sql_query("SELECT * FROM appointments WHERE day BETWEEN ? AND ? ORDER BY day, time",
+    a = pd.read_sql_query("SELECT appt_id, patient_id, day, time, kind, created_at FROM appointments "
+                          "WHERE day BETWEEN ? AND ? ORDER BY day, time",
                           conn, params=(d0.isoformat(), d1.isoformat()))
     if not all_kinds and len(a):
         a = a[~a["kind"].isin(OTHER_KINDS)]

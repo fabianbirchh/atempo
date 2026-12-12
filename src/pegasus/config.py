@@ -94,6 +94,13 @@ HARM_RATIO_YELLOW = 9.0
 HARM_RATIO_R = 6.0
 
 
+# ── Criterios de las guías: la «doble llave» (#20, guidelines.py) ─────────
+GUIDE_DYSPHAGIA_Q3_MAX = 2     # ítem 3 ≤ 2: ya cambia la consistencia de la dieta (EFNS 2012, EAN 2024)
+GUIDE_WEIGHT_LOSS_PCT = 10     # pérdida de peso ≥ 10 % (EFNS 2012)
+GUIDE_BMI_MIN = 18.5           # IMC < 18,5 (EFNS 2012)
+GUIDE_FVC_SAFE = 50            # FVC > 50 %: gastrostomía endoscópica aún segura (AAN 2009, EAN 2024)
+
+
 def threshold_from_harm(harm_ratio: float) -> float:
     return 1.0 / (1.0 + float(harm_ratio))
 

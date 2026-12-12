@@ -484,6 +484,9 @@ CAL_CSS = """
 .u-who span { font-size:.76rem; color:#64748B; flex:1; min-width:0; }
 .u-who i { font-style:normal; color:#CBD5E1; }
 .u-more { font-size:.72rem; color:#94A3B8; padding:2px 0 0; }
+.u-sub { font-size:.74rem; color:#94A3B8; line-height:1.4; margin:-2px 0 4px; }
+.u-dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin:0 4px 0 0; vertical-align:middle; font-style:normal; }
+.u-who span b.u-now { width:auto; font-size:.76rem; font-weight:600; color:#0F172A; }
 .u-ok { font-size:.8rem; color:#475569; background:#F8FAFC; border-radius:10px; padding:9px 11px; margin-top:10px; }
 .u-prep small { display:block; font-size:.66rem; color:#94A3B8; margin-top:2px; }
 .u-alert { margin-top:10px; background:#FBEFEE; border-radius:10px; padding:8px 10px; font-size:.78rem; color:#7E2420; }
@@ -526,6 +529,7 @@ div.dl-row:not(.pl-head):hover { background:#F8FAFC; }
 .dl-past .row-name, .dl-past .row-time { color:#94A3B8; }
 .dl-risk { display:flex; align-items:center; gap:8px; font-size:.76rem; color:#64748B; line-height:1.5; }
 .dl-risk .dl-rl { width:38px; flex:none; }
+.dl-risk .dl-done { color:#334155; font-weight:500; }
 .dl-risk .pl-mb { width:auto; flex:1; max-width:90px; margin:0; }
 .dl-risk b { font-weight:600; color:#334155; width:34px; text-align:right; font-variant-numeric:tabular-nums; flex:none; }
 /* La lista del día llega hasta abajo, igual que la columna de la derecha */
@@ -861,6 +865,20 @@ a.px-row:hover .px-chev { color:#A6322D; transform:translateX(2px); }
 .fc-sub { font-size:.82rem; color:#64748B; line-height:1.45; margin-bottom:6px; }
 .fc-li { font-size:.84rem; color:#475569; line-height:1.45; padding:3px 0 3px 12px; position:relative; }
 .fc-li::before { content:""; position:absolute; left:0; top:11px; width:4px; height:4px; border-radius:50%; background:#CBD5E1; }
+/* doble llave: criterios de las guías (#20) */
+.gd-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin:10px 0 12px; }
+.gd-c { border:1px solid #EEF1F5; border-radius:12px; padding:10px 12px; min-width:0; background:#FBFCFD; }
+.gd-c b { display:flex; align-items:center; gap:6px; font-size:.8rem; font-weight:600; color:#0F172A; line-height:1.3; }
+.gd-c small { display:block; font-size:.76rem; color:#64748B; margin-top:3px; }
+.gd-c em { display:block; font-style:normal; font-size:.68rem; color:#94A3B8; margin-top:2px; }
+.gd-d { width:16px; height:16px; border-radius:50%; flex:none; display:inline-flex; align-items:center; justify-content:center;
+  font:700 .62rem/1 Inter,sans-serif; color:#fff; }
+.gd-yes { border-color:#EDD3D0; background:#FBEFEE; } .gd-yes .gd-d { background:#A6322D; }
+.gd-no .gd-d { background:#CBD5E1; } .gd-na .gd-d { background:#E2E8F0; color:#94A3B8; }
+.gd-safe.gd-yes { border-color:#D6E2EE; background:#F5F8FB; } .gd-safe.gd-yes .gd-d { background:#2F5D8A; }
+.gd-safe.gd-no { border-color:#EDD3D0; background:#FBEFEE; } .gd-safe.gd-no .gd-d { background:#A6322D; }
+.gd-sum { font-size:.88rem; color:#0F172A; line-height:1.5; }
+@media (max-width: 760px) { .gd-grid { grid-template-columns:repeat(2, 1fr); } }
 .fc-text { font-size:.95rem; color:#0F172A; line-height:1.65; white-space:pre-line; background:#F8FAFC; border-radius:14px;
   padding:16px 18px; margin:10px 0; }
 /* la «i» con su explicación */
@@ -1073,13 +1091,26 @@ def quality_fallback(frames: dict, idx: int) -> dict:
     return {"missing": missing, "confidence": conf, "reasons": reasons}
 
 
+def guides_card(g: dict) -> str:
+    """Tarjeta de la doble llave: las cuatro casillas de las guías y la frase que las cruza con el modelo."""
+    cells = []
+    for c in g["criteria"]:
+        st_ = "gd-na" if c["met"] is None else "gd-yes" if c["met"] else "gd-no"
+        mark = "–" if c["met"] is None else "✓" if c["met"] else "✕"
+        safe = " gd-safe" if c["key"] == "fvc_safe" else ""
+        cells.append(f"<div class='gd-c {st_}{safe}'><b><span class='gd-d'>{mark}</span>{esc(c['label'])}</b>"
+                     f"<small>{esc(c['value_text'])}</small><em>{esc(c['source'])}</em></div>")
+    head = "Las guías ya lo indican" if g["indicated"] else "Las guías aún no lo indican"
+    return ("<div class='fc-h'>Criterios de las guías · doble llave"
+            + info_tip("Las tres primeras casillas son las indicaciones de las guías para plantear la gastrostomía; la "
+                   "cuarta dice si hoy aún es segura por endoscopia. Se calculan con los datos de esta visita, sin el "
+                   "modelo: así el equipo puede comprobar la recomendación de Atempo con un criterio auditable.")
+            + f"</div><div class='fc-sub'>{esc(head)}. Calculado con los datos de la visita, sin el modelo.</div>"
+            f"<div class='gd-grid'>{''.join(cells)}</div><div class='gd-sum'>{esc(g['summary'])}</div>")
+
+
 def next_review_weeks(light, window) -> int:
     """D8: ≤ 4 semanas si rojo o ventana ≤ 3 meses; 6-8 si amarillo; 12 si verde."""
-    try:
-        from pegasus import guidelines  # de Guillem, cuando exista
-        return int(guidelines.next_review_weeks(light, window))
-    except Exception:  # noqa: BLE001
-        pass
     if light == "rojo" or (window is not None and window == window and window != 0 and window <= 3):
         return 4
     if light == "amarillo":

@@ -22,12 +22,14 @@ enseña **cuánto se fía** de sí mismo.
 - **Sonda** = la deglución llega a «necesita sonda» (ítem 3 ≤ 1) o hay fecha de gastrostomía.
   Validado con 278 gastrostomías reales: el 84 % se detecta, el 70 % en la misma visita
   ([informe](../reports/validacion_eventos.md)).
-- **VNI** = criterios clínicos (ortopnea o disnea graves, FVC < 50 %, insuficiencia respiratoria).
+- **VNI** = ítem 12 de la ALSFRS-R ≤ 3 (insuficiencia respiratoria: ya usa ventilación). Solo existe en la
+  escala revisada; como análisis de sensibilidad, también FVC < 50 %.
 - **Muerte** = riesgo competitivo: quien fallece antes ya no puede necesitar sonda (si no se tiene
   en cuenta, el riesgo se exagera en los más graves).
-- **Reparto**: 7.536 pacientes para aprender y **1.885 apartados como examen**. El examen se miró
-  **una sola vez, al final**. Todas las decisiones se tomaron antes, con validación cruzada (en el
-  MareNostrum 5).
+- **Reparto**: 7.536 pacientes para aprender y **1.885 apartados como examen**. Ninguna decisión se tomó
+  mirando el examen: todas se tomaron con validación cruzada en el entrenamiento (en el MareNostrum 5).
+  Para ser honestos: durante el desarrollo se puntuaron en el examen tres versiones del modelo (v6, v7 y
+  v8); las cifras son las de la última.
 
 ## 3 · Cómo está hecho (y por qué)
 
@@ -84,13 +86,13 @@ siempre en el de VNI.
 | **¿Sabe quién va antes?** (C-index, IC 95 %) | **0,882** (0,868-0,894) | **0,787** (0,769-0,808) |
 | … el modelo publicado (Lizio 2026) | 0,859 → **ganamos por +0,023** (0,014-0,032), mismas visitas | — |
 | … un modelo sencillo (ΔFS + inicio bulbar) | 0,773 → ganamos por +0,110 | 0,695 → +0,092 |
-| … boosting tipo XGBoost / bosque aleatorio | 0,884 / 0,889 (no merece perder la explicación) | 0,767 / 0,786 |
+| … boosting tipo XGBoost / bosque aleatorio | 0,884 / 0,889: el bosque gana por +0,007 (IC 0,001-0,013), menos de una centésima | 0,767 / 0,786: el boosting pierde (−0,017) |
 | **¿Mejor que decir la media a todos?** (IPA a 6 meses) | **+0,28** (Lizio: −0,15, peor que la media) | **+0,14** |
-| **¿Sus números son verdad?** Riesgo medio a 6 meses | Predice **10,3 %**, pasan **10,2 %** | Predice 18,3 %, pasan 15,1 %: en el examen hubo menos VNI que en el entrenamiento (17 %) |
-| **Nivel de alerta** (umbrales de la sección 6 bis) | Rojo: avisa a **67** de cada 100 que la necesitarán; rojo + amarillo: a **91**. En verde, 98 de cada 100 no la necesitan en 6 meses | Aviso respiratorio: detecta a **86** de cada 100; salta en el 47 % de las visitas |
+| **¿Sus números son verdad?** Riesgo medio a 6 meses | Predice **10,3 %**, pasan **10,2 %** | Predice 18,3 %, pasan 15,1 %: **sobrestima** la VNI |
+| **Nivel de alerta** (umbrales de la sección 6 bis) | Por visitas: el rojo está encendido en **67** de cada 100 visitas a las que sigue una sonda en 6 meses; rojo + amarillo, en **91**. De las visitas en verde, 98 de cada 100 no la necesitan en 6 meses | Aviso respiratorio: en **86** de cada 100 visitas previas a la VNI; salta en el 47 % de las visitas |
 
 **Aviso temprano** (simulación con los pacientes del examen que llegaron a la sonda): el rojo se
-habría encendido de media **4,4 meses antes**, con la FVC al **68 %**; en la realidad la sonda llegó
+habría encendido al menos un mes antes en el **76 %**, con una mediana de **4,4 meses**, con la FVC al **68 %**; en la realidad la sonda llegó
 con la FVC al **47 %**. De los que llegaron tarde (FVC < 50 %), a casi la **mitad (49 %)** se le habría
 avisado a tiempo. El precio: de cada 100 avisos, 64 acaban en sonda en 12 meses y 27 son de pacientes
 que fallecen antes ([informe](../reports/aviso_temprano_proact.md)).
@@ -152,7 +154,7 @@ quien los avisa es el amarillo con la ventana segura. Detalle en [umbrales_a_tie
 | Los 3 factores del «¿por qué?» | ¿Explican el riesgo del paciente? ¿Salen igual si se reentrena el modelo? | Explican el **89 %** del riesgo (sonda) y el 79 % (VNI). El factor principal sale igual en el **94 %** / 84 % de 50 modelos reentrenados |
 | La banda de incertidumbre | 50 modelos reentrenados con otros pacientes | Anchura media a 6 meses: 4 puntos (sonda) y 8 (VNI); el riesgo de la ficha cae dentro de la banda en el 98-100 % de los pacientes |
 | El cono de la FVC | Error a 6 meses frente a «la FVC seguirá igual» | 8,1 frente a 10,6 puntos; el margen del 80 % acierta en el 84 % ([informe](../reports/cono_fvc_proact.md)) |
-| Aviso temprano | Simulación: ¿cuándo se habría encendido el rojo? | 4,7 meses antes, FVC 68 % frente a 47 % |
+| Aviso temprano | Simulación: ¿cuándo se habría encendido el rojo? | 4,4 meses antes (en el 76 %), FVC 68 % frente a 47 % |
 
 Informe completo: [validacion_modelo_proact.md](../reports/validacion_modelo_proact.md).
 
@@ -181,8 +183,9 @@ intervención llegó antes, el paciente cuenta como «seguido hasta ese día», 
 ## 8 · Límites (lo decimos nosotros antes de que nos lo pregunten)
 
 - **Datos de ensayos clínicos**: pacientes algo más sanos y mejor seguidos que en la consulta.
-  Probado entrenando con unos ensayos y examinando en otros: **ordena igual de bien, pero los números
-  se desplazan**. En el IDIBELL habría que **recalibrar con sus datos** (la app ya lo hace).
+  Probado entrenando con unos ensayos y examinando en otros (dentro de PRO-ACT, así que no es una validación
+  externa): **ordena casi igual de bien** (C-index 0,886 y 0,860, frente a 0,891 y 0,878), **pero los números se
+  desplazan** en los dos sentidos. En el IDIBELL habría que **recalibrar con sus datos** (la app ya lo hace).
 - **Inicio bulbar**: casi todos tienen ya disfagia y cuesta más distinguirlos (C-index 0,78).
 - **VNI en fases avanzadas** (FVC < 50 %): casi todos están ya en riesgo y ordena peor. Su valor está
   en las visitas tempranas e intermedias, que es cuando se puede adelantar la decisión.

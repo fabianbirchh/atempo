@@ -20,20 +20,11 @@ La agenda de demo (`app/agenda.py`) incluye también visitas de **nutrición**, 
 5. **Vista del paciente**: la persona la ve al entrar con su perfil; desde la ficha, «Explicar» redacta el texto para ella o su familia.
 6. **Próximos 3 meses** (en la agenda): quién necesita cita o adelantarla, cuántas gastrostomías y VNI habrá que preparar y cómo están hoy los pacientes. La pantalla Modelo ya no está en el menú (`?vista=modelo`).
 
-## Enganches para Guillem (`app/ui_clinico.py` y `src/pegasus/db.py`)
+## Doble llave y cambios de color
 
-Todo es opcional: si no existe, la app usa su versión por defecto y no falla.
-
-| Función | La llama | Dónde aparece |
-|---|---|---|
-| `ui_clinico.render_guias(res)` | `app.py` | Ficha › Resumen (panel izquierdo, doble llave) |
-| `ui_clinico.render_decision(conn, patient_id)` | `app.py` | Ficha › Resumen (panel derecho) |
-| `ui_clinico.render_hoja_casa(patient, res, lang)` | `vista_paciente.py` | Interfaz del paciente, abajo (#29). Si no existe: descarga en Markdown |
-| `ui_clinico.textos_paciente(lang) -> {"que_es", "preguntas", "senales"}` | `vista_paciente.py` | Sustituye los textos del paciente por los revisados |
-| `db.add_decision(conn, patient_id, status, date, note)` | `app.py` (Nueva visita) | Se guarda la decisión del plan. Si no existe, va a las notas de la visita |
-| `guidelines.next_review_weeks(light, window)` | `ui.next_review_weeks` | Próxima revisión (ficha, nueva visita y unidad) |
-
-Estados de la decisión: `no_planteada`, `planteada`, `aceptada`, `pospuesta`, `rechazada`, `realizada` (los mismos que en docs/14).
+- **Criterios de las guías** (#20, `src/pegasus/guidelines.py`, umbrales `GUIDE_*` en `config.py` con su fuente): en la ficha, debajo de la tira de cifras, cuatro casillas calculadas con la visita y **sin el modelo**: disfagia (ítem 3 ≤ 2), pérdida de peso ≥ 10 %, IMC < 18,5 y FVC > 50 % (aún segura). Una frase cruza las guías con el nivel de alerta («Las guías aún no lo indican, pero el modelo lo anticipa…»). El texto «Explicar › Equipo médico» que se descarga lleva también las cuatro casillas. No sale si el paciente ya lleva sonda.
+- **Cambios de color · último mes** (#27, en «Próximos 3 meses» de la agenda): quién ha cambiado de recomendación en su última visita respecto a la anterior, primero los que empeoran. Es la lista para la reunión del equipo.
+- Lo que ya ha llegado no se predice: en Pacientes y en la Agenda, quien ya usa VNI tiene «En curso» en la columna de VNI, y quien ya lleva sonda, «Ya la lleva».
 
 ## Enganches para Fabian (`predict.predict_from_frames`)
 

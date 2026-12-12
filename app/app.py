@@ -25,14 +25,14 @@ import acceso  # noqa: E402
 import agenda  # noqa: E402
 import ui  # noqa: E402
 import vista_paciente  # noqa: E402
-from pegasus import config, db, explain, features, narrator, predict, registry, retrain, viz  # noqa: E402
+from pegasus import config, db, explain, features, guidelines, narrator, predict, registry, retrain, viz  # noqa: E402
 from pegasus import decisions as DEC  # noqa: E402
 from pegasus import evaluate as E  # noqa: E402
 
 # Streamlit no recarga los módulos importados: así los cambios de la interfaz se ven sin reiniciar
 import importlib  # noqa: E402
 from pegasus import events as _events  # noqa: E402
-for _m in (config, _events, db, DEC, explain, narrator, retrain, predict, ui, agenda, viz, vista_paciente, acceso):
+for _m in (config, _events, db, DEC, explain, guidelines, narrator, retrain, predict, ui, agenda, viz, vista_paciente, acceso):
     importlib.reload(_m)
 
 DPM = config.DAYS_PER_MONTH
@@ -261,6 +261,33 @@ def visit_lights(pid: int, n_visits: int, version: str, safe_risk_: float, harm_
             for i in range(len(fr["dates"]))]
 
 
+@st.cache_data(show_spinner=False, max_entries=500)
+def prev_light(pid: int, n_visits: int, version: str, safe_risk_: float, harm_: float):
+    """Recomendación de Atempo en la visita anterior a la última (para «Cambios de color», #27)."""
+    if n_visits < 2:
+        return None
+    fr = db.history_to_frames(db.get_patient_history(conn, pid))
+    return predict.predict_from_frames(model, metrics, fr, len(fr["dates"]) - 2, safe_risk_, harm_)["prediction"]["traffic_light"]
+
+
+CHANGE_DAYS = 30            # «desde la última reunión»: cambios en las visitas del último mes
+LIGHT_RANK = {"verde": 0, "amarillo": 1, "rojo": 2, "gris": 3}
+
+
+def light_changes(act: pd.DataFrame) -> pd.DataFrame:
+    """Pacientes cuya última visita (del último mes) cambió la recomendación respecto a la anterior."""
+    since = (date.today() - timedelta(days=CHANGE_DAYS)).isoformat()
+    rows = []
+    for _, r in act[act["last_visit"].fillna("") >= since].iterrows():
+        now_ = r["traffic_light"]
+        before = prev_light(int(r["patient_id"]), int(r["n_visits"] or 0), meta["version"], safe_risk, harm_ratio)
+        if before and now_ and before != now_ and before != "gris":   # «con sonda» → otro: un 5b aislado sin confirmar
+            rows.append({"patient_id": r["patient_id"], "alias": r["alias"], "before": before, "now": now_,
+                         "worse": LIGHT_RANK.get(now_, 0) > LIGHT_RANK.get(before, 0)})
+    out = pd.DataFrame(rows, columns=["patient_id", "alias", "before", "now", "worse"])
+    return out.sort_values(["worse", "alias"], ascending=[False, True])
+
+
 def clinical_snapshot(conn) -> pd.DataFrame:
     """Última ALSFRS-R, su cambio desde la visita anterior y la última FVC de cada paciente."""
     v = pd.read_sql_query("SELECT * FROM visits ORDER BY patient_id, visit_date", conn)
@@ -354,6 +381,21 @@ def unit_card(pl: dict) -> None:
     if not todo:
         todo = ('<div class="u-ok">Todo al día: quien debe hablar de la gastrostomía ya tiene cita '
                 'antes de que se le cierre la ventana.</div>')
+    ch = light_changes(act)
+    if len(ch):
+        lab_ = {k: lab for k, lab, _ in UNIT_SEGS}
+        col_ = {k: c for k, _, c in UNIT_SEGS}
+        items = "".join(
+            f'<a class="u-who" href="?pid={int(r["patient_id"])}&s=clinico" target="_self"><b>{ui.esc(r["alias"])}</b>'
+            f'<span><i class="u-dot" style="background:{col_.get(r["before"], "#CBD5E1")}"></i>{ui.esc(lab_.get(r["before"], "—"))}'
+            f' → <i class="u-dot" style="background:{col_.get(r["now"], "#CBD5E1")}"></i><b class="u-now">'
+            f'{ui.esc(lab_.get(r["now"], "—"))}</b></span><i>›</i></a>' for _, r in ch.head(5).iterrows())
+        more = f'<div class="u-more">y {len(ch) - 5} más</div>' if len(ch) > 5 else ""
+        n_w = int(ch["worse"].sum())
+        todo += (f'<div class="u-t">Cambios de color · último mes <em>{len(ch)}</em></div>'
+                 f'<div class="u-sub">{n_w} {"empeora" if n_w == 1 else "empeoran"} y {len(ch) - n_w} '
+                 f'{"mejora" if len(ch) - n_w == 1 else "mejoran"} respecto a su visita anterior: para la reunión del equipo.</div>'
+                 + items + more)
 
     def rng(lo, hi):
         lo, hi = int(round(lo)), int(round(hi))
@@ -460,7 +502,10 @@ if page == "Agenda":
                     rk = ""
                 else:
                     what = ui.pill(tlc)
-                    rk = risk("Sonda", r["p_n_6m"], ui.C_N) + risk("VNI", r["p_r_6m"], ui.C_R)
+                    rk = ((f'<div class="dl-risk"><span class="dl-rl">Sonda</span><span class="dl-done">ya la lleva</span></div>'
+                           if tlc == "gris" else risk("Sonda", r["p_n_6m"], ui.C_N))
+                          + (f'<div class="dl-risk"><span class="dl-rl">VNI</span><span class="dl-done">en curso</span></div>'
+                             if w == 0 else risk("VNI", r["p_r_6m"], ui.C_R)))   # lo que ya ha llegado no se predice
                 pid_r = int(r["patient_id"])
                 start = (not past) and sel == today          # cita de hoy pendiente: empezar la visita
                 go_href = f"?visita={pid_r}&s=clinico" if start else f"?pid={pid_r}&s=clinico"
@@ -587,7 +632,8 @@ elif page == "Pacientes":
                 f'target="_self"><span class="px-bar" style="background:{"#E2E8F0" if muted else ui.LIGHT_COLOR.get(tlc, "#E2E8F0")}"></span>'
                 f'<span class="px-who"><b>{ui.esc(r["alias"])}</b>{tag_html}<small>{ui.esc(meta)}</small></span>'
                 f'<span class="px-v">{ui.esc("—" if tlc is None or tlc == "gris" or muted else ventana(r["safe_window_months"]))}</span>'
-                f'<span>{minibar(r["p_n_6m"], ui.C_N)}</span><span>{minibar(r["p_r_6m"], ui.C_R)}</span>'
+                f'<span>{"<span class=px-na>Ya la lleva</span>" if tlc == "gris" else minibar(r["p_n_6m"], ui.C_N)}</span>'
+                f'<span>{"<span class=px-na>En curso</span>" if r["safe_window_months"] == 0 else minibar(r["p_r_6m"], ui.C_R)}</span>'
                 f'<span class="px-v">{als}{dtxt}</span><span class="px-v">{fvc}</span>'
                 f'<span class="px-s">{fdate(r["last_visit"]) if r["last_visit"] else "—"}</span>'
                 f'<span class="px-chev">›</span></a>')
@@ -873,6 +919,12 @@ elif page == "Ficha":
         f"<b>{ui.esc(v_)}</b><small>{ui.esc(s_)}</small></div>" for l_, v_, s_, c_ in stats) + "</div>",
         unsafe_allow_html=True)
 
+    # ── doble llave: los criterios de las guías al lado de lo que dice el modelo (#20) ──
+    guide = guidelines.check(f, {**pr, "safe_window_months": left})   # la ventana, contada como en el «por qué»
+    if light != "gris":                                   # ya lleva sonda: las guías de indicación no aplican
+        with st.container(key="fc_guias"):
+            st.markdown(ui.guides_card(guide), unsafe_allow_html=True)
+
     # ── qué ha cambiado y fiabilidad ────────────────────────────────
     changes = res.get("changes")
     if changes is None:
@@ -890,12 +942,6 @@ elif page == "Ficha":
         st.markdown("<div class='fc-h'>¿Cuánto fiarse de este pronóstico?</div>"
                     f"<div style='margin:2px 0 10px'>{ui.quality_badge(dq)}</div>"
                     + "".join(f"<div class='fc-li'>{ui.esc(x)}</div>" for x in q_lines), unsafe_allow_html=True)
-    try:  # paneles de Guillem (doble llave), cuando existan
-        import ui_clinico
-        with st.container(key="fc_guias"):
-            ui_clinico.render_guias(res)
-    except ImportError:
-        pass
 
     # ── secciones (se recuerdan al mover el simulador o pulsar algo) ─
     SECS = ["Pronóstico", "Evolución", "¿Por qué?", "Explicar", "¿Y si…?"]
@@ -1013,7 +1059,12 @@ elif page == "Ficha":
             st.markdown(f"<div class='fc-sub'>Redactado con: {ui.esc(used)}. El narrador solo recibe la salida del "
                         "modelo (sin datos identificativos) y no puede añadir cifras.</div>", unsafe_allow_html=True)
             d1, d2 = st.columns([1, 3])
-            d1.download_button("Descargar", data=f"Atempo · {pt['alias']} · visita {dates[idx]}\n\n{text}\n",
+            report = f"Atempo · {pt['alias']} · visita {dates[idx]}\n\n{text}\n"
+            if (audience or "medico") == "medico" and light != "gris":   # el informe del médico lleva la doble llave
+                report += "\nCriterios de las guías\n" + "".join(
+                    f"- {c_['label']}: {'sí' if c_['met'] else 'no' if c_['met'] is False else 'sin dato'} "
+                    f"({c_['value_text']}; {c_['source']})\n" for c_ in guide["criteria"]) + f"\n{guide['summary']}\n"
+            d1.download_button("Descargar", data=report,
                                file_name=f"atempo_{pt['alias']}_{dates[idx]}.md", icon=":material/download:")
             with d2.expander("Ver lo que recibe el narrador"):
                 st.json(payload)
@@ -1457,8 +1508,9 @@ elif page == "Modelo":
                 tip="Dos modelos «caja negra» con cientos de árboles, con las mismas variables, la misma partición y las "
                     "mismas métricas. Si ganaran por mucho, a Atempo le faltaría algo; si empatan, mejor el que se "
                     "puede explicar variable a variable.",
-                concl=(f"Prácticamente empate (diferencia {n2(abs(best_other - atc))} en sonda). Las cajas negras no "
-                       "aportan lo bastante para renunciar a poder explicar cada pronóstico."),
+                concl=(f"Prácticamente empate: en sonda la mejor caja negra gana por {abs(best_other - atc):.3f}".replace(".", ",")
+                       + " (menos de una centésima) y en VNI el boosting pierde. No aportan lo bastante para renunciar "
+                       "a poder explicar cada pronóstico."),
                 src=f"PRO-ACT · {_rep('experimentos_proact.json')['n']['test_patients']:,} pacientes de prueba".replace(",", ".")
                 if _rep("experimentos_proact.json") else "PRO-ACT"), unsafe_allow_html=True)
 
