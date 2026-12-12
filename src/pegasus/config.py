@@ -67,7 +67,7 @@ R_FIRST_ALERT = 0.5            # P(R antes que N) >= esto → "valorar adelantar
 DEFAULT_THRESHOLD_N6 = 0.2     # si el modelo no trae umbral
 
 # ── App: base de datos y modelos ──────────────────────────────────────
-DB_PATH = ROOT / "data" / "pegasus.db"          # SQLite local (NO se sube)
+DB_PATH = Path(os.getenv("PEGASUS_DB", ROOT / "data" / "pegasus.db"))   # SQLite local (NO se sube); los tests usan una copia
 MODELS_DIR = ROOT / "models"                     # versiones del modelo (NO se sube)
 SEED_DEMO_PATIENTS = 40                          # pacientes sintéticos precargados en la BD
 

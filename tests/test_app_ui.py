@@ -41,6 +41,7 @@ def db_copy(tmp_path, monkeypatch):
     dst = tmp_path / "pegasus.db"
     if src.exists():
         shutil.copy(src, dst)
+    monkeypatch.setenv("PEGASUS_DB", str(dst))          # la app recarga config y db en cada ejecución
     monkeypatch.setattr(config, "DB_PATH", dst)
     monkeypatch.setattr(db.connect, "__defaults__", (dst,))
     import streamlit as st
@@ -93,17 +94,18 @@ def test_ficha_botones_de_accion():
     assert at.session_state["page"] == "Pacientes"
     at = fresh("Ficha")
     at.run()
-    btn(at, "＋  Nueva visita").click().run()
+    btn(at, "Nueva visita").click().run()
     assert at.session_state["page"] == "Nueva visita"
 
 
 def test_ficha_maquina_del_tiempo_y_simulador():
     at = fresh("Ficha")
     at.run()
-    mt = [s for s in at.select_slider if s.label.startswith("Ver el pronóstico")]
-    if mt:
-        mt[0].set_value(0).run()
+    tl = [b for b in at.button_group if (b.key or "").startswith("fi_tl_")]     # línea de tiempo de visitas
+    if tl:
+        tl[0].set_value(0).run()
         ok(at)
+        assert "Estás viendo la visita 1" in " ".join(m.value for m in at.markdown)
     sl = [s for s in at.slider if s.label.startswith("Ítem 3")]
     if sl:
         sl[0].set_value(1).run()
@@ -229,3 +231,22 @@ def test_pagina_modelo_y_su_boton():
     ok(at)
     txt = " ".join(m.value for m in at.markdown)
     assert "Pacientes de este hospital" in txt and "¿Mejor que lo publicado?" not in txt
+
+
+def test_ficha_registrar_la_decision_y_la_lista_la_respeta():
+    from pegasus import config, db
+    at = fresh("Ficha")
+    at.run()
+    pid = at.session_state["patient_id"]
+    dec = [b for b in at.button_group if b.key == f"fi_dec_{pid}"][0]
+    dec.set_value("rechazada").run()
+    btn(at, "Guardar decisión").click().run()
+    ok(at)
+    c = db.connect(config.DB_PATH)
+    assert c.execute("SELECT status FROM decisions WHERE patient_id=?", (pid,)).fetchone()[0] == "rechazada"
+    assert "No la quiere" in " ".join(m.value for m in at.markdown)
+    at = fresh("Pacientes")
+    at.run()
+    ok(at)
+    txt = " ".join(m.value for m in at.markdown)
+    assert "Hablar de la gastrostomía" in txt or "Decisión tomada" in txt
