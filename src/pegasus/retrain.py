@@ -71,6 +71,15 @@ def oof_recalibration(train: pd.DataFrame, penalizer: float, spec: dict | None, 
         lr = LogisticRegression(C=1e6).fit(np.log(pp / (1 - pp)).reshape(-1, 1), y)
         recal[ev] = (float(lr.intercept_[0]), float(lr.coef_[0, 0]))
         info[ev] = {"intercepto": round(recal[ev][0], 3), "pendiente": round(recal[ev][1], 3)}
+    # «F»: «si aparece uno de los dos, ¿cuál antes?» (P(R antes que N) entre quienes tienen uno en 12 m)
+    f = train["at_risk_first"].to_numpy() & train["status_first"].isin([1, 2]).to_numpy() \
+        & (train["time_first"].to_numpy() <= 12 * DPM)
+    if f.sum() >= 50:
+        y = (train["status_first"].to_numpy()[f] == 2).astype(int)
+        pp = np.clip(p.loc[train.index[f], "p_r_before_n"].to_numpy(), 1e-4, 1 - 1e-4)
+        lr = LogisticRegression(C=1e6).fit(np.log(pp / (1 - pp)).reshape(-1, 1), y)
+        recal["F"] = (float(lr.intercept_[0]), float(lr.coef_[0, 0]))
+        info["F"] = {"intercepto": round(recal["F"][0], 3), "pendiente": round(recal["F"][1], 3)}
     return recal, info
 
 

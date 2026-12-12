@@ -203,8 +203,13 @@ def _contributions(model, row: pd.DataFrame, event: str) -> pd.Series:
     return sub.contributions(row, event)
 
 
+# Ajustes por la fuente de los datos, no factores del paciente: no se enseñan como «por qué» (M21)
+NOT_SHOWN = {"old_scale"}
+
+
 def grouped_contributions(model, row: pd.DataFrame, event: str) -> pd.Series:
     c = _contributions(model, row, event)
+    c = c[[k not in NOT_SHOWN for k in c.index]]
     return c.groupby([group_of(k) for k in c.index]).sum()
 
 

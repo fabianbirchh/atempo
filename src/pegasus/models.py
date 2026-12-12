@@ -320,7 +320,9 @@ class CauseSpecificCox:
         c = self.f_.cif(df)
         j = _horizon_index(horizon_months)
         n, r = c["N"][:, j], c["R"][:, j]
-        return pd.Series(r / np.clip(n + r, 1e-9, None), index=df.index)
+        p = r / np.clip(n + r, 1e-9, None)
+        p = _apply_recal(p, (getattr(self, "recal_", None) or {}).get("F"))   # M20
+        return pd.Series(p, index=df.index)
 
     def top_factors(self, row: pd.DataFrame, k: int = 3, event: str = "N") -> list[dict]:
         """Variables que más empujan el riesgo de ESTE paciente (contribución β·(x − media))."""
