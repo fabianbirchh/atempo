@@ -113,6 +113,7 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 | Revisión de producto y explicabilidad | ✅ Hecha: 13 hallazgos, 12 decisiones, propuestas priorizadas en las issues #20-#31 ([docs/13](docs/13_producto_explicabilidad.md)) |
 | Decisiones del modelo | ✅ Implementadas (M1-M14) y lanzadas de una vez en MareNostrum 5; el modelo definitivo se elige con validación cruzada ([docs/15](docs/15_decisiones_modelo.md)) |
 | Validación con fechas reales | ✅ La regla de sonda detecta el 84 % de las gastrostomías reales (70 % en la misma visita). **El 51 % se hicieron con FVC < 50 %: tarde según las guías** ([informe](reports/validacion_eventos.md)) |
+| App | ✅ Todo junto en `main` (13:15): entrada con login y dos interfaces (equipo clínico / paciente), agenda, vista de unidad, ficha con #21-#24, «pacientes como este» (#28), equidad (#30) y umbral por relación de daños; narrador con Gemini |
 | **Hoy (sábado)** | Reparto en [docs/14](docs/14_plan_sabado.md): **Fabian + Pau** modelo (y ampliarlo) · **Marc + Guillem** app. Congelar a las 17:00; la presentación se decide después |
 
 ## Cómo ejecutarlo

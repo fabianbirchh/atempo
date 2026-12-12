@@ -25,6 +25,7 @@ import agenda  # noqa: E402
 import ui  # noqa: E402
 import vista_paciente  # noqa: E402
 from pegasus import config, db, explain, features, narrator, predict, registry, retrain, viz  # noqa: E402
+from pegasus import evaluate as E  # noqa: E402
 
 # Streamlit no recarga los módulos importados: así los cambios de la interfaz se ven sin reiniciar
 import importlib  # noqa: E402
@@ -714,6 +715,22 @@ elif page == "Ficha":
         st.markdown("<div class='pg-note' style='margin-top:10px'>Factores con más peso en el modelo de Cox "
                     "(LASSO) para este paciente, comparado con un paciente típico.</div>", unsafe_allow_html=True)
 
+        # #28 · «Pacientes como este»: evidencia de casos, sin pasar por el modelo
+        sim_p = res.get("similar")
+        with st.container(border=True):
+            st.markdown("<div class='pg-kpi-label'>Pacientes como este</div>", unsafe_allow_html=True)
+            if sim_p:
+                st.markdown(sim_p["text"])
+                pm, pc = res["prediction"]["p_n_6m"], sim_p.get("p_N_6m")
+                if pc is not None and abs(pm - pc) >= 0.20:
+                    st.warning(f"El modelo ({pm:.0%}) y lo que les pasó a pacientes parecidos ({pc:.0%}) se separan "
+                               "bastante: conviene revisar el caso con calma.")
+                else:
+                    st.caption(f"Coincide con el modelo ({pm:.0%} de sonda a 6 meses). Cifras agregadas de grupos de "
+                               "al menos 30 pacientes; no se guarda ningún paciente.")
+            else:
+                st.caption("No hay suficientes pacientes parecidos en los datos de entrenamiento para dar una cifra.")
+
     with t_exp:
         with st.container(border=True):
             e1, e2 = st.columns([1, 1])
@@ -961,6 +978,12 @@ else:
     if metrics.get("harm_ratio_table"):
         st.caption("Sonda (N) a 6 meses con otras relaciones de daños (más alta = avisa antes, más falsas alarmas):")
         st.dataframe(pd.DataFrame(metrics["harm_ratio_table"]["N"]).round(3), hide_index=True)
+
+    if metrics.get("subgroups"):
+        st.subheader("¿Funciona igual en todos? (equidad, #30)")
+        st.dataframe(E.subgroup_table(metrics["subgroups"]).round(3), hide_index=True)
+        st.caption("Pacientes de prueba por sexo, edad e inicio. Sin cifra si hay menos de "
+                   f"{E.MIN_SUBGROUP_EVENTS} eventos. Si un subgrupo va peor, baja el nivel de confianza de la ficha.")
 
     ev_sel = st.radio("Evento", ["N", "R"], horizontal=True,
                                   format_func=lambda x: {"N": "Nutrición (sonda)", "R": "Respiración (VNI)"}[x]) or "N"
