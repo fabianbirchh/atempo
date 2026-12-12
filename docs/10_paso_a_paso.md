@@ -64,6 +64,8 @@ El código ya está en el repo (commit `d95226c`), pero **lo vamos a recorrer pa
 
 ## Paso 5 · Evaluar como en medicina (no *accuracy*)
 
+> 🧠 **Antes de entrenar con datos reales:** decisiones M1-M12 y registro de experimentos en [15_decisiones_modelo.md](15_decisiones_modelo.md).
+
 - [ ] **5.1 Discriminación:** C-index y AUC a 3, 6 y 12 meses. Responde a: ¿ordena bien quién va antes?
 - [ ] **5.2 Calibración:** cuando dice 30 %, ¿pasa en el 30 % de los casos? Se mira con el gráfico de calibración.
 - [ ] **5.3 Utilidad clínica:** con la curva de decisión, ¿usar el modelo es mejor que intervenir a todos o a nadie?

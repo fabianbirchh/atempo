@@ -81,7 +81,8 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 │   ├── 11_datos_reales.md   ← 📊 PRO-ACT: qué contiene, problemas resueltos, pacientes y eventos
 │   ├── 12_voz_voc_als.md    ← 🎙️ VOC-ALS: ¿la voz avisa antes de que falle la deglución?
 │   ├── 13_producto_explicabilidad.md ← 🧭 revisión de la app: decisiones, propuestas P0/P1/P2
-│   └── 14_plan_sabado.md    ← 📅 sábado: dos parejas (modelo y app), horario y contratos
+│   ├── 14_plan_sabado.md    ← 📅 sábado: dos parejas (modelo y app), horario y contratos
+│   └── 15_decisiones_modelo.md ← 🧠 qué cambiamos en el modelo antes de entrenar y cómo lo medimos
 ├── data/                    ← ⚠ los datos reales NUNCA se suben (ver data/README.md)
 │   └── synthetic/           ← 3.000 pacientes sintéticos con formato PRO-ACT
 ├── src/pegasus/             ← código: datos → eventos → modelo → evaluación · BD · versiones/reentreno · predicción · explicación · narrador
