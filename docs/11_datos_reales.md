@@ -19,7 +19,7 @@ Aquí solo hay **cifras agregadas**. Los datos están en `data/raw/` (local) y n
 | DEATHDATA | 5.509 | | Fallecimiento y día |
 | RILUZOLE | 11.216 | | Riluzol |
 
-Sin usar por ahora: analíticas (149 MB), fuerza muscular, prensión, neurofilamentos (unos 4.000 análisis), brazo de tratamiento, El Escorial, efectos adversos, medicación y antecedentes familiares.
+Usadas después: analíticas (bicarbonato, cloro, albúmina y creatinina, en el modelo final; M10), efectos adversos (para validar los eventos, §4, y probar aspiración o neumonía previas como predictor; M34) y El Escorial (probado y descartado; M34). Sin usar: fuerza muscular, prensión, neurofilamentos (unos 4.000 análisis), brazo de tratamiento, medicación y antecedentes familiares.
 
 ## 2. Problemas encontrados y cómo los resolvemos
 
@@ -57,6 +57,8 @@ Sin usar por ahora: analíticas (149 MB), fuerza muscular, prensión, neurofilam
 | "Necesidad" (secundarios) | pérdida de peso ≥ 10 %: 1.996 · FVC < 50 %: 2.807 |
 
 **Lo más importante para el reto:** entre quienes acaban necesitando las dos cosas, **la respiración se adelanta a la deglución más a menudo** (250 frente a 150). Ese es el escenario en el que la gastrostomía hay que plantearla antes de que la deglución "lo pida".
+
+**¿Se parecen nuestros eventos a los procedimientos reales? (#32)** Cruzamos N con las 278 gastrostomías con fecha de la tabla de acontecimientos adversos ([reports/validacion_eventos.md](../reports/validacion_eventos.md)): la regla detecta el **84 %**, el 70 % en la misma visita (desfase mediano +0,6 meses, porque el ítem 5b la recoge en la visita siguiente). El **95 %** se pusieron cuando aún comían por boca (ítem 3 ≥ 2), así que N refleja la decisión clínica, no solo la necesidad. Y el **51 %** se pusieron con la FVC < 50 % (n = 263): tarde según las guías, que es justo el problema del reto. Para R, el ítem 12 ≤ 3 detecta el 57 % de los 344 fallos respiratorios registrados con escala revisada.
 
 ## 5. Dataset para el modelo (landmarks)
 
