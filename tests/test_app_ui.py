@@ -63,7 +63,7 @@ def ok(at):
     assert not at.exception, at.exception[0].value
 
 
-@pytest.mark.parametrize("page", ["Agenda", "Pacientes", "Unidad", "Ficha", "Nueva visita", "Nuevo paciente", "Modelo"])
+@pytest.mark.parametrize("page", ["Agenda", "Pacientes", "Ficha", "Nueva visita", "Nuevo paciente"])
 def test_pantallas_cargan(page):
     at = fresh(page)
     at.run()
@@ -173,3 +173,11 @@ def test_credenciales_de_otro_perfil_no_valen():
     import acceso
     assert acceso.check("doctor", "123", "paciente") is None
     assert acceso.check("Doctor@x.cat", "123", "clinico")["role"] == "clinico"
+
+
+def test_agenda_incluye_lo_de_la_unidad():
+    at = fresh("Agenda")
+    at.run()
+    ok(at)
+    txt = " ".join(m.value for m in at.markdown)
+    assert "Adelantar la visita" in txt and "Qué habrá que preparar" in txt

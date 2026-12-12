@@ -4,7 +4,7 @@ La app tiene **dos interfaces**, que se eligen arriba en la barra lateral:
 
 | Interfaz | Para quién | Dónde está el código | Qué muestra |
 |---|---|---|---|
-| **Equipo clínico** | Neuróloga, enfermera gestora de casos, unidad | `app/app.py` (+ `app/ui.py`, `app/agenda.py`) | Agenda, Pacientes, Unidad, Ficha, Nueva visita, Nuevo paciente, Modelo |
+| **Equipo clínico** | Neuróloga, enfermera gestora de casos, unidad | `app/app.py` (+ `app/ui.py`, `app/agenda.py`) | Agenda (con «Próximas semanas»), Nueva visita, Pacientes, Ficha, Nuevo paciente |
 | **Paciente** | La persona y su familia, **en la consulta** (D1) | `app/vista_paciente.py` | Qué significa, cuándo hablarlo, qué es la gastrostomía, preguntas, qué observar, números solo si los pide (pictograma, D3), texto para la familia, hoja para casa |
 
 Desde la ficha, el botón **«Vista del paciente»** abre la misma persona en la interfaz del paciente.
@@ -15,7 +15,7 @@ Desde la ficha, el botón **«Vista del paciente»** abre la misma persona en la
 2. **Ficha**: recomendación, qué ha cambiado, fiabilidad, riesgo de la gastrostomía según la FVC (> 50 % bajo · 30-50 % moderado · < 30 % alto), retraso diagnóstico.
 3. **Nueva visita** en el orden de la consulta: ① ALSFRS-R ② función respiratoria ③ nutrición (IMC y cambio de peso) ④ plan: decisión, derivaciones y **próxima revisión, que se cita sola en la agenda** (4, 6 o 12 semanas según el semáforo, o la que elija el médico).
 4. **Vista del paciente** para explicárselo.
-5. **Unidad**: reunión semanal (carga de gastrostomías y ventanas que se cierran antes de la próxima visita).
+5. **Próximas semanas** (debajo de la agenda): a quién adelantar la visita y cuántas gastrostomías y VNI habrá que preparar. La pantalla Modelo ya no está en el menú (`?vista=modelo`).
 
 ## Enganches para Guillem (`app/ui_clinico.py` y `src/pegasus/db.py`)
 
