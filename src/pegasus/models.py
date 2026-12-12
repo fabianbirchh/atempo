@@ -59,8 +59,11 @@ class Preprocessor:
       - `interactions`: productos centrados → columna `<a>__x__<b>`.
     """
 
-    MISSING_FLAGS = {"fvc_missing": "fvc_last", "weight_missing": "weight_loss_pct",
-                     "lab_missing": "bicarbonate"}
+    # Sin "lab_missing": en PRO-ACT «no tener analítica» bajaba el riesgo de VNI (HR 0,77), una huella
+    # de cómo recogía analíticas cada ensayo. En la consulta faltarán a menudo: un dato que falta no
+    # puede bajar el riesgo. Sin analítica se imputa el valor típico (decisión M17, docs/15).
+    MISSING_FLAGS = {"fvc_missing": "fvc_last", "weight_missing": "weight_loss_pct"}
+    FLAG_SOURCES = {**MISSING_FLAGS, "lab_missing": "bicarbonate"}   # para leer modelos antiguos
 
     def __init__(self, features: list[str], splines: bool = False, interactions: bool = False):
         self.features = list(features)
@@ -96,7 +99,7 @@ class Preprocessor:
         X = df[self.features].astype(float).clip(self.lo_, self.hi_, axis=1)
         X = X.fillna(self.median_)
         for f in self.flags_:
-            X[f] = df[self.MISSING_FLAGS[f]].isna().astype(float).values
+            X[f] = df[self.FLAG_SOURCES[f]].isna().astype(float).values
         for v, k in getattr(self, "knots_", {}).items():
             X[f"{v}__rcs"] = _rcs_term(X[v].to_numpy(float), k)
         for a, b in getattr(self, "inter_", []):
@@ -246,6 +249,15 @@ class CompetingCox:
         return pd.DataFrame(rows)
 
 
+def _apply_recal(p: np.ndarray, recal: tuple | None) -> np.ndarray:
+    """Recalibración logística (a + b·logit p); la misma que aplica predict.py a las curvas."""
+    if not recal:
+        return p
+    a, b = recal
+    pp = np.clip(p, 1e-6, 1 - 1e-6)
+    return 1 / (1 + np.exp(-(a + b * np.log(pp / (1 - pp)))))
+
+
 def _horizon_index(months: float) -> int:
     return int(np.searchsorted(GRID_DAYS, months * DPM + 1e-6, side="right") - 1)
 
@@ -294,11 +306,12 @@ class CauseSpecificCox:
     def predict_cumulative_incidence(self, df: pd.DataFrame,
                                      horizons_months=tuple(config.HORIZONS_MONTHS)) -> pd.DataFrame:
         c = self.curves(df)
+        recal = getattr(self, "recal_", None) or {}
         out = {}
         for h in horizons_months:
             j = _horizon_index(h)
-            out[f"p_N_{h}m"] = c["N"][:, j]
-            out[f"p_R_{h}m"] = c["R"][:, j]
+            out[f"p_N_{h}m"] = _apply_recal(c["N"][:, j], recal.get("N"))
+            out[f"p_R_{h}m"] = _apply_recal(c["R"][:, j], recal.get("R"))
         out["p_r_before_n"] = self.p_r_before_n(df).to_numpy()
         return pd.DataFrame(out, index=df.index)
 

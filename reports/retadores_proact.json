@@ -1,0 +1,392 @@
+{
+ "data": "raw",
+ "spec": "L",
+ "pen": 0.005,
+ "boot_models": 50,
+ "grid": {
+  "boosting": [
+   {
+    "learning_rate": 0.05,
+    "max_leaf_nodes": 15,
+    "max_iter": 600,
+    "l2_regularization": 1.0
+   },
+   {
+    "learning_rate": 0.05,
+    "max_leaf_nodes": 31,
+    "max_iter": 600,
+    "l2_regularization": 1.0
+   },
+   {
+    "learning_rate": 0.1,
+    "max_leaf_nodes": 7,
+    "max_iter": 400,
+    "l2_regularization": 0.0
+   }
+  ],
+  "bosque": [
+   {
+    "n_estimators": 200,
+    "min_samples_leaf": 15,
+    "max_features": "sqrt"
+   },
+   {
+    "n_estimators": 200,
+    "min_samples_leaf": 50,
+    "max_features": 0.33
+   }
+  ]
+ },
+ "tuning": [
+  {
+   "kind": "boosting",
+   "i": 0,
+   "event": "N",
+   "c_val": 0.847059215293099,
+   "seconds": 3.542034864425659
+  },
+  {
+   "kind": "boosting",
+   "i": 0,
+   "event": "R",
+   "c_val": 0.776950890457799,
+   "seconds": 2.700766086578369
+  },
+  {
+   "kind": "boosting",
+   "i": 1,
+   "event": "N",
+   "c_val": 0.8431842488974235,
+   "seconds": 4.876162052154541
+  },
+  {
+   "kind": "boosting",
+   "i": 1,
+   "event": "R",
+   "c_val": 0.7728692569747393,
+   "seconds": 3.8692054748535156
+  },
+  {
+   "kind": "boosting",
+   "i": 2,
+   "event": "N",
+   "c_val": 0.8424812977839199,
+   "seconds": 1.9048337936401367
+  },
+  {
+   "kind": "boosting",
+   "i": 2,
+   "event": "R",
+   "c_val": 0.7799906621856545,
+   "seconds": 1.5547127723693848
+  },
+  {
+   "kind": "bosque",
+   "i": 0,
+   "event": "N",
+   "c_val": 0.8584437092228266,
+   "seconds": 212.69626927375793
+  },
+  {
+   "kind": "bosque",
+   "i": 0,
+   "event": "R",
+   "c_val": 0.7757062891359044,
+   "seconds": 63.56388020515442
+  },
+  {
+   "kind": "bosque",
+   "i": 1,
+   "event": "N",
+   "c_val": 0.8590145195034258,
+   "seconds": 376.67615842819214
+  },
+  {
+   "kind": "bosque",
+   "i": 1,
+   "event": "R",
+   "c_val": 0.7736726913057261,
+   "seconds": 116.11413669586182
+  }
+ ],
+ "chosen": [
+  {
+   "kind": "boosting",
+   "event": "N",
+   "params": {
+    "learning_rate": 0.05,
+    "max_leaf_nodes": 15,
+    "max_iter": 600,
+    "l2_regularization": 1.0
+   },
+   "seconds": 3.8689775466918945
+  },
+  {
+   "kind": "boosting",
+   "event": "R",
+   "params": {
+    "learning_rate": 0.1,
+    "max_leaf_nodes": 7,
+    "max_iter": 400,
+    "l2_regularization": 0.0
+   },
+   "seconds": 1.5350666046142578
+  },
+  {
+   "kind": "bosque",
+   "event": "N",
+   "params": {
+    "n_estimators": 200,
+    "min_samples_leaf": 50,
+    "max_features": 0.33
+   },
+   "seconds": 82.04772305488586
+  },
+  {
+   "kind": "bosque",
+   "event": "R",
+   "params": {
+    "n_estimators": 200,
+    "min_samples_leaf": 15,
+    "max_features": "sqrt"
+   },
+   "seconds": 13.92989444732666
+  }
+ ],
+ "test": [
+  {
+   "modelo": "Atempo (Cox por causa + LASSO)",
+   "C_N": 0.8822442219050144,
+   "IPA_N_6m": 0.2712110434991908,
+   "pendiente_calib_N": 1.2878044741361063,
+   "C_R": 0.7837569660434782,
+   "IPA_R_6m": 0.12982481116060296,
+   "pendiente_calib_R": 1.1392798050140414,
+   "explicable": "s\u00ed (HR por variable)"
+  },
+  {
+   "modelo": "Gradient boosting (estilo XGBoost, evento a 6 m)",
+   "C_N": 0.8838576482083432,
+   "IPA_N_6m": 0.2854965059202218,
+   "pendiente_calib_N": 0.9776272675929439,
+   "C_R": 0.7670497791728424,
+   "IPA_R_6m": 0.11033198789877796,
+   "pendiente_calib_R": 0.7849898223527128,
+   "explicable": "no (cientos de \u00e1rboles)"
+  },
+  {
+   "modelo": "Bosque aleatorio de supervivencia",
+   "C_N": 0.8892067106511583,
+   "IPA_N_6m": 0.28433990453461355,
+   "pendiente_calib_N": 1.2831712136228826,
+   "C_R": 0.7861425674855702,
+   "IPA_R_6m": 0.1411583929182506,
+   "pendiente_calib_R": 1.1282212923818546,
+   "explicable": "no (cientos de \u00e1rboles)"
+  }
+ ],
+ "ci": [
+  {
+   "metrica": "cox_c_N",
+   "IC_inf": 0.869104286687133,
+   "IC_sup": 0.896036192873821
+  },
+  {
+   "metrica": "cox_ipa_N",
+   "IC_inf": 0.23187466498715756,
+   "IC_sup": 0.30447474859427354
+  },
+  {
+   "metrica": "cox_c_R",
+   "IC_inf": 0.7592948481939211,
+   "IC_sup": 0.8057630793266594
+  },
+  {
+   "metrica": "cox_ipa_R",
+   "IC_inf": 0.08216314566192431,
+   "IC_sup": 0.17294880301251073
+  },
+  {
+   "metrica": "boosting_c_N",
+   "IC_inf": 0.8704229284131126,
+   "IC_sup": 0.8956245339284483
+  },
+  {
+   "metrica": "boosting_ipa_N",
+   "IC_inf": 0.23647014928329482,
+   "IC_sup": 0.3319434963158858
+  },
+  {
+   "metrica": "boosting_c_R",
+   "IC_inf": 0.7449051044115833,
+   "IC_sup": 0.7887474069801133
+  },
+  {
+   "metrica": "boosting_ipa_R",
+   "IC_inf": 0.04860471271911648,
+   "IC_sup": 0.16912850359997744
+  },
+  {
+   "metrica": "bosque_c_N",
+   "IC_inf": 0.8765923889801954,
+   "IC_sup": 0.8999630211960344
+  },
+  {
+   "metrica": "bosque_ipa_N",
+   "IC_inf": 0.24621461163964897,
+   "IC_sup": 0.31924946294138046
+  },
+  {
+   "metrica": "bosque_c_R",
+   "IC_inf": 0.7649464445483111,
+   "IC_sup": 0.8081389193317461
+  },
+  {
+   "metrica": "bosque_ipa_R",
+   "IC_inf": 0.09289698185553201,
+   "IC_sup": 0.1848505021338099
+  },
+  {
+   "metrica": "dif_boosting_c_N",
+   "IC_inf": -0.004687638789283638,
+   "IC_sup": 0.008529361806555696
+  },
+  {
+   "metrica": "dif_boosting_ipa_N",
+   "IC_inf": -0.012001034885743004,
+   "IC_sup": 0.03858466310933448
+  },
+  {
+   "metrica": "dif_boosting_c_R",
+   "IC_inf": -0.032221280004570224,
+   "IC_sup": -0.0026137942254149536
+  },
+  {
+   "metrica": "dif_boosting_ipa_R",
+   "IC_inf": -0.056031104889798275,
+   "IC_sup": 0.015897168362403583
+  },
+  {
+   "metrica": "dif_bosque_c_N",
+   "IC_inf": 0.0010402539121690869,
+   "IC_sup": 0.012682830647567747
+  },
+  {
+   "metrica": "dif_bosque_ipa_N",
+   "IC_inf": -0.0033418868157084054,
+   "IC_sup": 0.028129550466419555
+  },
+  {
+   "metrica": "dif_bosque_c_R",
+   "IC_inf": -0.007891617935417462,
+   "IC_sup": 0.014127271392026502
+  },
+  {
+   "metrica": "dif_bosque_ipa_R",
+   "IC_inf": -0.006355493240321286,
+   "IC_sup": 0.03156528470581178
+  }
+ ],
+ "band_width_6m": {
+  "N": 0.028484827011635697,
+  "R": 0.06518579560250877
+ },
+ "selection_frequency": {
+  "N": {
+   "age": 1.0,
+   "bulbar_onset": 1.0,
+   "months_since_onset": 1.0,
+   "q3": 1.0,
+   "bulbar": 1.0,
+   "weight_loss_pct": 1.0,
+   "fvc_last": 1.0,
+   "old_scale": 1.0,
+   "bmi": 0.98,
+   "weight_slope": 0.94,
+   "creatinine": 0.94,
+   "dfs": 0.88,
+   "chloride": 0.76,
+   "kings_regions": 0.74,
+   "fvc_slope": 0.64,
+   "riluzole": 0.62,
+   "fvc_min": 0.58,
+   "fvc_missing": 0.54,
+   "orthopnea": 0.46,
+   "slope_total": 0.44,
+   "fine": 0.42,
+   "albumin": 0.42,
+   "dyspnea": 0.34,
+   "slope_resp12": 0.26,
+   "bicarbonate": 0.24,
+   "male": 0.14,
+   "weight_missing": 0.12,
+   "lab_missing": 0.08,
+   "slope_bulbar": 0.06,
+   "diag_delay_months": 0.02,
+   "gross": 0.02
+  },
+  "R": {
+   "age": 1.0,
+   "kings_regions": 1.0,
+   "fvc_slope": 1.0,
+   "fvc_last": 1.0,
+   "orthopnea": 1.0,
+   "dyspnea": 1.0,
+   "creatinine": 1.0,
+   "lab_missing": 1.0,
+   "chloride": 1.0,
+   "male": 0.98,
+   "dfs": 0.98,
+   "bmi": 0.98,
+   "gross": 0.96,
+   "fvc_missing": 0.88,
+   "q3": 0.8,
+   "months_since_onset": 0.7,
+   "fine": 0.68,
+   "bicarbonate": 0.66,
+   "weight_loss_pct": 0.5,
+   "slope_total": 0.5,
+   "weight_slope": 0.44,
+   "albumin": 0.34,
+   "weight_missing": 0.34,
+   "bulbar_onset": 0.24,
+   "diag_delay_months": 0.22,
+   "bulbar": 0.2,
+   "riluzole": 0.18,
+   "slope_resp12": 0.06,
+   "slope_bulbar": 0.04,
+   "fvc_min": 0.02
+  }
+ },
+ "boosting_importance": {
+  "N": {
+   "bulbar": 0.1348,
+   "q3": 0.0081,
+   "fvc_last": 0.0078,
+   "diag_delay_months": 0.0077,
+   "weight_loss_pct": 0.0066,
+   "dfs": 0.0062,
+   "fvc_min": 0.0062,
+   "bmi": 0.0044,
+   "slope_bulbar": 0.0041,
+   "age": 0.0039,
+   "gross": 0.0039,
+   "fine": 0.0036
+  },
+  "R": {
+   "fvc_last": 0.0641,
+   "creatinine": 0.0185,
+   "dfs": 0.0141,
+   "age": 0.0098,
+   "weight_loss_pct": 0.0094,
+   "fvc_min": 0.009,
+   "dyspnea": 0.0068,
+   "chloride": 0.0064,
+   "slope_resp12": 0.0062,
+   "orthopnea": 0.0048,
+   "diag_delay_months": 0.0034,
+   "kings_regions": 0.0032
+  }
+ },
+ "seconds": 999
+}

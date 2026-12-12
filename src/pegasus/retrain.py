@@ -45,11 +45,41 @@ def evaluate_model(model, test: pd.DataFrame, train: pd.DataFrame) -> dict:
     return {ev: E.evaluate_event(test, p, ev, train) for ev in ["N", "R"]}
 
 
+def _oof_fold(train: pd.DataFrame, tr, va, penalizer, spec) -> pd.DataFrame:
+    m = models.CauseSpecificCox(penalizer=penalizer, spec=spec).fit(train.iloc[tr])
+    return m.predict_cumulative_incidence(train.iloc[va], [6]).assign(_row=va)
+
+
+def oof_recalibration(train: pd.DataFrame, penalizer: float, spec: dict | None, folds: int = 5,
+                      n_jobs: int = 1, horizon_months: int = 6) -> tuple[dict, dict]:
+    """Recalibración logística (intercepto y pendiente) del riesgo a 6 meses estimada con
+    predicciones FUERA DE PLIEGUE del entrenamiento (validación cruzada por paciente): corrige
+    que el modelo sea tímido o extremo sin mirar la prueba."""
+    from joblib import Parallel, delayed
+    from sklearn.linear_model import LogisticRegression
+    parts = Parallel(n_jobs=min(n_jobs, folds))(delayed(_oof_fold)(train, tr, va, penalizer, spec)
+                                                for tr, va in models.cv_folds(train, folds))
+    p = pd.concat(parts).sort_values("_row")
+    p.index = train.index[p["_row"].to_numpy()]
+    recal, info = {}, {}
+    for ev in ["N", "R"]:
+        m, t, s = E._ts(train, ev)
+        h = horizon_months * DPM
+        known = (t >= h - 1) | (s != 0)
+        y = ((t <= h) & (s == 1))[known].astype(int)
+        pp = np.clip(p.loc[m.to_numpy(), f"p_{ev}_6m"].to_numpy()[known], 1e-4, 1 - 1e-4)
+        lr = LogisticRegression(C=1e6).fit(np.log(pp / (1 - pp)).reshape(-1, 1), y)
+        recal[ev] = (float(lr.intercept_[0]), float(lr.coef_[0, 0]))
+        info[ev] = {"intercepto": round(recal[ev][0], 3), "pendiente": round(recal[ev][1], 3)}
+    return recal, info
+
+
 def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | None = None,
                        tune: bool = False, extra_train: pd.DataFrame | None = None,
                        split: tuple[pd.DataFrame, pd.DataFrame] | None = None,
                        verbose: bool = True, spec: dict | None = None, one_se: bool = False,
-                       n_jobs: int = 1) -> tuple[models.CauseSpecificCox, dict]:
+                       n_jobs: int = 1, oof_recal: bool = False,
+                       recal_min_dev: float = 0.10) -> tuple[models.CauseSpecificCox, dict]:
     """Entrena el modelo principal y lo compara con la línea base y con Lizio 2026.
 
     Devuelve (modelo, métricas). Las métricas solo contienen valores AGREGADOS
@@ -69,6 +99,11 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
     penalizer = penalizer or 0.02
 
     main = models.CauseSpecificCox(penalizer=penalizer, spec=spec).fit(train)
+    if oof_recal:   # M18: recalibración con predicciones fuera de pliegue del ENTRENAMIENTO
+        recal, recal_info = oof_recalibration(train, penalizer, spec, n_jobs=n_jobs)
+        # Solo se recalibra un evento si su pendiente fuera de pliegue se aleja de 1 más de recal_min_dev
+        main.recal_ = {ev: r for ev, r in recal.items() if abs(r[1] - 1) > recal_min_dev}
+        log(f"Recalibración fuera de pliegue: {recal_info} → se aplica a {sorted(main.recal_) or 'ninguno'}")
     # Explicabilidad guardada con el modelo (solo cifras agregadas, ningún paciente):
     main.reference_ = insights.build_reference(train)        # #22 «lo típico» por meses de evolución
     main.similar_ = similar.build(train)                     # #28 «pacientes como este»

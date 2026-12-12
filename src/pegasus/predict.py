@@ -77,9 +77,18 @@ def _uncertainty(model, row):
         return None
     from .challengers import uncertainty_band
     try:
-        return uncertainty_band(ens, row)
+        band = uncertainty_band(ens, row)
     except Exception:   # nunca romper la ficha por la banda
         return None
+    recal = getattr(model, "recal_", {}) or {}
+    for ev, rc in recal.items():   # misma recalibración que la curva principal
+        if ev in band:
+            band[ev]["lo"] = _apply_recal(np.array(band[ev]["lo"]), rc).tolist()
+            band[ev]["hi"] = _apply_recal(np.array(band[ev]["hi"]), rc).tolist()
+            for h in (3, 6, 12):
+                lo, hi = band[ev][f"{h}m"]
+                band[ev][f"{h}m"] = (float(_apply_recal(np.array([lo]), rc)[0]), float(_apply_recal(np.array([hi]), rc)[0]))
+    return band
 
 
 def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = None,

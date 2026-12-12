@@ -62,6 +62,25 @@
 | **M11** | ✅ Hecho: fechas reales de gastrostomía y de fallo respiratorio para **validar** los eventos (no para entrenar). Resultado en [reports/validacion_eventos.md](../reports/validacion_eventos.md): de 278 gastrostomías reales durante el seguimiento, nuestra regla detecta el **84 %**, el **70 % en la misma visita**; el **95 %** se hicieron cuando el paciente aún comía por boca (ítem 3 ≥ 2) y el **51 % con FVC < 50 %** (tarde según las guías). `tools/validate_events.py` | [#32](https://github.com/fabianbirchh/atempo/issues/32) |
 | **M12** | Rendimiento por subgrupos (sexo, edad, inicio) | [#30](https://github.com/fabianbirchh/atempo/issues/30) |
 
+### 🔧 Ajustes tras revisar el modelo final (v6)
+
+| # | Decisión | Por qué | Resultado en prueba |
+|---|---|---|---|
+| **M17** | **Quitar el indicador «sin analítica reciente»** | El modelo aprendió que no tener analítica **baja** el riesgo de VNI (HR 0,77): una huella de cómo recogía analíticas cada ensayo. En la consulta faltarán a menudo y el modelo infravaloraría el riesgo de forma sistemática. **Un dato que falta no puede bajar el riesgo**: sin analítica se usa el valor típico | VNI igual o algo mejor (C 0,784 → 0,785; IPA 0,130 → 0,133); sonda sin cambios |
+| **M18** | **Recalibración con predicciones fuera de pliegue** (solo si la pendiente se aleja de 1 más de 0,1) | El modelo era algo tímido en los extremos (pendiente > 1). Se estima con validación cruzada dentro del entrenamiento (sin mirar la prueba) y se aplica al evento que lo necesita: sonda (1,13) sí, VNI (1,10) no | Sonda: pendiente a 6 m 1,29 → 1,14 y a 12 m 1,16 → 1,02; IPA 0,271 → 0,276 (6 m) y 0,326 → 0,377 (12 m); sensibilidad en el umbral del 20 % 63 % → **69 %**. *Transparencia: también miramos en prueba la recalibración de VNI y no habría ayudado; la regla de 0,1 ya la dejaba fuera* |
+
+### 🥊 Retadores (M7): ¿gana la IA compleja?
+
+Misma prueba, IC 95 % bootstrap por paciente de la diferencia con el Cox ([informe](../reports/retadores_proact.md)):
+
+| Modelo | C-index sonda | C-index VNI | IPA sonda / VNI 6 m | ¿Explicable? |
+|---|---|---|---|---|
+| **Atempo (Cox + LASSO)** | **0,882** | **0,784** | 0,271 / 0,130 | **Sí** (HR por variable) |
+| Gradient boosting (estilo XGBoost) | 0,884 (Δ +0,002, IC −0,005 a 0,009) | 0,767 (**Δ −0,017**, IC −0,032 a −0,003) | 0,285 / 0,110 | No |
+| Bosque aleatorio de supervivencia | 0,889 (Δ +0,007, IC 0,001 a 0,013) | 0,786 (Δ +0,002, IC −0,008 a 0,014) | 0,284 / 0,141 | No |
+
+**Conclusión:** la IA compleja gana como mucho **0,007 en sonda** (el bosque) y **nada en VNI** (el boosting incluso pierde). Lo que hay en los datos ya lo captura un modelo que el médico puede leer variable a variable. **Nos quedamos con el Cox.** La estabilidad de la selección (50 remuestreos) está en el mismo informe: deglución, bulbar, FVC, edad y peso entran siempre en el de sonda; disnea, ortopnea, FVC y su pendiente, siempre en el de VNI.
+
 ## Líneas futuras (se cuentan en Devpost, no se hacen ahora)
 
 - **El Escorial** (certeza diagnóstica) como variable: falta en muchos pacientes de PRO-ACT y hay que unificar versiones de los criterios.
