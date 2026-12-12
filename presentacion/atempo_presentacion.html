@@ -113,6 +113,9 @@ table.tb tr:first-child td{border-top:none}
 .q-k{flex:none;font-size:13.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--red)}
 .q-t{font:800 40px/1.15 'Plus Jakarta Sans',Inter,sans-serif;letter-spacing:-.03em;color:var(--ink)}
 .q-t em{font-style:normal;color:var(--red)}
+.bb-m{flex:none;display:flex;flex-direction:column;align-items:flex-start;padding:0 18px;border-left:1px solid var(--line)}
+.bb-m span{font-size:14px;color:var(--muted)}
+.bb-m b{font:800 30px 'Plus Jakarta Sans',Inter,sans-serif;letter-spacing:-.02em;color:var(--ink)}
 #hint{position:fixed;left:14px;bottom:10px;font:500 12px Inter;color:#64748B;z-index:30;transition:opacity .4s}
 </style>
 </head>
@@ -230,7 +233,7 @@ table.tb tr:first-child td{border-top:none}
 <section class="slide" data-step="Resultats">
   <div class="kicker a" style="--i:0">Resultats · 1.885 pacients que el model no havia vist mai</div>
   <h2 class="a" style="--i:1">Millor que el model publicat més recent, i avisa mesos abans.</h2>
-  <div class="row" style="margin-top:34px">
+  <div class="row" style="margin-top:26px">
     <div class="card fill a" style="--i:2">
       <div class="lab">Menjar · C-index</div>
       <div class="bars" style="margin-top:18px">
@@ -250,7 +253,14 @@ table.tb tr:first-child td{border-top:none}
       <div class="card a" style="--i:5"><div class="lab">FVC en el moment de l'avís</div><div class="big"><span data-count="57">0</span> % <span style="font-size:26px;color:var(--muted)">vs 51 %</span></div><div class="sub">avisa amb la respiració encara per sobre del 50 %</div></div>
     </div>
   </div>
-  <div class="src">Font: <code>reports/modelo_final_proact.md</code> · <code>reports/aviso_temprano_proact.md</code> · model v8 · IC per bootstrap</div>
+  <div class="card a bb" style="--i:6;margin-top:18px;display:flex;align-items:center;gap:30px;padding:18px 30px">
+    <div class="lab" style="flex:none;width:190px">I les caixes negres?</div>
+    <div class="bb-m"><span>Random Forest</span><b>0,89</b></div>
+    <div class="bb-m"><span>XGBoost</span><b>0,88</b></div>
+    <div class="bb-m"><span>Atempo (Cox)</span><b style="color:var(--red)">0,88</b></div>
+    <p class="t" style="flex:1;margin-left:10px"><b>Mateix nivell</b> en menjar; en respirar, Cox supera XGBoost. Triem Cox perquè <b style="color:var(--red)">explica cada decisió</b> al metge.</p>
+  </div>
+  <div class="src">Font: <code>reports/modelo_final_proact.md</code> · <code>reports/aviso_temprano_proact.md</code> · <code>reports/retadores_proact.md</code> · IC per bootstrap</div>
 </section>
 
 <!-- 6 · Decisió -->
