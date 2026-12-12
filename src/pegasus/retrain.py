@@ -25,12 +25,14 @@ def landmarks_for_source(source: str | None = None, use_cache: bool = True) -> p
     (carpeta que NO se sube a GitHub)."""
     source = source or config.DATA_SOURCE
     suffix = "" if config.R_DEFINITION == "item12" else f"_{config.R_DEFINITION}"
-    cache = config.PROCESSED_DIR / f"landmarks_{source}{suffix}.pkl"
+    suffix += "" if config.EVENT_CONFIRM else "_noconfirm"
+    cache = config.PROCESSED_DIR / f"landmarks_{source}{suffix}_v2.pkl"   # v2: variables de docs/15
     if use_cache and cache.exists():
         return pd.read_pickle(cache)
     d = load.load_all(config.ROOT / "data" / source)
     ev = events.build_event_table(d["alsfrs"], d["fvc"], d["patients"], d["weight"])
-    lm = features.build_landmark_dataset(d["alsfrs"], d["fvc"], d["weight"], d["patients"], ev)
+    lm = features.build_landmark_dataset(d["alsfrs"], d["fvc"], d["weight"], d["patients"], ev,
+                                         d.get("labs"))
     config.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     lm.to_pickle(cache)
     return lm
@@ -46,7 +48,8 @@ def evaluate_model(model, test: pd.DataFrame, train: pd.DataFrame) -> dict:
 def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | None = None,
                        tune: bool = False, extra_train: pd.DataFrame | None = None,
                        split: tuple[pd.DataFrame, pd.DataFrame] | None = None,
-                       verbose: bool = True) -> tuple[models.CauseSpecificCox, dict]:
+                       verbose: bool = True, spec: dict | None = None, one_se: bool = False,
+                       n_jobs: int = 1) -> tuple[models.CauseSpecificCox, dict]:
     """Entrena el modelo principal y lo compara con la línea base y con Lizio 2026.
 
     Devuelve (modelo, métricas). Las métricas solo contienen valores AGREGADOS
@@ -62,10 +65,10 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
     tuning = None
     if tune:
         log("Eligiendo la fuerza de LASSO (validación cruzada por paciente)…")
-        penalizer, tuning = models.choose_penalizer(train)
+        penalizer, tuning = models.choose_penalizer(train, spec=spec, one_se=one_se, n_jobs=n_jobs)
     penalizer = penalizer or 0.02
 
-    main = models.CauseSpecificCox(penalizer=penalizer).fit(train)
+    main = models.CauseSpecificCox(penalizer=penalizer, spec=spec).fit(train)
     base = models.BaselineModel().fit(train)
     lizio = models.LizioAFPM().fit(train)
     log(f"Modelos ajustados en {time.time() - t0:.0f} s")
@@ -101,6 +104,8 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
     metrics = {
         "data_source": data_source,
         "r_definition": config.R_DEFINITION,
+        "event_confirm": config.EVENT_CONFIRM,
+        "spec": main.spec,
         "penalizer": penalizer,
         "tuning": None if tuning is None else tuning.to_dict("records"),
         "n_train_patients": int(train["subject_id"].nunique()),
@@ -116,7 +121,7 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
         "decision_curve": {f"{ev}_6m": E.decision_curve(test, p_main[f"p_{ev}_6m"], ev, 6).to_dict("records")
                            for ev in ["N", "R"]},
         "summary": main.summary().to_dict("records"),
-        "train_feature_stats": train[features.FEATURES].describe().loc[["mean", "std"]].to_dict(),
+        "train_feature_stats": train[[f for f in main.features if f in train]].describe().loc[["mean", "std"]].to_dict(),
         "seconds": round(time.time() - t0, 1),
     }
     if data_source == "synthetic":   # solo para datos sintéticos: la demo usa pacientes no vistos

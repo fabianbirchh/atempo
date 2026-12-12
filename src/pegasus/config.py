@@ -31,6 +31,7 @@ FILES = {
     "death": "PROACT_DEATHDATA.csv",
     "riluzole": "PROACT_RILUZOLE.csv",
     "svc": "PROACT_SVC.csv",
+    "labs": "PROACT_LABS.csv",
 }
 
 DAYS_PER_MONTH = 30.44
