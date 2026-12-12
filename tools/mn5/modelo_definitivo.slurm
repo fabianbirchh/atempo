@@ -9,8 +9,8 @@
 # Resultados: runs/def_<job>/reports/experimentos_raw.{md,json} y runs/def_<job>/models/.
 #SBATCH --job-name=pegasus-def
 #SBATCH --account=nct_404
-#SBATCH --qos=gp_training
-#SBATCH --time=03:00:00
+#SBATCH --qos=gp_debug
+#SBATCH --time=02:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=112

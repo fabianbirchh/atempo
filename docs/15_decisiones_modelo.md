@@ -38,6 +38,12 @@
 |---|---|---|---|
 | **M13** | **Variables de duración:** meses desde que la deglución empezó a fallar (ítem 3 < 4) y meses con FVC < 80 % | Dos pacientes con el mismo ítem 3 = 3 no están igual si uno lleva así 1 mes y otro 10. La escala es una foto; la duración añade la película. Es información que el clínico usa ("¿desde cuándo le cuesta tragar?") y que ningún modelo publicado de PEG usa | `features.patient_features`: solo con visitas ≤ la actual; 0 si nunca ha pasado. Entran como candidatas y el LASSO decide |
 
+### ⚖️ Castigar más llegar tarde, sin estropear las probabilidades (M14)
+
+| # | Decisión | Por qué | Cómo |
+|---|---|---|---|
+| **M14** | **El modelo se entrena "honesto"; el castigo a los fallos va en el umbral, como relación de daños explícita** | Si se entrena castigando más los fallos, las probabilidades dejan de ser reales (cuando diga 30 % ya no pasará en un 30 %), y el médico y el paciente deciden con esa cifra. La teoría de la decisión separa las dos cosas: estimar el riesgo y decidir con él (Pauker y Kassirer 1980; Vickers y Elkin 2006, curva de decisión). Un número que el clínico entiende ("llegar tarde es 4 veces peor") es más explicable que "sensibilidad ≥ 85 %" | Umbral = 1 / (1 + relación). **Por defecto 4 → 20 %**: llegar tarde (gastrostomía con FVC < 50 %, más riesgo en el procedimiento, desnutrición) frente a plantearla antes (una conversación y una valoración, poco daño). Ajustable en la barra lateral de la app (1-9). El informe da sensibilidad, especificidad, VPP, VPN y beneficio neto para 2, 3, 4, 6 y 9, y la regla antigua de sensibilidad ≥ 85 % como comprobación. `config.HARM_RATIO`, `config.THRESHOLD_RULE` |
+
 ### 🥈 Para saber si dejamos rendimiento sobre la mesa
 
 | # | Decisión | Por qué | Cómo |
@@ -57,7 +63,8 @@
 ## Lo que NO hacemos (y por qué)
 
 - **Deep learning o modelos conjuntos complejos:** perderíamos la explicabilidad y el tiempo, sin ganancia demostrada con este tamaño de datos.
-- **Ajustar el umbral del semáforo mirando la prueba:** se fija en entrenamiento (sensibilidad ≥ 85 %) y punto.
+- **Ajustar el umbral del semáforo mirando la prueba:** sale de la relación de daños (un supuesto clínico declarado antes de ver resultados), no de lo que mejor queda en prueba.
+- **Entrenar castigando más los falsos negativos:** descalibra las probabilidades (ver M14).
 - **Añadir variables sin medir si aportan:** cada cambio se compara contra el anterior.
 - **Usar como variable los ítems que definen los eventos** (5 y 12): sería hacer trampa.
 - **Usar las fechas reales de PEG como variable:** solo validan.
@@ -110,6 +117,7 @@ Se rellena con `reports/experimentos_raw.md` cuando acabe el trabajo del MareNos
 | M3 · ítems bulbares por separado | El habla suele ser el primer síntoma bulbar en empeorar ([Sci Rep 2022](https://link.springer.com/10.1038/s41598-022-19651-1)); el ítem 3 ≤ 3 tiene sensibilidad 79 % frente a videofluoroscopia ([PMC10965990](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10965990/)) |
 | M4 · efectos curvos | Las guías usan umbrales de FVC (PEG con FVC > 50 %, AAN/EFNS): el riesgo no es lineal cerca del umbral |
 | M5 · regla de 1 EE | Breiman et al. 1984; Hastie, Tibshirani y Friedman, *ESL* §7.10 |
+| M14 · umbral por relación de daños | Pauker y Kassirer 1980, *NEJM* (umbral de tratamiento); Vickers y Elkin 2006, *Med Decis Making* (curva de decisión y beneficio neto) |
 | M6 · bootstrap por paciente | Las visitas de un paciente no son independientes: se remuestrea al paciente entero |
 | M10 · bicarbonato y cloro | Manera et al. 2021 (bicarbonato y exceso de base en ELA) y [Manera et al. 2023, cloro como marcador de fallo respiratorio](https://pubmed.ncbi.nlm.nih.gov/37293667/); criterio polaco de VNI con bicarbonato > 27-28 mmol/L |
 | M10 · creatinina y albúmina | [Chiò et al. 2014, *JAMA Neurology*](https://iris.unito.it/bitstream/2318/153857/2/Chio%202014%20JAMA%20N%20-%20Amyotrophic.pdf): creatinina refleja masa magra y predice supervivencia; la albúmina es menos consistente |

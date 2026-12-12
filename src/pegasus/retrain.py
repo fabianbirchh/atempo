@@ -94,12 +94,22 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
     }
 
     # Umbral del semáforo: elegido en ENTRENAMIENTO priorizando sensibilidad; medido en prueba
+    # Dos reglas, medidas en prueba: (1) relación de daños (la que usa la app por defecto);
+    # (2) sensibilidad ≥ objetivo elegida en ENTRENAMIENTO (comprobación).
     p_tr = main.predict_cumulative_incidence(train)
-    thresholds, at_threshold = {}, {}
+    thresholds, at_threshold, at_threshold_sens = {}, {}, {}
+    thr_harm = config.threshold_from_harm(config.HARM_RATIO)
     for ev in ["N", "R"]:
-        thr = E.choose_threshold(train, p_tr[f"p_{ev}_6m"], ev, 6, config.TARGET_SENSITIVITY)
+        thr_sens = E.choose_threshold(train, p_tr[f"p_{ev}_6m"], ev, 6, config.TARGET_SENSITIVITY)
+        thr = thr_harm if config.THRESHOLD_RULE == "harm" else thr_sens
         thresholds[f"{ev}_6m"] = thr
-        at_threshold[ev] = E.threshold_metrics(test, p_main[f"p_{ev}_6m"], ev, 6, thr)
+        thresholds[f"{ev}_6m_sensitivity_rule"] = thr_sens
+        at_threshold[ev] = {**E.threshold_metrics(test, p_main[f"p_{ev}_6m"], ev, 6, thr),
+                            "beneficio_neto": float(E.decision_curve(test, p_main[f"p_{ev}_6m"], ev, 6,
+                                                                     [thr])["modelo"].iloc[0])}
+        at_threshold_sens[ev] = E.threshold_metrics(test, p_main[f"p_{ev}_6m"], ev, 6, thr_sens)
+    harm_table = {ev: [E.threshold_metrics(test, p_main[f"p_{ev}_6m"], ev, 6, config.threshold_from_harm(r))
+                       | {"relacion_danos": r} for r in (2, 3, 4, 6, 9)] for ev in ["N", "R"]}
 
     metrics = {
         "data_source": data_source,
@@ -114,8 +124,12 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
         "events_test": {ev: int(((test[f"status_{ev}"] == 1) & test[f"at_risk_{ev}"]).sum())
                         for ev in ["N", "R"]},
         "models": res,
+        "threshold_rule": config.THRESHOLD_RULE,
+        "harm_ratio": config.HARM_RATIO,
         "thresholds": thresholds,
         "at_threshold": at_threshold,
+        "at_threshold_sensitivity_rule": at_threshold_sens,
+        "harm_ratio_table": harm_table,
         "calibration": {f"{ev}_{h}m": E.calibration_table(test, p_main[f"p_{ev}_{h}m"], ev, h).to_dict("records")
                         for ev in ["N", "R"] for h in config.HORIZONS_MONTHS},
         "decision_curve": {f"{ev}_6m": E.decision_curve(test, p_main[f"p_{ev}_6m"], ev, 6).to_dict("records")
@@ -257,10 +271,22 @@ def write_report(metrics: dict, path: Path) -> None:
         "",
         f"- C-index N · PEGasus: {fv['main_N_c']:.3f} · Lizio: {fv['lizio_N_c']:.3f} · línea base: {fv['baseline_N_c']:.3f}",
         "",
-        "## Semáforo (umbral elegido en entrenamiento para sensibilidad ≥ "
-        f"{config.TARGET_SENSITIVITY:.0%}, medido en prueba)",
+        f"## Semáforo: umbral por relación de daños ({metrics.get('harm_ratio', config.HARM_RATIO):g} : 1 "
+        f"→ umbral {config.threshold_from_harm(metrics.get('harm_ratio', config.HARM_RATIO)):.0%}), medido en prueba",
+        "",
+        "\"Llegar tarde a la gastrostomía es N veces peor que plantearla antes de tiempo\" → "
+        "umbral = 1 / (1 + N). Más abajo, el mismo modelo con otras relaciones y con la regla de "
+        f"sensibilidad ≥ {config.TARGET_SENSITIVITY:.0%} (umbral elegido en entrenamiento).",
         "",
         pd.DataFrame(metrics["at_threshold"]).T.round(3).to_markdown(),
+        "",
+        "### Sonda (N) a 6 meses según la relación de daños",
+        "",
+        pd.DataFrame(metrics.get("harm_ratio_table", {}).get("N", [])).round(3).to_markdown(index=False),
+        "",
+        "### Regla alternativa: sensibilidad ≥ objetivo",
+        "",
+        pd.DataFrame(metrics.get("at_threshold_sensitivity_rule", {})).T.round(3).to_markdown(),
         "",
         "## Variables elegidas por LASSO (hazard ratio e IC 95 %)",
         "",

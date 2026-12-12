@@ -86,6 +86,13 @@ safe_risk = st.sidebar.slider(
     "Ventana segura: se cierra cuando el riesgo de VNI llega al…", 0.10, 0.50, config.SAFE_WINDOW_R_RISK, 0.05,
     format="%.2f", help="Supuesto clínico ajustable (por defecto 25 %). Cambia la ventana segura y el semáforo "
     "de la ficha; la lista de pacientes usa el valor por defecto.")
+harm_ratio = st.sidebar.select_slider(
+    "Llegar tarde a la gastrostomía es … veces peor que plantearla antes de tiempo",
+    options=[1, 2, 3, 4, 6, 9], value=int(metrics.get("harm_ratio", config.HARM_RATIO)),
+    help="Supuesto clínico explícito (por defecto 4). Fija el umbral del semáforo: umbral = 1 / (1 + N). "
+    "Con 4, el semáforo se pone en rojo si el riesgo de sonda a 6 meses llega al 20 %. "
+    "Subirlo = avisar antes, a cambio de más falsas alarmas.")
+st.sidebar.caption(f"Umbral del semáforo: riesgo de sonda a 6 meses ≥ **{config.threshold_from_harm(harm_ratio):.0%}**")
 st.sidebar.warning("Prototipo de investigación con datos sintéticos. Apoyo a la decisión: decide el equipo médico.")
 
 
@@ -166,9 +173,9 @@ elif page == "🧑‍⚕️ Ficha":
                            options=list(range(len(dates))), value=len(dates) - 1,
                            format_func=lambda i: f"{i + 1} · {dates[i]}")
     is_last = idx == len(dates) - 1
-    res = predict.predict_from_frames(model, metrics, frames, idx, safe_risk)
+    res = predict.predict_from_frames(model, metrics, frames, idx, safe_risk, harm_ratio)
     res["model"] = {"version": meta["version"], "c_index_N": metrics["models"]["main"]["N"]["c_index"]}
-    prev = predict.predict_from_frames(model, metrics, frames, idx - 1, safe_risk) if idx > 0 else None
+    prev = predict.predict_from_frames(model, metrics, frames, idx - 1, safe_risk, harm_ratio) if idx > 0 else None
     pr, f = res["prediction"], res["features"]
 
     # Cabecera
@@ -270,7 +277,7 @@ elif page == "🧑‍⚕️ Ficha":
             **h2, "visits": pd.concat([h2["visits"], h2["visits"].iloc[[-1]].assign(
                 visit_id=-1, q3=q3, fvc_pct=fvc, weight_kg=wkg,
                 visit_date=(pd.to_datetime(h2["visits"]["visit_date"].iloc[-1])
-                            + pd.Timedelta(days=round(ahead * DPM))).strftime("%Y-%m-%d"))], ignore_index=True)}), safe_risk=safe_risk)
+                            + pd.Timedelta(days=round(ahead * DPM))).strftime("%Y-%m-%d"))], ignore_index=True)}), safe_risk=safe_risk, harm_ratio=harm_ratio)
         sp = sim["prediction"]
         m = st.columns(4)
         m[0].metric("Sonda a 6 m", f"{100 * sp['p_n_6m']:.0f} %", f"{100 * (sp['p_n_6m'] - pr['p_n_6m']):+.0f} pp", delta_color="inverse")
@@ -355,7 +362,7 @@ elif page == "➕ Nueva visita":
             st.stop()
         for w in warn:
             st.warning(w)
-        out = predict.predict_patient(conn, pid, model_bundle=bundle, safe_risk=safe_risk)
+        out = predict.predict_patient(conn, pid, model_bundle=bundle, safe_risk=safe_risk, harm_ratio=harm_ratio)
         p2 = out["prediction"]
         st.success("Visita guardada y pronóstico recalculado con toda la historia del paciente.")
         c = st.columns(3)
@@ -420,9 +427,14 @@ else:
     if metrics.get("data_source") == "synthetic":
         st.warning("Métricas con datos SINTÉTICOS: son optimistas. Las reales salen de entrenar con PRO-ACT en local.")
 
-    st.markdown(f"**Semáforo** (umbral elegido en entrenamiento para sensibilidad ≥ {config.TARGET_SENSITIVITY:.0%}, "
-                "medido en prueba)")
+    hr = metrics.get("harm_ratio", config.HARM_RATIO)
+    st.markdown(f"**Semáforo**: umbral por relación de daños — *llegar tarde a la gastrostomía es {hr:g} veces peor "
+                f"que plantearla antes de tiempo* → umbral = 1 / (1 + {hr:g}) = "
+                f"{config.threshold_from_harm(hr):.0%}. Medido en prueba:")
     st.dataframe(pd.DataFrame(metrics["at_threshold"]).T.round(3))
+    if metrics.get("harm_ratio_table"):
+        st.caption("Sonda (N) a 6 meses con otras relaciones de daños (más alta = avisa antes, más falsas alarmas):")
+        st.dataframe(pd.DataFrame(metrics["harm_ratio_table"]["N"]).round(3), hide_index=True)
 
     ev_sel = st.radio("Evento", ["N", "R"], horizontal=True,
                                   format_func=lambda x: {"N": "Nutrición (sonda)", "R": "Respiración (VNI)"}[x]) or "N"

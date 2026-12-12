@@ -61,12 +61,22 @@ def _message_key(light: str, p_r_first: float, has_r: bool) -> str:
     return {"amarillo": "yellow", "verde": "green"}[light]
 
 
+def semaphore_threshold(metrics: dict, harm_ratio: float | None = None) -> float:
+    """Umbral del semáforo para P(N a 6 m). Con la regla de daños: 1 / (1 + relación)."""
+    if harm_ratio is not None:
+        return config.threshold_from_harm(harm_ratio)
+    if metrics.get("threshold_rule", config.THRESHOLD_RULE) == "harm":
+        return config.threshold_from_harm(metrics.get("harm_ratio", config.HARM_RATIO))
+    return metrics.get("thresholds", {}).get("N_6m", config.DEFAULT_THRESHOLD_N6)
+
+
 def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = None,
-                        safe_risk: float | None = None) -> dict:
+                        safe_risk: float | None = None, harm_ratio: float | None = None) -> dict:
     """Pronóstico en la visita `upto` (índice; por defecto la última) usando solo visitas <= upto.
 
     `safe_risk`: riesgo de VNI que cierra la ventana segura (por defecto config.SAFE_WINDOW_R_RISK).
     Es un supuesto clínico ajustable, no un resultado del modelo.
+    `harm_ratio`: cuántas veces peor es llegar tarde que adelantarse (umbral del semáforo).
     """
     a = frames["alsfrs"]
     if a.empty:
@@ -92,7 +102,7 @@ def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = N
     window = None if has_r else (float(MONTHS[reach[0]]) if len(reach) else None)
     if has_r:
         window = 0.0
-    thr = metrics.get("thresholds", {}).get("N_6m", config.DEFAULT_THRESHOLD_N6)
+    thr = semaphore_threshold(metrics, harm_ratio)
     p = {f"p_n_{h}m": _at(cif_n, h) for h in config.HORIZONS_MONTHS}
     p.update({f"p_r_{h}m": _at(cif_r, h) for h in config.HORIZONS_MONTHS})
     light = _traffic_light(p["p_n_6m"], p["p_n_12m"], window, thr, has_n, has_r, p_rf)
@@ -111,14 +121,15 @@ def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = N
 
 
 def predict_patient(conn, patient_id: int, at_visit_id: int | None = None, save: bool = True,
-                    model_bundle=None, safe_risk: float | None = None) -> dict:
+                    model_bundle=None, safe_risk: float | None = None,
+                    harm_ratio: float | None = None) -> dict:
     """Pronóstico en la última visita (o en `at_visit_id`: máquina del tiempo).
     Guarda la predicción en la BD con la versión del modelo (trazabilidad)."""
     model, metrics, meta = model_bundle or registry.load_active()
     h = db.get_patient_history(conn, patient_id)
     frames = db.history_to_frames(h)
     upto = frames["visit_ids"].index(at_visit_id) if at_visit_id is not None else None
-    out = predict_from_frames(model, metrics, frames, upto, safe_risk)
+    out = predict_from_frames(model, metrics, frames, upto, safe_risk, harm_ratio)
     visit_id = frames["visit_ids"][out["visit_index"]]
     out["visit_id"] = visit_id
     out["visit_date"] = frames["dates"][out["visit_index"]]

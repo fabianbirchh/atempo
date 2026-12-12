@@ -76,8 +76,18 @@ PROMOTION_MAX_CINDEX_DROP = 0.01     # el candidato no puede perder más de esto
 PROMOTION_MAX_BRIER_INCREASE = 0.005 # ni empeorar la calibración más de esto
 RECALIBRATION_MIN_OUTCOMES = 30      # resultados locales mínimos para recalibrar
 
-# ── Semáforo: umbral elegido priorizando sensibilidad ─────────────────
-TARGET_SENSITIVITY = 0.85
+# ── Semáforo: umbral por relación de daños (docs/15 · M14) ────────────
+# "Llegar tarde a la gastrostomía es HARM_RATIO veces peor que plantearla antes de tiempo."
+# Teoría de la decisión (Pauker y Kassirer 1980; Vickers y Elkin 2006): conviene actuar si
+#   p / (1 − p) ≥ daño(falsa alarma) / daño(caso perdido)  →  umbral = 1 / (1 + HARM_RATIO).
+# Con 4 → umbral 20 %. Es un supuesto clínico explícito y ajustable en la app, no un resultado.
+HARM_RATIO = 4.0
+THRESHOLD_RULE = "harm"         # "harm" (por defecto) o "sensitivity" (umbral con sensibilidad ≥ objetivo)
+TARGET_SENSITIVITY = 0.85       # se sigue midiendo como comprobación
+
+
+def threshold_from_harm(harm_ratio: float) -> float:
+    return 1.0 / (1.0 + float(harm_ratio))
 
 # ── Narrador LLM (ver .env.example) ───────────────────────────────────
 
