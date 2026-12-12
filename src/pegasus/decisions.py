@@ -25,8 +25,16 @@ def _day(x) -> date | None:
     return x if isinstance(x, date) else date.fromisoformat(str(x)[:10])
 
 
+def _clean(dec: dict | None) -> dict | None:
+    """Lo que llega de la base de datos puede traer NaN donde no hay valor: se trata como vacío."""
+    if not dec:
+        return None
+    return {k: (None if isinstance(v, float) and v != v else v) for k, v in dec.items()}
+
+
 def respected(dec: dict | None, light: str | None, today: date | None = None) -> tuple[bool, str | None]:
     """¿Se respeta la decisión (no se insiste)? Y, si vuelve a avisar, por qué."""
+    dec = _clean(dec)
     if not dec or not dec.get("status"):
         return False, None
     st = dec["status"]
@@ -46,6 +54,7 @@ def respected(dec: dict | None, light: str | None, today: date | None = None) ->
 
 def group(light: str | None, dec: dict | None, today: date | None = None) -> str:
     """Sección de la lista de pacientes: hablar · vigilar · decidido · estable · sonda · sin datos."""
+    dec = _clean(dec)
     st = (dec or {}).get("status")
     if light == "gris" or st == "realizada":
         return "sonda"
@@ -57,6 +66,7 @@ def group(light: str | None, dec: dict | None, today: date | None = None) -> str
 
 def describe(dec: dict | None, light: str | None = None, today: date | None = None) -> str | None:
     """Frase corta para la lista y la ficha: «No la quiere · 4 dic», «Prefiere esperar hasta marzo»…"""
+    dec = _clean(dec)
     if not dec or not dec.get("status"):
         return None
     meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]

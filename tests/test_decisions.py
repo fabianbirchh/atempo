@@ -25,6 +25,14 @@ def test_si_no_la_quiere_no_se_insiste_salvo_que_empeore():
     assert D.group("rojo", dec, HOY) == "hablar"
 
 
+def test_valores_vacios_de_la_base_de_datos_no_cuentan_como_empeorar():
+    nan = float("nan")
+    dec = {"status": "rechazada", "light": nan, "until_date": nan, "note": nan, "decision_date": "2026-11-01"}
+    assert D.respected(dec, "rojo", HOY) == (True, None)
+    assert D.group("rojo", dec, HOY) == "decidido"
+    assert D.describe(dec) == "No la quiere · 1 nov"
+
+
 def test_prefiere_esperar_hasta_una_fecha():
     dec = {"status": "pospuesta", "light": "rojo", "until_date": "2027-03-01", "decision_date": "2026-12-01"}
     assert D.group("rojo", dec, HOY) == "decidido"

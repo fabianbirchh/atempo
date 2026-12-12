@@ -318,7 +318,8 @@ UNIT_SEGS = [("gris", "Gastrostomía hecha", "#334155"), ("rojo", "Plantear ahor
 
 def unit_card(pl: dict) -> None:
     """«Próximos 3 meses»: a quién citar o adelantar, qué preparar y cómo están hoy los pacientes."""
-    tl = patients["traffic_light"]
+    act = patients[patients["origen"].fillna("app") != "proact"]   # los de PRO-ACT están cerrados: no cuentan
+    tl = act["traffic_light"]
 
     def who(df, why):
         out = []
@@ -348,10 +349,10 @@ def unit_card(pl: dict) -> None:
     g = [(lab, int((tl == key).sum()), col) for key, lab, col in UNIT_SEGS]
     parts = "".join(f'<span title="{lab}: {k}" style="flex:{k};background:{col}"></span>' for lab, k, col in g if k)
     legend = "".join(f'<span class="u-leg"><i style="background:{col}"></i>{lab} <b>{k}</b></span>' for lab, k, col in g)
-    vni = int((patients["safe_window_months"] == 0).sum())
+    vni = int((act["safe_window_months"] == 0).sum())
     st.markdown(
         f'<div class="u-card"><div class="u-head"><span>Próximos 3 meses</span></div>'
-        f'<div class="u-n">{len(patients)} pacientes en seguimiento</div>{todo}'
+        f'<div class="u-n">{len(act)} pacientes en seguimiento</div>{todo}'
         f'<div class="u-t">Qué preparar</div><div class="u-prep">'
         f'<div><b>≈ {pl["n3"]:.0f}</b><span>gastrostomías</span><small>{rng(pl["n3lo"], pl["n3hi"])}</small></div>'
         f'<div><b>≈ {pl["r3"]:.0f}</b><span>inicios de VNI</span><small>{rng(pl["r3lo"], pl["r3hi"])}</small></div></div>'
@@ -785,7 +786,9 @@ elif page == "Ficha":
                                              placeholder="p. ej. quiere hablarlo con su familia")
                         if st.button("Guardar decisión", type="primary", icon=":material/check:", key=f"{kd}_save",
                                      width="stretch"):
-                            db.add_decision(conn, pid, choice, when, until, light=light, note=note)
+                            light_now = (light if is_last else      # la recomendación de HOY, no la de la visita que se mira
+                                         visit_lights(pid, len(dates), meta["version"], safe_risk, harm_ratio)[-1])
+                            db.add_decision(conn, pid, choice, when, until, light=light_now, note=note)
                             for k_ in (kd, f"{kd}_d", f"{kd}_u", f"{kd}_n"):
                                 st.session_state.pop(k_, None)
                             st.toast("Decisión guardada")
