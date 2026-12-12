@@ -124,7 +124,7 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-pytest -q                          # 53 tests: eventos, sin fugas, probabilidades válidas, cono FVC, app, narrador
+pytest -q                          # 54 tests: eventos, sin fugas, probabilidades válidas, cono FVC, app, narrador
 python tools/train.py --tune       # entrena con datos sintéticos (~1 min) → models/v1 + reports/
 streamlit run app/app.py           # la app del médico (si no hay modelo, lo entrena sola)
 ```

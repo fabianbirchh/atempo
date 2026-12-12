@@ -23,6 +23,10 @@ from pegasus import config, explain, narrator
 
 SLOTS = [f"{h:02d}:{m:02d}" for h in range(9, 14) for m in (0, 30)]
 SEED_VERSION = "3"
+# Visitas de otros especialistas de la unidad (las ve la persona en su vista; la agenda del neurólogo, no)
+OTHER_KINDS = ("Nutrición", "Neumología", "Enfermería")   # si cambia, cambiar también NEURO_SQL
+NEURO_SQL = "kind NOT IN ('Nutrición','Neumología','Enfermería')"
+SPECIALISTS_VERSION = "1"
 PRIORITY = {"rojo": 0, "amarillo": 1, "gris": 2, "verde": 3}
 
 
@@ -58,8 +62,11 @@ def seed_demo(conn, patients: pd.DataFrame, today: date | None = None) -> None:
         return
     conn.execute("DELETE FROM appointments")
     conn.execute("INSERT OR REPLACE INTO agenda_meta (k, v) VALUES ('seed', ?)", (tag,))
+    conn.execute("DELETE FROM agenda_meta WHERE k='seed_esp'")   # que se vuelvan a poner las de otros especialistas
     rng = random.Random(7)
     p = patients.copy()
+    if "origen" in p:
+        p = p[p["origen"].fillna("app") != "proact"]        # seguimiento cerrado: no vienen a consulta
     p["prio"] = p["traffic_light"].map(PRIORITY).fillna(4)
     p = p.sort_values(["prio", "safe_window_months"], na_position="last")
     taken: set[tuple[str, str]] = set()
@@ -89,6 +96,41 @@ def seed_demo(conn, patients: pd.DataFrame, today: date | None = None) -> None:
     conn.commit()
 
 
+def seed_specialists(conn, patients: pd.DataFrame, today: date | None = None) -> None:
+    """Unidad multidisciplinar (demo): cada paciente tiene también visitas con otros especialistas, desde mañana.
+    Con sonda: enfermería (cuidado de la sonda) y neumología; sin sonda: nutrición y neumología.
+    Solo toca las citas de esos especialistas: las de neurología (y las que haya creado el equipo) no se borran."""
+    ensure_table(conn)
+    today = today or date.today()
+    tag = f"{SPECIALISTS_VERSION}:{today.isoformat()}"
+    conn.execute("CREATE TABLE IF NOT EXISTS agenda_meta (k TEXT PRIMARY KEY, v TEXT)")
+    row = conn.execute("SELECT v FROM agenda_meta WHERE k='seed_esp'").fetchone()
+    if row and row[0] == tag:
+        return
+    conn.execute(f"DELETE FROM appointments WHERE kind IN ({','.join('?' * len(OTHER_KINDS))})", OTHER_KINDS)
+    conn.execute("INSERT OR REPLACE INTO agenda_meta (k, v) VALUES ('seed_esp', ?)", (tag,))
+    rng = random.Random(11)
+    p = patients.copy()
+    if "origen" in p:
+        p = p[p["origen"].fillna("app") != "proact"]
+    days = _workdays(today + timedelta(days=1), 60)
+    taken: set[tuple[str, str]] = set()    # otra consulta: no ocupa los huecos de neurología
+    extra = {"rojo": (("Nutrición", 2, 10), ("Neumología", 5, 15)),
+             "amarillo": (("Nutrición", 4, 20), ("Neumología", 10, 30)),
+             "verde": (("Nutrición", 15, 45), ("Neumología", 25, 59)),
+             "gris": (("Enfermería", 3, 20), ("Neumología", 10, 40))}
+    for _, r in p.sort_values("patient_id").iterrows():
+        for kind, lo, hi in extra.get(r["traffic_light"], extra["verde"]):
+            d = days[min(rng.randint(lo, hi), len(days) - 1)].isoformat()
+            free = [s_ for s_ in SLOTS if (d, s_) not in taken]
+            if free:
+                t = rng.choice(free)
+                taken.add((d, t))
+                conn.execute("INSERT INTO appointments (patient_id, day, time, kind) VALUES (?,?,?,?)",
+                             (int(r["patient_id"]), d, t, kind))
+    conn.commit()
+
+
 def add(conn, patient_id: int, day: date, time: str, kind: str = "Revisión") -> None:
     ensure_table(conn)
     conn.execute("INSERT INTO appointments (patient_id, day, time, kind) VALUES (?,?,?,?)",
@@ -101,10 +143,14 @@ def delete(conn, appt_id: int) -> None:
     conn.commit()
 
 
-def between(conn, d0: date, d1: date, patients: pd.DataFrame) -> pd.DataFrame:
+def between(conn, d0: date, d1: date, patients: pd.DataFrame, all_kinds: bool = False) -> pd.DataFrame:
+    """Citas entre dos días. Por defecto solo las de neurología (la agenda del médico); `all_kinds` para la
+    vista de la persona, que ve también nutrición, neumología y enfermería."""
     ensure_table(conn)
     a = pd.read_sql_query("SELECT * FROM appointments WHERE day BETWEEN ? AND ? ORDER BY day, time",
                           conn, params=(d0.isoformat(), d1.isoformat()))
+    if not all_kinds and len(a):
+        a = a[~a["kind"].isin(OTHER_KINDS)]
     if a.empty:
         return a.assign(alias=[], traffic_light=[])
     return a.merge(patients, on="patient_id", how="left")
@@ -222,7 +268,8 @@ def month_events(conn, first: date, last: date, patients: pd.DataFrame, today: d
     v = pd.read_sql_query("SELECT patient_id, visit_date AS day FROM visits WHERE visit_date BETWEEN ? AND ?",
                           conn, params=(first.isoformat(), min(last, today - timedelta(days=1)).isoformat()))
     v = v.assign(time="", kind="Visita realizada", past=True, appt_id=None)
-    a = pd.read_sql_query("SELECT appt_id, patient_id, day, time, kind FROM appointments WHERE day BETWEEN ? AND ?",
+    a = pd.read_sql_query("SELECT appt_id, patient_id, day, time, kind FROM appointments WHERE day BETWEEN ? AND ? "
+                          "AND kind NOT IN ('Nutrición','Neumología','Enfermería')",
                           conn, params=(first.isoformat(), last.isoformat()))
     a = a.assign(past=a["day"] < today.isoformat())
     # Una cita con su visita ya registrada ese día cuenta como hecha
@@ -245,7 +292,8 @@ def book_next(conn, patient_id: int, day: date, kind: str = "Revisión") -> tupl
     d = day
     for _ in range(30):
         if d.weekday() < 5:
-            taken = {r[0] for r in conn.execute("SELECT time FROM appointments WHERE day=?", (d.isoformat(),))}
+            taken = {r[0] for r in conn.execute("SELECT time FROM appointments WHERE day=? AND kind NOT IN ('Nutrición','Neumología','Enfermería')",
+                                                 (d.isoformat(),))}
             free = [s for s in SLOTS if s not in taken]
             if free:
                 add(conn, patient_id, d, free[0], kind)

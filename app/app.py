@@ -189,20 +189,26 @@ if iface == "paciente":
     if not opts:
         st.info("No hay pacientes todavía.")
         st.stop()
-    h1, h2, h3 = st.columns([3, 1.4, 1.3])
+    h1, h2, h3 = st.columns([3, 0.4, 2.3] if IS_PATIENT else [3, 1.4, 1.3])
     ids = list(opts)
     cur = st.session_state.get("patient_id")
-    if IS_PATIENT:  # la persona solo ve lo suyo (demo: el primer paciente de la lista)
-        pid_p = st.session_state.setdefault("my_patient_id", ids[0])
+    if IS_PATIENT:  # la persona solo ve lo suyo (demo: el primer paciente en amarillo o rojo, que enseña más)
+        _demo = patients[patients["origen"].fillna("app") != "proact"].assign(_o=patients["traffic_light"].map({"amarillo": 0, "rojo": 1}).fillna(9)).sort_values(["_o", "alias"])
+        pid_p = st.session_state.setdefault("my_patient_id", int(_demo["patient_id"].iloc[0]))
     else:
         pid_p = h2.selectbox("Paciente", ids, index=ids.index(cur) if cur in ids else 0, format_func=lambda i: opts[i])
     st.session_state["patient_id"] = int(pid_p)
-    lang_p = h3.segmented_control("Idioma", config.LANGUAGES, default="es", key="pm_lang",
-                                  format_func=lambda x: {"es": "Castellano", "ca": "Català"}[x]) or "es"
+    _lc, _sc = h3.columns([2.2, 1], vertical_alignment="bottom") if IS_PATIENT else (h3, None)
+    lang_p = _lc.segmented_control("Idioma", config.LANGUAGES, default="es", key="pm_lang",
+                                   format_func=lambda x: {"es": "Castellano", "ca": "Català"}[x]) or "es"
+    if IS_PATIENT and _sc.button(vista_paciente.TXT[lang_p]["logout"], key="pm_logout", width="stretch"):
+        acceso.logout()   # «Salir» a la vista, en la misma fila que el idioma
+        st.rerun()
     hist_p = db.get_patient_history(conn, pid_p)
     frames_p = db.history_to_frames(hist_p)
     with h1:
-        ui.page_header(vista_paciente.TXT[lang_p]["kicker"], hist_p["patient"]["alias"])
+        _last = hist_p["visits"]["visit_date"].iloc[-1] if len(hist_p["visits"]) else None
+        vista_paciente.header(hist_p["patient"], _last, lang_p)
     if frames_p["alsfrs"].empty:
         st.info("Este paciente aún no tiene visitas.")
         st.stop()
@@ -217,7 +223,12 @@ if iface == "paciente":
                                                          local_only=hist_p["patient"].get("origen") == "proact")
         return st.session_state[key][0]
 
-    vista_paciente.render(pt=hist_p["patient"], res=res_p, lang=lang_p, narrate=_narrate)
+    agenda.seed_demo(conn, patients)   # demo: que haya agenda aunque el equipo no la haya abierto hoy
+    agenda.seed_specialists(conn, patients)
+    _ap = agenda.between(conn, date.today(), date.today() + timedelta(days=365), patients, all_kinds=True)
+    _ap = _ap[_ap["patient_id"] == int(pid_p)] if len(_ap) else _ap
+    appts_p = _ap[["day", "time", "kind"]].to_dict("records") if len(_ap) else []
+    vista_paciente.render(pt=hist_p["patient"], res=res_p, lang=lang_p, narrate=_narrate, appts=appts_p)
     st.stop()
 
 # ── Interfaz del EQUIPO CLÍNICO ───────────────────────────────────────
@@ -288,7 +299,7 @@ def planning_data() -> dict:
 
     agenda.ensure_table(conn)
     nxt = pd.read_sql_query("SELECT patient_id, MIN(day) AS next_visit FROM appointments WHERE day >= ? "
-                            "GROUP BY patient_id", conn, params=(today.isoformat(),))
+                            f"AND {agenda.NEURO_SQL} GROUP BY patient_id", conn, params=(today.isoformat(),))
     w = cand.merge(nxt, on="patient_id", how="left")
 
     def months_to_next(r):
@@ -1090,9 +1101,9 @@ elif page == "Nueva visita":
         q = st.text_input("Buscar", placeholder="Escribe el alias del paciente…", label_visibility="collapsed", key="nv_search",
                           icon=":material/search:")
         agenda.ensure_table(conn)
-        today_ids = [r[0] for r in conn.execute("SELECT patient_id FROM appointments WHERE day=? ORDER BY time",
+        today_ids = [r[0] for r in conn.execute(f"SELECT patient_id FROM appointments WHERE day=? AND {agenda.NEURO_SQL} ORDER BY time",
                                                 (today.isoformat(),))]
-        times = {r[0]: r[1] for r in conn.execute("SELECT patient_id, time FROM appointments WHERE day=?",
+        times = {r[0]: r[1] for r in conn.execute(f"SELECT patient_id, time FROM appointments WHERE day=? AND {agenda.NEURO_SQL}",
                                                   (today.isoformat(),))}
         pl_ = patients[patients["origen"] != "proact"].copy()     # seguimiento cerrado: no vienen a consulta
         if q:
