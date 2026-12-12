@@ -81,11 +81,17 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
     p_liz = pd.DataFrame({"p_N_6m": lizio.predict_p6(test)}, index=test.index)
 
     res = {"main": evaluate_model(main, test, train), "baseline": evaluate_model(base, test, train)}
-    res["lizio"] = {"N": {"c_index": E.c_index(test, p_liz["p_N_6m"], "N"),
-                          "auc_6m": E.auc_at_horizon(test, p_liz["p_N_6m"], "N", 6, train),
-                          "brier_6m": E.brier_at_horizon(test, p_liz["p_N_6m"], "N", 6),
-                          "ipa_6m": E.scaled_brier(test, p_liz["p_N_6m"], "N", 6),
-                          "calib_slope_6m": E.calibration_slope(test, p_liz["p_N_6m"], "N", 6)}}
+    # Lizio no predice si le faltan sus variables: se mide donde sí predice, y Atempo en esas
+    # MISMAS visitas para que la comparación sea justa
+    ok = p_liz["p_N_6m"].notna().to_numpy()
+    tl, pl = test[ok], p_liz.loc[ok, "p_N_6m"]
+    res["lizio"] = {"N": {"c_index": E.c_index(tl, pl, "N"),
+                          "auc_6m": E.auc_at_horizon(tl, pl, "N", 6, train),
+                          "brier_6m": E.brier_at_horizon(tl, pl, "N", 6),
+                          "ipa_6m": E.scaled_brier(tl, pl, "N", 6),
+                          "calib_slope_6m": E.calibration_slope(tl, pl, "N", 6),
+                          "visitas_con_prediccion_%": float(100 * ok.mean()),
+                          "atempo_c_index_mismas_visitas": E.c_index(tl, p_main.loc[ok, "p_N_6m"], "N")}}
 
     # Solo la PRIMERA visita de cada paciente: comparación justa con un modelo "de una vez"
     first = test[test["visit_index"] == 0]

@@ -167,7 +167,7 @@ def boot_task(test: pd.DataFrame, preds: dict, seed: int) -> dict:
                 out[f"main_calib_{ev}"] = E.calibration_slope(t, pp[col], ev, 6)
     for ev in ["N", "R"]:
         out[f"diff_base_c_{ev}"] = out["main_c_" + ev] - out["baseline_c_" + ev]
-    out["diff_lizio_c_N"] = out["main_c_N"] - out["lizio_c_N"]
+    out["diff_lizio_c_N"] = out["mainliz_c_N"] - out["lizio_c_N"]   # mismas visitas
     return out
 
 
@@ -292,9 +292,13 @@ def main() -> None:
 
     # 3 · Todas las variantes en prueba (solo para el registro; no se decide con esto)
     allcv = pd.concat([cv1, cv2], ignore_index=True).drop_duplicates("spec")
-    log("Evaluando todas las variantes en prueba (registro)…")
-    tests = Parallel(n_jobs=min(args.jobs, len(allcv)))(
-        delayed(test_task)(main_path, r["spec"], r["pen_best"]) for _, r in allcv.iterrows())
+    if prev and prev.get("test_all"):
+        log("Registro en prueba: retomado del parcial")
+        tests = prev["test_all"]
+    else:
+        log("Evaluando todas las variantes en prueba (registro)…")
+        tests = Parallel(n_jobs=min(args.jobs, len(allcv)))(
+            delayed(test_task)(main_path, r["spec"], r["pen_best"]) for _, r in allcv.iterrows())
     result["test_all"] = tests
     _dump(result, out_dir / f"experimentos_{args.data}_parcial.json")
 
@@ -321,6 +325,9 @@ def main() -> None:
     preds = {"main": model.predict_cumulative_incidence(test, [6]),
              "baseline": base.predict_cumulative_incidence(test, [6]),
              "lizio": pd.DataFrame({"p_N_6m": liz.predict_p6(test)}, index=test.index)}
+    # Atempo en las mismas visitas en las que Lizio puede predecir (comparación justa)
+    preds["mainliz"] = pd.DataFrame({"p_N_6m": preds["main"]["p_N_6m"].where(preds["lizio"]["p_N_6m"].notna())},
+                                    index=test.index)
     full = {}
     for name, p in preds.items():
         for ev in ["N", "R"]:
@@ -330,7 +337,7 @@ def main() -> None:
         full[f"main_ipa_{ev}"] = E.scaled_brier(test, preds["main"][f"p_{ev}_6m"], ev, 6)
         full[f"main_calib_{ev}"] = E.calibration_slope(test, preds["main"][f"p_{ev}_6m"], ev, 6)
         full[f"diff_base_c_{ev}"] = full[f"main_c_{ev}"] - full[f"baseline_c_{ev}"]
-    full["diff_lizio_c_N"] = full["main_c_N"] - full["lizio_c_N"]
+    full["diff_lizio_c_N"] = full["mainliz_c_N"] - full["lizio_c_N"]
     boot = pd.DataFrame(Parallel(n_jobs=args.jobs)(delayed(boot_task)(test, preds, s)
                                                    for s in range(boot_n)))
     ci = ci_table(boot, full)
