@@ -189,6 +189,14 @@ css_logout = (".st-key-logout button {border:none !important;background:transpar
               ".st-key-logout button:hover {color:#A6322D !important;}")
 
 
+def user_menu(auth: dict) -> None:
+    """Contenido del menú de usuario (barra superior): quién eres y cerrar sesión."""
+    st.markdown(f"**{html.escape(auth['name'])}**  \n{ROLES[auth['role']]['title']} · sesión de demostración")
+    if st.button("Cerrar sesión", key="logout", width="stretch"):
+        logout()
+        st.rerun()
+
+
 def sidebar_user(auth: dict) -> None:
     """Usuario y botón de cerrar sesión, al pie de la barra lateral."""
     st.sidebar.markdown(

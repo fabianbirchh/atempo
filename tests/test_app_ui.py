@@ -95,8 +95,9 @@ def test_ficha_botones_de_accion():
 def test_ficha_maquina_del_tiempo_y_simulador():
     at = fresh("Ficha")
     at.run()
-    if len(at.select_slider):
-        at.select_slider[0].set_value(0).run()
+    mt = [s for s in at.select_slider if s.label.startswith("Máquina del tiempo")]
+    if mt:
+        mt[0].set_value(0).run()
         ok(at)
     sl = [s for s in at.slider if s.label.startswith("Ítem 3")]
     if sl:
@@ -166,7 +167,7 @@ def test_login_paciente_ve_solo_su_vista():
     ok(at)
     assert at.session_state["auth"]["role"] == "paciente"
     assert not any(s.label == "Paciente" for s in at.selectbox)   # no puede elegir otros pacientes
-    assert not any(r.label == "Navegación" for r in at.radio)      # ni entrar en la parte clínica
+    assert not any(s.label == "Menú" for s in at.button_group)     # ni entrar en la parte clínica
 
 
 def test_credenciales_de_otro_perfil_no_valen():
@@ -180,4 +181,4 @@ def test_agenda_incluye_lo_de_la_unidad():
     at.run()
     ok(at)
     txt = " ".join(m.value for m in at.markdown)
-    assert "Adelantar la visita" in txt and "Qué habrá que preparar" in txt
+    assert "Tu unidad" in txt and "Gastrostomía hecha" in txt

@@ -4,7 +4,7 @@ La app tiene **dos interfaces**, que se eligen arriba en la barra lateral:
 
 | Interfaz | Para quién | Dónde está el código | Qué muestra |
 |---|---|---|---|
-| **Equipo clínico** | Neuróloga, enfermera gestora de casos, unidad | `app/app.py` (+ `app/ui.py`, `app/agenda.py`) | Agenda (con «Próximas semanas»), Nueva visita, Pacientes, Ficha, Nuevo paciente |
+| **Equipo clínico** | Neuróloga, enfermera gestora de casos, unidad | `app/app.py` (+ `app/ui.py`, `app/agenda.py`) | Menú arriba: Agenda (con «Tu unidad»), Pacientes (la ficha se abre al pulsar un paciente), Nueva visita |
 | **Paciente** | La persona y su familia, **en la consulta** (D1) | `app/vista_paciente.py` | Qué significa, cuándo hablarlo, qué es la gastrostomía, preguntas, qué observar, números solo si los pide (pictograma, D3), texto para la familia, hoja para casa |
 
 Desde la ficha, el botón **«Vista del paciente»** abre la misma persona en la interfaz del paciente.
