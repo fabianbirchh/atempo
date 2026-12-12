@@ -114,7 +114,7 @@ Detalle y porqués en [13_producto_explicabilidad.md](13_producto_explicabilidad
 ## Paso 9 · Demo y entrega (domingo antes de las 12:00)
 
 - [ ] **9.1 Elegir 1–2 pacientes de demo** que cuenten la historia (por ejemplo, el semáforo pasa a rojo porque la respiración llega antes).
-- [ ] **9.2 Diapositiva de resultados:** línea base frente a Lizio frente a PEGasus, con calibración.
+- [ ] **9.2 Diapositiva de resultados:** línea base frente a Lizio frente a Atempo, con calibración.
 - [ ] **9.3 Guion de 3 minutos y ensayarlo tres veces.** Cada uno explica su parte (datos, modelo, app).
 - [ ] **9.4 Vídeo de respaldo** por si algo falla en directo.
 - [ ] **9.5 Devpost** (obligatorio) y **repo público**, sin datos reales.

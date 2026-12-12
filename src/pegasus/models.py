@@ -252,7 +252,7 @@ def _horizon_index(months: float) -> int:
 
 # ── Modelo principal ──────────────────────────────────────────────────
 class CauseSpecificCox:
-    """Modelo principal de PEGasus.
+    """Modelo principal de Atempo.
 
     Tres modelos de riesgos competitivos, todos desde la visita t:
       - nutrición:   causas {N, muerte}           → P(N antes de h)

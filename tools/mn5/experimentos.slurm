@@ -1,5 +1,5 @@
 #!/bin/bash
-# PEGasus · experimentos del modelo en MareNostrum 5 (partición de CPU, GPP).
+# Atempo · experimentos del modelo en MareNostrum 5 (partición de CPU, GPP).
 #
 #   cd ~/pegasus && sbatch code/tools/mn5/experimentos.slurm
 #   squeue -u $USER          # ver la cola

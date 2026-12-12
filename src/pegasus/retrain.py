@@ -149,7 +149,7 @@ def results_table(metrics: dict) -> pd.DataFrame:
     rows = []
     for name, label in [("baseline", "Línea base ΔFS + inicio bulbar"),
                         ("lizio", "Lizio 2026 AF-PM (publicado)"),
-                        ("main", "PEGasus (Cox por causa + LASSO, dinámico)")]:
+                        ("main", "Atempo (Cox por causa + LASSO, dinámico)")]:
         for ev in ["N", "R"]:
             r = m.get(name, {}).get(ev)
             if not r:
@@ -257,7 +257,7 @@ def write_report(metrics: dict, path: Path) -> None:
     tab = results_table(metrics).round(3)
     fv = metrics["models"]["first_visit"]
     lines = [
-        f"# Resultados PEGasus · datos: {metrics['data_source']}",
+        f"# Resultados Atempo · datos: {metrics['data_source']}",
         "",
         f"Pacientes de entrenamiento: {metrics['n_train_patients']} · de prueba: {metrics['n_test_patients']} "
         f"(partición por paciente). Eventos en prueba: N = {metrics['events_test']['N']}, "
@@ -269,7 +269,7 @@ def write_report(metrics: dict, path: Path) -> None:
         "",
         "## Solo la primera visita (comparación justa con un modelo \"de una vez\")",
         "",
-        f"- C-index N · PEGasus: {fv['main_N_c']:.3f} · Lizio: {fv['lizio_N_c']:.3f} · línea base: {fv['baseline_N_c']:.3f}",
+        f"- C-index N · Atempo: {fv['main_N_c']:.3f} · Lizio: {fv['lizio_N_c']:.3f} · línea base: {fv['baseline_N_c']:.3f}",
         "",
         f"## Semáforo: umbral por relación de daños ({metrics.get('harm_ratio', config.HARM_RATIO):g} : 1 "
         f"→ umbral {config.threshold_from_harm(metrics.get('harm_ratio', config.HARM_RATIO)):.0%}), medido en prueba",

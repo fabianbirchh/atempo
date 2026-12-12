@@ -2,7 +2,7 @@
 
 ## Fuentes
 
-| Fuente | Qué tiene | Acceso | Uso en PEGasus |
+| Fuente | Qué tiene | Acceso | Uso en Atempo |
 |---|---|---|---|
 | **[PRO-ACT](https://ncri1.partners.org/ProACT)** | 13.717 pacientes de 44 ensayos; ALSFRS(R) en ~9.750, FVC en ~9.430, constantes vitales, demografía, historia de ELA, fallecimientos, analíticas | ✅ **Recibido** (11/12) por DM de djg: `2026_07_28_PROACT_ALL_FORMS.zip`. Vía: registro en PRO-ACT + pedir copia a Alejandro o djg | **Principal:** eventos, entrenamiento y validación |
 | **[VOC-ALS](https://www.synapse.org/Synapse:syn53009474/files/)** | 153 personas (102 con ELA, 51 controles): vocales A/E/I/O/U y sílabas KA/PA/TA + `VOC-ALS.xlsx` con datos clínicos y acústicos | ✅ **Recibido y analizado** ([12_voz_voc_als.md](12_voz_voc_als.md)) | **Extra:** ¿detecta la voz la afectación bulbar? (una sola visita por persona → no sirve para predecir *cuándo*) |

@@ -1,9 +1,15 @@
-# 🐴 PEGasus: llegar a tiempo a la gastrostomía en la ELA
+<p align="center"><img src="assets/brand/atempo-logo.svg" alt="Atempo" height="64"></p>
+
+# Atempo: comer y respirar, a tiempo
+
+> *Menjar i respirar, a temps.* El momento justo para la gastrostomía en la ELA.
 
 > **bitsxLaMarató 2026**: hackathon por las enfermedades neurodegenerativas y neuromusculares (FIB · UPC, 11–13 de diciembre de 2026)
 > **Reto:** *Menjar i respirar amb seguretat: quan és el moment de la gastrostomia en l'ELA?*, propuesto por el **IDIBELL** (Hospital de Bellvitge)
 
-*PEG* = *Percutaneous Endoscopic Gastrostomy*, el tubo que permite alimentarse directamente al estómago. **PEGasus** quiere ayudar a que llegue **a tiempo**: ni tan pronto que no hiciera falta, ni tan tarde que sea peligroso.
+**Atempo** = *a temps* (catalán), *a tiempo* (castellano) y *a tempo* (en música, volver al ritmo). La gastrostomía (PEG, *Percutaneous Endoscopic Gastrostomy*) es el tubo que permite alimentarse directamente al estómago. **Atempo** quiere ayudar a que llegue **a tiempo**: ni tan pronto que no hiciera falta, ni tan tarde que sea peligroso.
+
+> Identidad de marca: [docs/16_identidad.md](docs/16_identidad.md). El proyecto se llamó **PEGasus** hasta el 12/12; el paquete de Python sigue llamándose `pegasus` para no romper las ramas abiertas.
 
 ---
 
@@ -51,7 +57,7 @@ Detalle técnico en [docs/08_arquitectura.md](docs/08_arquitectura.md).
 
 Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hacen **una única predicción** y **no modelan juntas** nutrición y respiración. Es justo el hueco que señaló el IDIBELL en la presentación del reto. Nosotros:
 
-| Ellos | PEGasus |
+| Ellos | Atempo |
 |---|---|
 | Una predicción en un momento | **Predicción dinámica** que se recalcula en cada visita (*landmarking*) |
 | Solo nutrición | **Nutrición vs. respiración vs. fallecimiento** como **riesgos competitivos** |

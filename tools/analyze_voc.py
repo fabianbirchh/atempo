@@ -9,7 +9,7 @@ sílabas (PA, TA, KA) y habla (monólogo, lectura, días de la semana), más la
 ALSFRS-R por ítems, FVC, estadio de King y el cuestionario Cantagallo de disartria.
 
 Es transversal: NO sirve para predecir CUÁNDO, pero sí para ver si la voz
-detecta la afectación bulbar (deglución) → posible señal temprana para PEGasus.
+detecta la afectación bulbar (deglución) → posible señal temprana para Atempo.
 Solo se escriben resultados agregados.
 """
 from __future__ import annotations
@@ -143,7 +143,7 @@ def main() -> None:
               f"| Cuestionario Cantagallo + edad y sexo | {a_c:.2f} ± {s_c:.2f} |",
               f"| Voz + Cantagallo + edad y sexo | {a_vc:.2f} ± {s_vc:.2f} |", ""]
 
-    lines += ["## 4. Qué significa para PEGasus", "",
+    lines += ["## 4. Qué significa para Atempo", "",
               "- VOC-ALS es **transversal** (una visita) y no está enlazado con PRO-ACT: **no entra en el modelo de tiempo**.",
               "- Sirve como **prueba de concepto**: si la voz detecta la afectación bulbar, una grabación de 1 minuto en "
               "casa o en la consulta podría avisar antes de que caiga el ítem 3 → línea futura.",

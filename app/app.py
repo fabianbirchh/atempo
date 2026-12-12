@@ -1,5 +1,5 @@
 """
-PEGasus · la estación de trabajo del neurólogo (Streamlit).
+Atempo · la estación de trabajo del neurólogo (Streamlit).
 
     streamlit run app/app.py
 
@@ -26,7 +26,8 @@ LIGHT_ICON = {"rojo": "🔴", "amarillo": "🟡", "verde": "🟢", "gris": "⚪"
 LIGHT_ORDER = {"rojo": 0, "amarillo": 1, "verde": 2, "gris": 3}
 PAGES = ["📋 Pacientes", "🧑‍⚕️ Ficha", "➕ Nueva visita", "👤 Nuevo paciente", "🧠 Modelo"]
 
-st.set_page_config(page_title="PEGasus", page_icon="🐴", layout="wide")
+BRAND = Path(__file__).resolve().parents[1] / "assets" / "brand"
+st.set_page_config(page_title="Atempo", page_icon=str(BRAND / "atempo-favicon.svg"), layout="wide")
 
 
 # ── Estado, BD y modelo ───────────────────────────────────────────────
@@ -71,8 +72,8 @@ if "nav_to" in st.session_state:
     st.session_state["page"] = st.session_state.pop("nav_to")
 
 # ── Barra lateral ─────────────────────────────────────────────────────
-st.sidebar.title("🐴 PEGasus")
-st.sidebar.caption("Llegar a tiempo a la gastrostomía en la ELA · bitsxLaMarató 2026")
+st.logo(str(BRAND / "atempo-logo.svg"), size="large", icon_image=str(BRAND / "atempo-mark.svg"))
+st.sidebar.caption("**Comer y respirar, a tiempo.** El momento justo para la gastrostomía en la ELA · bitsxLaMarató 2026")
 page = st.sidebar.radio("Pantalla", PAGES, key="page")
 patients = db.list_patients(conn)
 if "patient_id" not in st.session_state and len(patients):
@@ -260,7 +261,7 @@ elif page == "🧑‍⚕️ Ficha":
                "y no puede añadir cifras: si lo hace, se usan las plantillas.")
     with st.expander("Ver el JSON que recibe el narrador"):
         st.json(payload)
-    st.download_button("⬇️ Descargar informe (texto)", data=f"PEGasus · {pt['alias']} · visita {dates[idx]}\n\n{text}\n",
+    st.download_button("⬇️ Descargar informe (texto)", data=f"Atempo · {pt['alias']} · visita {dates[idx]}\n\n{text}\n",
                        file_name=f"pegasus_{pt['alias']}_{dates[idx]}.md")
 
     with st.expander("🔮 ¿Y si…? Simulador de la próxima visita"):
@@ -422,7 +423,7 @@ else:
     st.dataframe(retrain.results_table(metrics).round(3), hide_index=True)
     fv = metrics["models"]["first_visit"]
     st.caption(f"Solo primera visita (comparación justa con un modelo «de una vez») · C-index nutrición: "
-               f"PEGasus {fv['main_N_c']:.3f} · Lizio 2026 {fv['lizio_N_c']:.3f} · línea base {fv['baseline_N_c']:.3f}. "
+               f"Atempo {fv['main_N_c']:.3f} · Lizio 2026 {fv['lizio_N_c']:.3f} · línea base {fv['baseline_N_c']:.3f}. "
                f"Entrenamiento: {metrics['n_train_patients']} pacientes · prueba: {metrics['n_test_patients']}.")
     if metrics.get("data_source") == "synthetic":
         st.warning("Métricas con datos SINTÉTICOS: son optimistas. Las reales salen de entrenar con PRO-ACT en local.")

@@ -1,6 +1,6 @@
 # 14 · Plan del sábado 12/12 · de ahora a las 18:00
 
-> **Objetivo:** a las 18:00, PEGasus funciona con **resultados reales de PRO-ACT**, un **modelo ampliado y validado**, y **todas las mejoras P0** de la app ([docs/13](13_producto_explicabilidad.md)). La presentación se decide después (Devpost antes del domingo a las 12:00).
+> **Objetivo:** a las 18:00, Atempo funciona con **resultados reales de PRO-ACT**, un **modelo ampliado y validado**, y **todas las mejoras P0** de la app ([docs/13](13_producto_explicabilidad.md)). La presentación se decide después (Devpost antes del domingo a las 12:00).
 
 ## Quién hace qué
 

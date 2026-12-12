@@ -1,7 +1,7 @@
 # 13 · Producto, explicabilidad y decisiones (revisión del 11/12)
 
 > Detrás de cada fila de PRO-ACT hay una persona que en algún momento dejará de poder tragar o respirar sola.
-> PEGasus solo vale la pena si ayuda a que **la conversación sobre la gastrostomía llegue a tiempo**, sin asustar
+> Atempo solo vale la pena si ayuda a que **la conversación sobre la gastrostomía llegue a tiempo**, sin asustar
 > y sin quitar la decisión a quien le corresponde. Este documento revisa la app con esa vara de medir y deja
 > escritas las decisiones y las propuestas, priorizadas, con su tarea en GitHub.
 
@@ -147,7 +147,7 @@ Lo que **funciona bien** y se mantiene: el semáforo con un mensaje accionable, 
   - compatible con lectores de pantalla y con control por la mirada;
   - el cuidador puede rellenar en nombre de la persona.
 - **P2-4 · Intervalos de incertidumbre por paciente** (bootstrap del modelo) en las curvas de riesgo.
-- **P2-5 · Aprender de las decisiones:** con las decisiones registradas (P0-5) y los resultados, medir si las PEG se hacen con FVC > 50 % antes y después de usar PEGasus. Es el indicador de impacto real.
+- **P2-5 · Aprender de las decisiones:** con las decisiones registradas (P0-5) y los resultados, medir si las PEG se hacen con FVC > 50 % antes y después de usar Atempo. Es el indicador de impacto real.
 
 ## 6. Ideas descartadas a propósito
 
@@ -173,7 +173,7 @@ Lo que **funciona bien** y se mantiene: el semáforo con un mensaje accionable, 
 
 1. **El problema, con una persona:** el caso C real (sin identificarlo): la FVC cae al 41 % en el mes 4, VNI en el mes 6 y la deglución no falla hasta el mes 15. *"Si esperamos a que no pueda tragar, llegamos tarde"*.
 2. **La ficha:** semáforo amarillo, doble llave (*"las guías aún no lo indican; el modelo sí"*), qué ha cambiado, confianza.
-3. **Máquina del tiempo:** en la visita 2, PEGasus ya habría avisado.
+3. **Máquina del tiempo:** en la visita 2, Atempo ya habría avisado.
 4. **Explicar para el paciente:** el mismo mensaje, humano, y la hoja para llevarse a casa.
 5. **Registrar la decisión:** "pospuesta, revisar en 6 semanas"; la lista lo respeta.
 6. **Unidad:** "3 gastrostomías esperadas en 3 meses" (si da tiempo).

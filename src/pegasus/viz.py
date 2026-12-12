@@ -10,8 +10,8 @@ from plotly.subplots import make_subplots
 
 from . import config
 
-C_N = "#d97706"      # nutrición (ámbar)
-C_R = "#2563eb"      # respiración (azul)
+C_N = "#7B61FF"      # nutrición (violeta Atempo; el ámbar queda para el semáforo)
+C_R = "#2F7FD8"      # respiración (azul Atempo)
 C_OK = "#16a34a"
 LIGHT = {"verde": "#16a34a", "amarillo": "#eab308", "rojo": "#dc2626"}
 
@@ -121,7 +121,7 @@ def plot_calibration(tab: pd.DataFrame, title: str = "") -> go.Figure:
 def plot_decision_curve(dc: pd.DataFrame, title: str = "") -> go.Figure:
     """Curva de decisión: beneficio neto del modelo vs. intervenir a todos / a nadie."""
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=100 * dc["umbral"], y=dc["modelo"], name="Usar PEGasus",
+    fig.add_trace(go.Scatter(x=100 * dc["umbral"], y=dc["modelo"], name="Usar Atempo",
                              line=dict(color=C_N, width=3)))
     fig.add_trace(go.Scatter(x=100 * dc["umbral"], y=dc["todos"], name="Intervenir a todos",
                              line=dict(color="#6b7280", dash="dash")))

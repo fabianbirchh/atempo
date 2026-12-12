@@ -55,7 +55,7 @@ Principios: **lenguaje claro, nada de porcentajes alarmantes, orientado a la acc
 
 ## 💡 Ideas creativas (por orden de valor/esfuerzo)
 
-0. **🔄 Modelo adaptativo:** la predicción cambia con cada visita; el modelo se recalibra con el hospital y se reentrena con versiones y control de calidad. Mensaje: *"PEGasus aprende de cada hospital que lo usa, sin perder rigor"*.
+0. **🔄 Modelo adaptativo:** la predicción cambia con cada visita; el modelo se recalibra con el hospital y se reentrena con versiones y control de calidad. Mensaje: *"Atempo aprende de cada hospital que lo usa, sin perder rigor"*.
 
 1. **🪟 "La ventana segura"**: en lugar de dos números sueltos, un concepto único y visual: *¿cuánto margen me queda para hacer la PEG con seguridad?* Es nuestra seña de identidad.
 2. **⏪ Máquina del tiempo:** un control deslizante que recorre las visitas pasadas del paciente y muestra cómo habría cambiado la predicción. Demuestra que es dinámica y **que habría avisado a tiempo**.

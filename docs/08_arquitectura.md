@@ -1,9 +1,9 @@
 # 08 · Arquitectura: la estación de trabajo del neurólogo
 
-PEGasus no es "un modelo con gráficos": es **la herramienta que el neurólogo tendría en la consulta**. Ahí están sus pacientes, añade visitas nuevas, el modelo da el pronóstico al momento y lo explica a quien haga falta: médico, paciente o familia.
+Atempo no es "un modelo con gráficos": es **la herramienta que el neurólogo tendría en la consulta**. Ahí están sus pacientes, añade visitas nuevas, el modelo da el pronóstico al momento y lo explica a quien haga falta: médico, paciente o familia.
 
 ```
-┌──────────────────────────── App PEGasus (Streamlit, local) ────────────────────────────┐
+┌──────────────────────────── App Atempo (Streamlit, local) ────────────────────────────┐
 │                                                                                        │
 │  📋 Pacientes      🧑‍⚕️ Ficha            ➕ Nueva visita     👤 Nuevo paciente   🧠 Modelo │
 │  lista ordenada   evolución +          ALSFRS-R 12 ítems  datos basales     métricas,  │

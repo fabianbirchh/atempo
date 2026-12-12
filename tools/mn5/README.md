@@ -1,4 +1,4 @@
-# PEGasus en MareNostrum 5
+# Atempo en MareNostrum 5
 
 Para lo pesado y repetitivo: experimentos del modelo en paralelo, bootstrap (#36), modelo retador (#37).
 El MareNostrum **no tiene internet**: las librerías se llevan descargadas.

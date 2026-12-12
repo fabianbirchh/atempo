@@ -1,0 +1,12 @@
+# Atempo · tema de la app (docs/16_identidad.md)
+[theme]
+base = "light"
+primaryColor = "#0E7C86"            # verde azulado Atempo
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F1F6F6" # niebla
+textColor = "#0B2A33"                # tinta
+font = "sans serif"
+baseRadius = "medium"
+
+[theme.sidebar]
+backgroundColor = "#F1F6F6"
