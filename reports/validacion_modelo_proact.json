@@ -1,5 +1,5 @@
 {
-  "version": "v6",
+  "version": "v7",
   "r_first": {
     "visitas": 1802,
     "pacientes": 324,
@@ -10,8 +10,8 @@
       0.8524628732008624,
       0.8847355035281949
     ],
-    "acierto_%": 78.4,
-    "pendiente_calibracion": 1.1965640644774602,
+    "acierto_%": 78.5,
+    "pendiente_calibracion": 1.1972061527737998,
     "por_texto": [
       {
         "texto": "cualquiera",
@@ -24,7 +24,7 @@
         "texto": "deglución",
         "visitas": 437,
         "pacientes": 122,
-        "predicho_R_primero": 0.222,
+        "predicho_R_primero": 0.223,
         "observado_R_primero": 0.19
       },
       {
@@ -44,13 +44,13 @@
       },
       {
         "dec": 1,
-        "predicho": 0.478,
+        "predicho": 0.479,
         "observado": 0.358,
         "visitas": 360
       },
       {
         "dec": 2,
-        "predicho": 0.719,
+        "predicho": 0.72,
         "observado": 0.653,
         "visitas": 360
       },
@@ -85,33 +85,33 @@
         "weight": 1.5
       },
       "mismo_dominio_principal_mediana_%": 96.0,
-      "pacientes_dominio_estable_80_%": 72.4,
+      "pacientes_dominio_estable_80_%": 72.6,
       "B": 50,
       "mismo_factor_principal_mediana_%": 94.0,
-      "pacientes_factor_estable_80_%": 67.6,
-      "solape_top3_medio_%": 86.7
+      "pacientes_factor_estable_80_%": 67.8,
+      "solape_top3_medio_%": 87.0
     },
     "R": {
       "pacientes": 340,
       "R2_top3_vs_total": 0.788,
-      "peso_top3_mediana_%": 45.1,
-      "mismo_sentido_top3_%": 85.0,
+      "peso_top3_mediana_%": 44.5,
+      "mismo_sentido_top3_%": 86.2,
       "factor_principal_%": {
-        "fvc": 33.5,
-        "creatinine": 15.3,
-        "dyspnea": 11.5,
-        "age": 10.6,
+        "fvc": 34.7,
+        "creatinine": 15.0,
+        "dyspnea": 11.8,
+        "age": 10.0,
         "chloride": 7.6,
         "kings_regions": 6.5,
-        "male": 5.9,
-        "gross": 2.6
+        "male": 6.2,
+        "bmi": 1.8
       },
-      "mismo_dominio_principal_mediana_%": 89.0,
-      "pacientes_dominio_estable_80_%": 62.4,
+      "mismo_dominio_principal_mediana_%": 88.0,
+      "pacientes_dominio_estable_80_%": 63.2,
       "B": 50,
       "mismo_factor_principal_mediana_%": 84.0,
-      "pacientes_factor_estable_80_%": 56.2,
-      "solape_top3_medio_%": 77.3
+      "pacientes_factor_estable_80_%": 57.9,
+      "solape_top3_medio_%": 77.8
     }
   },
   "momento": [
@@ -121,9 +121,9 @@
       "pacientes": 1814,
       "visitas": 2388,
       "eventos_N": 351,
-      "C_N": 0.8657316281787902,
+      "C_N": 0.8658015409491645,
       "eventos_R": 267,
-      "C_R": 0.741208486577309
+      "C_R": 0.7421692152074454
     },
     {
       "dimensión": "Meses desde la 1.ª visita",
@@ -131,9 +131,9 @@
       "pacientes": 1806,
       "visitas": 7896,
       "eventos_N": 976,
-      "C_N": 0.8894593636444208,
+      "C_N": 0.8895287157670833,
       "eventos_R": 837,
-      "C_R": 0.7993252124385901
+      "C_R": 0.8006841469902848
     },
     {
       "dimensión": "Meses desde la 1.ª visita",
@@ -141,9 +141,9 @@
       "pacientes": 1396,
       "visitas": 4304,
       "eventos_N": 384,
-      "C_N": 0.8875052621572808,
+      "C_N": 0.8876071103627154,
       "eventos_R": 330,
-      "C_R": 0.7888078468144959
+      "C_R": 0.7923615032979211
     },
     {
       "dimensión": "Meses desde la 1.ª visita",
@@ -151,9 +151,9 @@
       "pacientes": 740,
       "visitas": 2198,
       "eventos_N": 103,
-      "C_N": 0.8496135517874283,
+      "C_N": 0.8498156162123024,
       "eventos_R": 64,
-      "C_R": 0.66273085074175
+      "C_R": 0.6706024825915834
     },
     {
       "dimensión": "Meses desde la 1.ª visita",
@@ -161,7 +161,7 @@
       "pacientes": 42,
       "visitas": 168,
       "eventos_N": 23,
-      "C_N": 0.7915309446254072,
+      "C_N": 0.7904451682953312,
       "eventos_R": 14,
       "C_R": NaN
     },
@@ -181,9 +181,9 @@
       "pacientes": 636,
       "visitas": 2945,
       "eventos_N": 250,
-      "C_N": 0.938595081530533,
+      "C_N": 0.9386214988761621,
       "eventos_R": 193,
-      "C_R": 0.8117742218009087
+      "C_R": 0.8125521632955869
     },
     {
       "dimensión": "Estadio de King's (regiones)",
@@ -191,9 +191,9 @@
       "pacientes": 1232,
       "visitas": 5683,
       "eventos_N": 450,
-      "C_N": 0.9079491185066533,
+      "C_N": 0.9079611515791992,
       "eventos_R": 544,
-      "C_R": 0.7532232653501673
+      "C_R": 0.7574770691701738
     },
     {
       "dimensión": "Estadio de King's (regiones)",
@@ -201,9 +201,9 @@
       "pacientes": 1378,
       "visitas": 8231,
       "eventos_N": 1135,
-      "C_N": 0.8113314671951984,
+      "C_N": 0.811489360843485,
       "eventos_R": 772,
-      "C_R": 0.7615105154037827
+      "C_R": 0.76346016066345
     },
     {
       "dimensión": "FVC (%)",
@@ -211,9 +211,9 @@
       "pacientes": 624,
       "visitas": 2395,
       "eventos_N": 444,
-      "C_N": 0.7656134677251241,
+      "C_N": 0.7658247460434614,
       "eventos_R": 212,
-      "C_R": 0.6060760286575578
+      "C_R": 0.6124443748450326
     },
     {
       "dimensión": "FVC (%)",
@@ -221,9 +221,9 @@
       "pacientes": 782,
       "visitas": 2145,
       "eventos_N": 385,
-      "C_N": 0.8006211949283402,
+      "C_N": 0.8008486462853402,
       "eventos_R": 305,
-      "C_R": 0.6947222883755392
+      "C_R": 0.6983739514699268
     },
     {
       "dimensión": "FVC (%)",
@@ -231,9 +231,9 @@
       "pacientes": 1020,
       "visitas": 3292,
       "eventos_N": 446,
-      "C_N": 0.8534131658389816,
+      "C_N": 0.8535863147143922,
       "eventos_R": 427,
-      "C_R": 0.7044802641884448
+      "C_R": 0.7086813945904026
     },
     {
       "dimensión": "FVC (%)",
@@ -241,9 +241,9 @@
       "pacientes": 1150,
       "visitas": 6871,
       "eventos_N": 424,
-      "C_N": 0.8975448242180739,
+      "C_N": 0.8975372719611764,
       "eventos_R": 352,
-      "C_R": 0.7508730829189274
+      "C_R": 0.7517207644229233
     },
     {
       "dimensión": "Meses desde el inicio",
@@ -251,9 +251,9 @@
       "pacientes": 441,
       "visitas": 1528,
       "eventos_N": 263,
-      "C_N": 0.8821813101010931,
+      "C_N": 0.8819593983726474,
       "eventos_R": 179,
-      "C_R": 0.7655062943625274
+      "C_R": 0.7647076440815023
     },
     {
       "dimensión": "Meses desde el inicio",
@@ -261,9 +261,9 @@
       "pacientes": 1171,
       "visitas": 6486,
       "eventos_N": 879,
-      "C_N": 0.8878799277447426,
+      "C_N": 0.8879556078475136,
       "eventos_R": 800,
-      "C_R": 0.7810816427299181
+      "C_R": 0.7833310854342507
     },
     {
       "dimensión": "Meses desde el inicio",
@@ -271,9 +271,9 @@
       "pacientes": 1016,
       "visitas": 4839,
       "eventos_N": 428,
-      "C_N": 0.8761873557167388,
+      "C_N": 0.8763741560272069,
       "eventos_R": 277,
-      "C_R": 0.8046394617691676
+      "C_R": 0.8088718922611948
     },
     {
       "dimensión": "Meses desde el inicio",
@@ -281,9 +281,9 @@
       "pacientes": 555,
       "visitas": 3436,
       "eventos_N": 180,
-      "C_N": 0.8846287100127036,
+      "C_N": 0.8846898500709904,
       "eventos_R": 159,
-      "C_R": 0.7959130884635282
+      "C_R": 0.7917856901864639
     }
   ],
   "epocas": [
@@ -292,11 +292,11 @@
       "pacientes_entrena": 4950,
       "pacientes_prueba": 691,
       "eventos_N_prueba": 596,
-      "C_N_otra_epoca": 0.8858152065764963,
-      "C_N_modelo_todo": 0.8908678849377272,
-      "IPA_N_otra_epoca": 0.18154558891076766,
-      "IPA_N_modelo_todo": 0.23328034797112318,
-      "pred_6m_otra_epoca": 0.1183285132195228,
+      "C_N_otra_epoca": 0.8855438118123204,
+      "C_N_modelo_todo": 0.8908136970569606,
+      "IPA_N_otra_epoca": 0.18254182510195693,
+      "IPA_N_modelo_todo": 0.23295690204834218,
+      "pred_6m_otra_epoca": 0.11783255695912767,
       "obs_6m": 0.07926403904982193
     },
     {
@@ -304,11 +304,11 @@
       "pacientes_entrena": 2586,
       "pacientes_prueba": 1194,
       "eventos_N_prueba": 1242,
-      "C_N_otra_epoca": 0.8599729642683351,
-      "C_N_modelo_todo": 0.8774647333229186,
-      "IPA_N_otra_epoca": 0.18901593550609475,
-      "IPA_N_modelo_todo": 0.28590067353090065,
-      "pred_6m_otra_epoca": 0.06778268648223224,
+      "C_N_otra_epoca": 0.8596048591185685,
+      "C_N_modelo_todo": 0.8775992426991527,
+      "IPA_N_otra_epoca": 0.18790859327986942,
+      "IPA_N_modelo_todo": 0.2862726184080514,
+      "pred_6m_otra_epoca": 0.06749726363046309,
       "obs_6m": 0.11820957373164527
     }
   ],

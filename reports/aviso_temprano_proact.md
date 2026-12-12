@@ -1,4 +1,4 @@
-# ¿Cuánto antes habría avisado Atempo? · modelo v6 · PRO-ACT
+# ¿Cuánto antes habría avisado Atempo? · modelo v7 · PRO-ACT
 
 Simulación retrospectiva en los **pacientes de prueba** (el modelo no los ha visto). En cada visita el modelo solo usa el pasado. **Aviso** = primera visita con riesgo de sonda a 6 meses ≥ umbral; **útil** si llega ≥ 1 mes antes del evento. «Tarde» = FVC < 50 % en los 4 meses previos al evento (guías). Umbral por relación de daños 4:1 → **20%**. IC 95 % por bootstrap de pacientes. Solo cifras agregadas.
 
@@ -22,7 +22,7 @@ Con otras relaciones de daños:
 
 ## B · evento N (regla) · 334 pacientes
 
-- Aviso útil (≥ 1 mes antes): **81 %** (IC 95 % 76-85 %), con una antelación mediana de **4.7 meses** (p25-p75: 2.9-8.0).
+- Aviso útil (≥ 1 mes antes): **80 %** (IC 95 % 76-84 %), con una antelación mediana de **4.7 meses** (p25-p75: 2.9-8.0).
 - FVC mediana en el aviso: **68 %** · cuando ocurrió de verdad: **47 %**.
 - En la realidad llegaron tarde (FVC < 50 %) el **55 %**. De ellos, Atempo habría avisado con FVC ≥ 50 % al **54 %** (IC 95 % 46-61 %).
 
@@ -30,9 +30,9 @@ Con otras relaciones de daños:
 
 |   relacion_danos |   umbral |   pacientes |   aviso_util_% |   antelacion_mediana_meses |   antelacion_p25 |   antelacion_p75 |   FVC_en_el_aviso |   FVC_en_la_realidad |   tarde_en_la_realidad_% |   de_los_tarde_aviso_con_FVC>=50_% |
 |-----------------:|---------:|------------:|---------------:|---------------------------:|-----------------:|-----------------:|------------------:|---------------------:|-------------------------:|-----------------------------------:|
-|                2 |     0.33 |         334 |          60.78 |                       4.27 |             2.76 |             6.32 |             65    |                   47 |                     55.2 |                              35.06 |
-|                3 |     0.25 |         334 |          71.56 |                       4.43 |             2.79 |             6.95 |             67    |                   47 |                     55.2 |                              46.1  |
-|                4 |     0.2  |         334 |          80.54 |                       4.66 |             2.89 |             7.98 |             68    |                   47 |                     55.2 |                              53.9  |
+|                2 |     0.33 |         334 |          61.38 |                       4.24 |             2.76 |             6.27 |             65    |                   47 |                     55.2 |                              34.42 |
+|                3 |     0.25 |         334 |          71.26 |                       4.47 |             2.8  |             6.88 |             67    |                   47 |                     55.2 |                              45.45 |
+|                4 |     0.2  |         334 |          80.24 |                       4.7  |             2.92 |             7.98 |             67.97 |                   47 |                     55.2 |                              53.9  |
 |                6 |     0.14 |         334 |          88.02 |                       5.63 |             3.19 |             8.21 |             69.21 |                   47 |                     55.2 |                              63.64 |
 |                9 |     0.1  |         334 |          93.11 |                       6.08 |             3.68 |             9.07 |             70.62 |                   47 |                     55.2 |                              71.43 |
 
@@ -42,10 +42,10 @@ Primer aviso de cada paciente de prueba; evaluable si en los 12 meses siguientes
 
 |   relacion_danos |   umbral |   pacientes_con_algun_aviso_% |   avisos_evaluables |   acaban_en_sonda_12m_% |   fallecen_sin_sonda_12m_% |
 |-----------------:|---------:|------------------------------:|--------------------:|------------------------:|---------------------------:|
-|                2 |     0.33 |                         24.83 |                 315 |                   68.25 |                      26.67 |
-|                3 |     0.25 |                         31.14 |                 381 |                   64.57 |                      27.3  |
-|                4 |     0.2  |                         36.39 |                 435 |                   62.3  |                      27.13 |
-|                6 |     0.14 |                         43.98 |                 500 |                   56.4  |                      28.2  |
+|                2 |     0.33 |                         24.99 |                 320 |                   67.81 |                      27.19 |
+|                3 |     0.25 |                         31.03 |                 380 |                   64.47 |                      27.37 |
+|                4 |     0.2  |                         36.39 |                 435 |                   62.07 |                      27.13 |
+|                6 |     0.14 |                         44.14 |                 503 |                   56.06 |                      28.63 |
 |                9 |     0.1  |                         51.56 |                 566 |                   51.24 |                      28.45 |
 
 ## Cómo leerlo

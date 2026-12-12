@@ -1,4 +1,4 @@
-# Modelo final Atempo · v6 · datos: PRO-ACT
+# Modelo final Atempo · v7 · datos: PRO-ACT
 
 Opciones del modelo: labs · penalización 0.005 · pacientes de prueba: 1885.
 
@@ -9,25 +9,25 @@ Opciones del modelo: labs · penalización 0.005 · pacientes de prueba: 1885.
 | Línea base ΔFS + inicio bulbar           | N        |     0.773 |    0.79  |      0.084 |    0.086 |                 1.095 |
 | Línea base ΔFS + inicio bulbar           | R        |     0.695 |    0.721 |      0.122 |    0.047 |                 1.295 |
 | Lizio 2026 AF-PM (publicado)             | N        |     0.859 |    0.892 |      0.105 |   -0.148 |                 0.631 |
-| Atempo (Cox por causa + LASSO, dinámico) | N        |     0.882 |    0.912 |      0.066 |    0.276 |                 1.138 |
-| Atempo (Cox por causa + LASSO, dinámico) | R        |     0.785 |    0.821 |      0.111 |    0.133 |                 1.178 |
+| Atempo (Cox por causa + LASSO, dinámico) | N        |     0.882 |    0.912 |      0.066 |    0.276 |                 1.14  |
+| Atempo (Cox por causa + LASSO, dinámico) | R        |     0.787 |    0.824 |      0.111 |    0.137 |                 1.19  |
 
 ### Intervalos de confianza 95 % (bootstrap por paciente)
 
 | metrica        |   valor |   IC95_inf |   IC95_sup |
 |:---------------|--------:|-----------:|-----------:|
 | main_c_N       |   0.882 |      0.868 |      0.894 |
-| main_ipa_N     |   0.271 |      0.233 |      0.306 |
-| main_calib_N   |   1.288 |      1.159 |      1.418 |
-| main_c_R       |   0.784 |      0.763 |      0.805 |
-| main_ipa_R     |   0.13  |      0.084 |      0.171 |
-| main_calib_R   |   1.139 |      0.981 |      1.322 |
+| main_ipa_N     |   0.276 |      0.224 |      0.319 |
+| main_calib_N   |   1.14  |      1.024 |      1.256 |
+| main_c_R       |   0.787 |      0.769 |      0.808 |
+| main_ipa_R     |   0.137 |      0.096 |      0.179 |
+| main_calib_R   |   1.19  |      1.042 |      1.381 |
 | baseline_c_N   |   0.773 |      0.752 |      0.797 |
 | baseline_c_R   |   0.695 |      0.667 |      0.723 |
 | lizio_c_N      |   0.859 |      0.842 |      0.875 |
 | mainliz_c_N    |   0.882 |      0.867 |      0.894 |
-| diff_base_c_N  |   0.11  |      0.09  |      0.128 |
-| diff_base_c_R  |   0.088 |      0.064 |      0.123 |
+| diff_base_c_N  |   0.11  |      0.09  |      0.129 |
+| diff_base_c_R  |   0.092 |      0.067 |      0.127 |
 | diff_lizio_c_N |   0.023 |      0.014 |      0.032 |
 
 ![Calibración](figures/final_calibracion_proact.png)
@@ -40,21 +40,21 @@ Opciones del modelo: labs · penalización 0.005 · pacientes de prueba: 1885.
 
 |   relacion_danos |   umbral |   sensibilidad |   especificidad |   VPP |   VPN |   positivos_% |   beneficio_neto |
 |-----------------:|---------:|---------------:|----------------:|------:|------:|--------------:|-----------------:|
-|                2 |    0.333 |          0.499 |           0.943 | 0.502 | 0.943 |        10.128 |            0.026 |
-|                3 |    0.25  |          0.608 |           0.911 | 0.439 | 0.953 |        14.094 |            0.036 |
-|                4 |    0.2   |          0.692 |           0.883 | 0.404 | 0.961 |        17.422 |            0.044 |
-|                6 |    0.143 |          0.796 |           0.829 | 0.347 | 0.972 |        23.347 |            0.056 |
-|                9 |    0.1   |          0.894 |           0.763 | 0.301 | 0.983 |        30.268 |            0.067 |
+|                2 |    0.333 |          0.5   |           0.944 | 0.503 | 0.943 |        10.113 |            0.026 |
+|                3 |    0.25  |          0.61  |           0.912 | 0.442 | 0.953 |        14.051 |            0.036 |
+|                4 |    0.2   |          0.69  |           0.883 | 0.403 | 0.961 |        17.422 |            0.044 |
+|                6 |    0.143 |          0.795 |           0.829 | 0.347 | 0.971 |        23.34  |            0.055 |
+|                9 |    0.1   |          0.894 |           0.763 | 0.301 | 0.983 |        30.254 |            0.067 |
 
 ### VNI a 6 meses
 
 |   relacion_danos |   umbral |   sensibilidad |   especificidad |   VPP |   VPN |   positivos_% |   beneficio_neto |
 |-----------------:|---------:|---------------:|----------------:|------:|------:|--------------:|-----------------:|
-|                2 |    0.333 |          0.375 |           0.903 | 0.413 | 0.888 |        13.735 |            0.016 |
-|                3 |    0.25  |          0.545 |           0.825 | 0.36  | 0.908 |        22.899 |            0.034 |
-|                4 |    0.2   |          0.682 |           0.737 | 0.319 | 0.926 |        32.39  |            0.048 |
-|                6 |    0.143 |          0.876 |           0.572 | 0.268 | 0.961 |        49.474 |            0.072 |
-|                9 |    0.1   |          0.964 |           0.378 | 0.217 | 0.982 |        67.38  |            0.087 |
+|                2 |    0.333 |          0.382 |           0.905 | 0.422 | 0.89  |        13.711 |            0.018 |
+|                3 |    0.25  |          0.556 |           0.824 | 0.364 | 0.91  |        23.117 |            0.035 |
+|                4 |    0.2   |          0.692 |           0.739 | 0.324 | 0.927 |        32.354 |            0.05  |
+|                6 |    0.143 |          0.881 |           0.572 | 0.27  | 0.961 |        49.45  |            0.073 |
+|                9 |    0.1   |          0.967 |           0.377 | 0.217 | 0.983 |        67.44  |            0.088 |
 
 ![Curva de decisión](figures/final_decision_proact.png)
 
@@ -64,13 +64,13 @@ C-index, riesgo medio predicho frente a observado a 6 meses (Aalen-Johansen) y s
 
 | subgrupo       |   pacientes |   C_N |   predicho_N_6m |   observado_N_6m |   C_R |   predicho_R_6m |   observado_R_6m |   sensibilidad_N |
 |:---------------|------------:|------:|----------------:|-----------------:|------:|----------------:|-----------------:|-----------------:|
-| Todos          |        1885 | 0.882 |           0.115 |            0.102 | 0.785 |           0.182 |            0.151 |            0.692 |
-| Mujeres        |         704 | 0.873 |           0.142 |            0.123 | 0.775 |           0.183 |            0.164 |            0.748 |
-| Hombres        |        1181 | 0.887 |           0.1   |            0.09  | 0.792 |           0.182 |            0.144 |            0.65  |
-| < 65 años      |        1380 | 0.872 |           0.106 |            0.091 | 0.793 |           0.171 |            0.135 |            0.64  |
-| ≥ 65 años      |         522 | 0.903 |           0.141 |            0.135 | 0.751 |           0.217 |            0.193 |            0.787 |
-| Inicio bulbar  |         396 | 0.777 |           0.288 |            0.257 | 0.732 |           0.214 |            0.196 |            0.876 |
-| Inicio espinal |        1393 | 0.894 |           0.071 |            0.063 | 0.802 |           0.17  |            0.14  |            0.509 |
+| Todos          |        1885 | 0.882 |           0.115 |            0.102 | 0.787 |           0.183 |            0.151 |            0.69  |
+| Mujeres        |         704 | 0.873 |           0.142 |            0.123 | 0.776 |           0.183 |            0.164 |            0.748 |
+| Hombres        |        1181 | 0.886 |           0.1   |            0.09  | 0.796 |           0.182 |            0.144 |            0.646 |
+| < 65 años      |        1380 | 0.872 |           0.106 |            0.091 | 0.796 |           0.171 |            0.135 |            0.638 |
+| ≥ 65 años      |         522 | 0.903 |           0.141 |            0.135 | 0.753 |           0.218 |            0.193 |            0.783 |
+| Inicio bulbar  |         396 | 0.777 |           0.288 |            0.257 | 0.734 |           0.215 |            0.196 |            0.876 |
+| Inicio espinal |        1393 | 0.894 |           0.071 |            0.063 | 0.804 |           0.171 |            0.14  |            0.504 |
 
 ## Qué ha aprendido el modelo
 
@@ -93,26 +93,27 @@ C-index, riesgo medio predicho frente a observado a 6 meses (Aalen-Johansen) y s
 | N        | Escala antigua (sin ítems 10-12 separados)  | 0.59  |         0.515 |         0.676 |       0.775 |
 | N        | Cloro en sangre (mmol/L)                    | 0.979 |         0.963 |         0.995 |       0.942 |
 | N        | Creatinina (µmol/L, refleja masa muscular)  | 0.994 |         0.991 |         0.998 |       0.903 |
-| R        | Edad                                        | 1.018 |         1.012 |         1.024 |       1.22  |
-| R        | Sexo masculino                              | 1.474 |         1.284 |         1.693 |       1.205 |
-| R        | Meses desde el inicio de síntomas           | 0.992 |         0.984 |         0.999 |       0.914 |
-| R        | Velocidad de progresión (ΔFS, puntos/mes)   | 1.379 |         1.102 |         1.726 |       1.136 |
-| R        | Subescala motora fina                       | 1.025 |         1.002 |         1.05  |       1.088 |
-| R        | Subescala motora gruesa                     | 0.958 |         0.935 |         0.982 |       0.873 |
-| R        | Deglución (ítem 3)                          | 0.945 |         0.882 |         1.012 |       0.95  |
-| R        | Disnea (ítem 10)                            | 0.785 |         0.741 |         0.831 |       0.822 |
-| R        | Ortopnea (ítem 11)                          | 0.804 |         0.74  |         0.873 |       0.895 |
-| R        | Pendiente del ALSFRS-R (puntos/mes)         | 0.966 |         0.915 |         1.02  |       0.969 |
-| R        | FVC (% del teórico)                         | 0.982 |         0.979 |         0.986 |       0.716 |
-| R        | Pendiente de la FVC (puntos/mes)            | 0.974 |         0.962 |         0.987 |       0.923 |
-| R        | Peso perdido (%)                            | 1.017 |         1.003 |         1.032 |       1.066 |
-| R        | IMC                                         | 1.028 |         1.01  |         1.045 |       1.101 |
-| R        | Regiones afectadas (estadio King's)         | 1.242 |         1.145 |         1.348 |       1.181 |
-| R        | Bicarbonato en sangre (mmol/L)              | 1.028 |         1.004 |         1.053 |       1.063 |
-| R        | Cloro en sangre (mmol/L)                    | 0.932 |         0.91  |         0.954 |       0.849 |
-| R        | Creatinina (µmol/L, refleja masa muscular)  | 0.986 |         0.982 |         0.99  |       0.796 |
-| R        | Sin FVC reciente                            | 1.187 |         1.01  |         1.396 |       1.066 |
-| R        | Sin peso reciente                           | 0.88  |         0.749 |         1.033 |       0.949 |
+| R        | Edad                                        | 1.017 |         1.011 |         1.023 |       1.209 |
+| R        | Sexo masculino                              | 1.478 |         1.287 |         1.696 |       1.207 |
+| R        | Toma riluzol                                | 1.179 |         0.931 |         1.492 |       1.045 |
+| R        | Meses desde el inicio de síntomas           | 0.992 |         0.984 |         1     |       0.917 |
+| R        | Velocidad de progresión (ΔFS, puntos/mes)   | 1.38  |         1.103 |         1.727 |       1.137 |
+| R        | Subescala motora fina                       | 1.027 |         1.003 |         1.051 |       1.093 |
+| R        | Subescala motora gruesa                     | 0.96  |         0.937 |         0.984 |       0.878 |
+| R        | Deglución (ítem 3)                          | 0.948 |         0.885 |         1.015 |       0.953 |
+| R        | Disnea (ítem 10)                            | 0.784 |         0.74  |         0.831 |       0.821 |
+| R        | Ortopnea (ítem 11)                          | 0.805 |         0.741 |         0.875 |       0.896 |
+| R        | Pendiente del ALSFRS-R (puntos/mes)         | 0.963 |         0.913 |         1.017 |       0.967 |
+| R        | FVC (% del teórico)                         | 0.982 |         0.979 |         0.986 |       0.714 |
+| R        | Pendiente de la FVC (puntos/mes)            | 0.974 |         0.962 |         0.987 |       0.924 |
+| R        | Peso perdido (%)                            | 1.019 |         1.005 |         1.034 |       1.074 |
+| R        | IMC                                         | 1.028 |         1.01  |         1.047 |       1.104 |
+| R        | Regiones afectadas (estadio King's)         | 1.246 |         1.148 |         1.352 |       1.184 |
+| R        | Bicarbonato en sangre (mmol/L)              | 1.029 |         1.004 |         1.053 |       1.064 |
+| R        | Cloro en sangre (mmol/L)                    | 0.931 |         0.909 |         0.953 |       0.846 |
+| R        | Albúmina (g/L)                              | 0.987 |         0.968 |         1.007 |       0.963 |
+| R        | Creatinina (µmol/L, refleja masa muscular)  | 0.986 |         0.982 |         0.991 |       0.799 |
+| R        | Sin FVC reciente                            | 1.18  |         1.004 |         1.387 |       1.063 |
 
 ![Efectos](figures/final_efectos_hr_proact.png)
 

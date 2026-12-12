@@ -80,6 +80,14 @@
 | **M8** | **Robustez entre épocas**: entrenar con ensayos de la escala revisada y probar en los de la antigua (y al revés); solo sonda | **Ordenar, aguanta:** C-index 0,886 (frente a 0,891 del modelo con todo) y 0,860 (frente a 0,877). **La calibración no:** el riesgo base cambia entre épocas (predice 12 %, pasan 8 %) | Es justo lo que pasará en otro hospital: **el modelo ordena bien fuera de su población, pero hay que recalibrarlo con los datos locales** (nivel 2 del reentrenamiento, ya en la app) |
 | **M22** | **Momento de la enfermedad** (¿es útil en cada visita?) | Sonda estable: 0,87 en la 1.ª visita, 0,89 a 0,5-12 meses, 0,85 a 12-24; igual de 0 a > 36 meses desde el inicio. VNI: 0,74 en la 1.ª visita, 0,80 a 0,5-12 meses, más baja después de 12-24 meses (0,66). Dentro de FVC < 50 % ordena peor (sonda 0,77, VNI 0,61): rango estrecho, casi todos están ya en riesgo | Se cuenta tal cual: **el valor está en las visitas tempranas e intermedias**, cuando aún se puede adelantar la decisión |
 
+### Modelo v7 (activo)
+
+| # | Decisión | Por qué | Resultado en prueba |
+|---|---|---|---|
+| **M23** | **Quitar también «sin peso reciente»** | En el modelo de VNI bajaba el riesgo (HR 0,88; entraba en solo el 42 % de los modelos bootstrap). Misma regla que M17: un dato que falta no puede bajar el riesgo. Solo se mantiene «sin FVC reciente», que lo **sube** (HR 1,19: suele faltar en quien ya no puede soplar) | VNI: C 0,785 → **0,787**, IPA 0,133 → **0,137**; sonda igual. IC recalculados para v7 en [modelo_final_proact.md](../reports/modelo_final_proact.md) |
+
+Efectos en unidades clínicas (×riesgo por 10 puntos de FVC, 1 punto de deglución…), con su peso y su estabilidad: [efectos_clinicos_proact.md](../reports/efectos_clinicos_proact.md). Explicación para todo el mundo: [18_modelo_explicado.md](18_modelo_explicado.md).
+
 ### 🥊 Retadores (M7): ¿gana la IA compleja?
 
 Misma prueba, IC 95 % bootstrap por paciente de la diferencia con el Cox ([informe](../reports/retadores_proact.md)):

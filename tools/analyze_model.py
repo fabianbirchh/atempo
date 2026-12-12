@@ -175,10 +175,34 @@ def fig_effects(model, train, summary, path):
     plt.close(fig)
 
 
+def bootstrap_ci(model, train, test, p, B: int) -> pd.DataFrame:
+    """IC 95 % por remuestreo de pacientes de prueba, para ESTE modelo (sin reentrenar)."""
+    from joblib import Parallel, delayed
+    from pegasus import experiments as X, models as Mo
+    base = Mo.BaselineModel().fit(train)
+    p_liz = pd.DataFrame({"p_N_6m": Mo.LizioAFPM().fit(train).predict_p6(test)}, index=test.index)
+    preds = {"main": p, "baseline": base.predict_cumulative_incidence(test, [6]), "lizio": p_liz,
+             "mainliz": p[["p_N_6m"]].assign(p_N_6m=np.where(p_liz["p_N_6m"].notna(), p["p_N_6m"], np.nan))}
+    boot = pd.DataFrame(Parallel(n_jobs=8)(delayed(X.boot_task)(test, preds, s) for s in range(B)))
+    ci = X.ci_table(boot, {})
+    full = {f"main_c_{ev}": E.c_index(test, p[f"p_{ev}_6m"], ev) for ev in "NR"}
+    full.update({f"main_ipa_{ev}": E.scaled_brier(test, p[f"p_{ev}_6m"], ev, 6) for ev in "NR"})
+    full.update({f"main_calib_{ev}": E.calibration_slope(test, p[f"p_{ev}_6m"], ev, 6) for ev in "NR"})
+    full.update({f"baseline_c_{ev}": E.c_index(test, preds["baseline"][f"p_{ev}_6m"], ev) for ev in "NR"})
+    full["lizio_c_N"] = E.c_index(test, p_liz["p_N_6m"], "N")
+    full["mainliz_c_N"] = E.c_index(test, preds["mainliz"]["p_N_6m"], "N")
+    for ev in "NR":
+        full[f"diff_base_c_{ev}"] = full[f"main_c_{ev}"] - full[f"baseline_c_{ev}"]
+    full["diff_lizio_c_N"] = full["mainliz_c_N"] - full["lizio_c_N"]
+    ci["valor"] = ci["metrica"].map(full)
+    return ci
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", default=None, help="versión en models/ (por defecto, la activa)")
     ap.add_argument("--data", default="raw", choices=["raw", "synthetic"])
+    ap.add_argument("--boot", type=int, default=200, help="remuestreos por paciente para los IC")
     args = ap.parse_args()
     version = args.version or registry.active_version()
     model, metrics, meta = registry.load_version(version)
@@ -198,8 +222,7 @@ def main() -> None:
     fig_effects(model, train, summary, figs["curvas"])
     ht = harm_tables(test, p)
 
-    exp = ROOT / "reports" / f"experimentos_{args.data}.json"
-    ci = pd.DataFrame(json.loads(exp.read_text()).get("final_ci", [])) if exp.exists() else pd.DataFrame()
+    ci = bootstrap_ci(model, train, test, p, args.boot)
     rel = lambda f: f.relative_to(ROOT / "reports").as_posix()
     L = [f"# Modelo final Atempo · {version} · datos: {'PRO-ACT' if args.data == 'raw' else args.data}", "",
          f"Opciones del modelo: {', '.join(k for k, v in getattr(model, 'spec', {}).items() if v) or 'E0'} · "

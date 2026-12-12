@@ -62,8 +62,10 @@ class Preprocessor:
     # Sin "lab_missing": en PRO-ACT «no tener analítica» bajaba el riesgo de VNI (HR 0,77), una huella
     # de cómo recogía analíticas cada ensayo. En la consulta faltarán a menudo: un dato que falta no
     # puede bajar el riesgo. Sin analítica se imputa el valor típico (decisión M17, docs/15).
-    MISSING_FLAGS = {"fvc_missing": "fvc_last", "weight_missing": "weight_loss_pct"}
-    FLAG_SOURCES = {**MISSING_FLAGS, "lab_missing": "bicarbonate"}   # para leer modelos antiguos
+    # Tampoco «weight_missing»: en el modelo de VNI bajaba el riesgo (HR 0,88), misma regla (M23).
+    MISSING_FLAGS = {"fvc_missing": "fvc_last"}
+    FLAG_SOURCES = {**MISSING_FLAGS, "lab_missing": "bicarbonate",
+                    "weight_missing": "weight_loss_pct"}   # para leer modelos antiguos
 
     def __init__(self, features: list[str], splines: bool = False, interactions: bool = False):
         self.features = list(features)
