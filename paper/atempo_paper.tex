@@ -38,7 +38,7 @@
 {\Large\bfseries Atempo: Dynamic Prediction of Gastrostomy Timing in ALS\\
 with Competing Risks\par}
 \vspace{10pt}
-{\large\itshape Fabian Birch$^{1}$, Pau Aboal$^{1}$, Marc Montero$^{1}$, Guillem Piany$^{1}$, Virginia Piñol$^{2}$, Jaime Aboal$^{2}$\par}
+{\large\itshape Fabian Birch$^{1}$, Pau Aboal$^{1}$, Marc Montero$^{1}$, Guillem Piany$^{1}$, Virginia Piñol$^{2}$, Jaime Aboal$^{2}$,\\ and the Pooled Resource Open-Access ALS Clinical Trials Consortium$^{*}$\par}
 \vspace{6pt}
 {\large $^{1}$Barcelona School of Informatics (FIB), Universitat Politècnica de Catalunya, Spain\\
 $^{2}$Hospital Universitari de Girona Doctor Josep Trueta, Spain\par}
@@ -56,13 +56,15 @@ $^{2}$Hospital Universitari de Girona Doctor Josep Trueta, Spain\par}
 
 \noindent\textbf{Index Terms}: amyotrophic lateral sclerosis, gastrostomy, non-invasive ventilation, dynamic prediction, competing risks
 
+{\let\thefootnote\relax\footnotetext{\scriptsize $^{*}$Data used in the preparation of this article were obtained from the Pooled Resource Open-Access ALS Clinical Trials (PRO-ACT) Database. As such, the following organizations and individuals within the PRO-ACT Consortium contributed to the design and implementation of the PRO-ACT Database and/or provided data, but did not participate in the analysis of the data or the writing of this report: Alexion Pharmaceuticals, Inc.; ALS Therapy Alliance; Amylyx Pharmaceuticals, Inc.; Apellis Pharmaceuticals, Inc.; Cytokinetics, Inc.; Knopp Biosciences; Neuraltus Pharmaceuticals, Inc.; Neurological Clinical Research Institute, MGH; Northeast ALS Consortium; Novartis; Orion Corporation; Prize4Life Israel; PTC Therapeutics, Inc.; Regeneron Pharmaceuticals, Inc.; Sanofi; Teva Pharmaceutical Industries, Ltd.; The ALS Association; The Sean M. Healey \& AMG Center for ALS at Massachusetts General Hospital; University Medical Center Utrecht.}}
+
 \section{Introduction}
 
 In ALS, dysphagia and respiratory weakness progress together, and deciding when to place a gastrostomy requires watching both. Guidelines recommend raising it when dysphagia or weight loss appears, and performing it before FVC drops below 50\%, because the procedural risk increases below that level~\cite{efns2012,progas2015}.
 
 In practice, many gastrostomies are late: in PRO-ACT, 51\% of the recorded procedures were performed with FVC below 50\% (Section~\ref{sec:cohort}). The clinical question is not only whether a patient will need a feeding tube, but whether they will need it before respiratory decline closes the safe window, and how much margin remains.
 
-Published models address only part of this question. Lizio et al.~\cite{lizio2026} predict the need for nutritional support in a clinical cohort, with a single baseline prediction and without modelling respiratory failure or death as competing events. \pend{review other gastrostomy and NIV prediction models in ALS.}
+Published models address only part of this question. Lizio et al.~\cite{lizio2026} developed logistic models for gastrostomy within 6 months in 263 clinic patients (validated in 116); their anamnestic and functional model uses age, the ALSFRS-R bulbar subscore and FVC at a single evaluation. Weinreich et al.~\cite{weinreich2025} predicted the time to gastrostomy requirement, defined as 5\% weight loss, with deep time-to-event models in 3,000 European patients, reaching a median absolute error of 3.7 months, improved by updating the prediction at 6 months. On the respiratory side, Ackrivo et al.~\cite{ackrivo2019} derived a model for respiratory insufficiency or death within 6 months from baseline characteristics, with a C-statistic of 0.74 in PRO-ACT. These models predict nutrition or respiration separately, mostly from a single time point, and none treats the two as competing outcomes.
 
 In this paper we propose Atempo, a model that at every visit estimates the probability of needing a feeding tube and NIV, which of the two will come first, and which factors drive the risk of each patient. Our contributions are threefold: (1) a dynamic prediction that models nutrition and respiration jointly, with death as a competing risk; (2) a validation with clinical metrics and a head-to-head comparison with the published model on the same visits; and (3) a two-level alert with decision-theoretic thresholds, evaluated per patient by whether the alert arrives while gastrostomy is still safe.
 
@@ -121,7 +123,32 @@ We split patients into 7,536 for training and 1,885 for testing. All decisions w
 \section{Results}
 
 \subsection{Cohort and outcome validation}\label{sec:cohort}
-Among the 9,421 patients, the first event was the feeding tube in 1,535, NIV in 1,389, both at once in 187 and death in 1,276; 5,034 had none. The feeding-tube rule detected 84\% of the 278 recorded gastrostomies, 70\% at the same visit. Of these procedures, 95\% were performed while the patient still ate by mouth and 51\% with FVC $<50$\%. \pend{baseline characteristics table.}
+Among the 9,421 patients, the first event was the feeding tube in 1,535, NIV in 1,389, both at once in 187 and death in 1,276; 5,034 had none. The feeding-tube rule detected 84\% of the 278 recorded gastrostomies, 70\% at the same visit. Of these procedures, 95\% were performed while the patient still ate by mouth and 51\% with FVC $<50$\%. Table~\ref{tab:cohort} summarises the cohort.
+
+\begin{table}[t]
+\centering
+\caption{Characteristics of the 9,421 PRO-ACT patients at their first visit, unless stated otherwise. Mean $\pm$ SD, median (IQR) or \%.}
+\label{tab:cohort}
+\footnotesize
+\begin{tabular}{lr}
+\hline
+Age, years & 56 $\pm$ 11 \\
+Men & 63\% \\
+Bulbar onset & 21\% \\
+Months since symptom onset & 18 (median) \\
+ALSFRS-R total (0--48) & 36.7 $\pm$ 6.3 \\
+Swallowing item 3 normal (4) & 61\% \\
+Riluzole (of known) & 81\% \\
+Visits per patient & 9 (6--12) \\
+Follow-up, months & 10 (6--14) \\
+Died during follow-up & 26\% \\
+\hline
+Feeding-tube event, new during follow-up & 1,594 \\
+NIV event, new (6,144 on revised scale) & 1,493 \\
+Both new: NIV first / tube first / same day & 250 / 150 / 155 \\
+\hline
+\end{tabular}
+\end{table}
 
 \subsection{Discrimination and calibration}
 \begin{table}[t]
@@ -152,7 +179,7 @@ The mean 6-month feeding-tube risk was 10.3\% predicted versus 10.2\% observed (
 \centering
 \includegraphics[width=0.49\textwidth]{final_calibracion_proact.png}\hfill
 \includegraphics[width=0.49\textwidth]{aviso_temprano_proact.png}
-\caption{Left: 6-month calibration on the test set, by deciles of predicted risk. Right: FVC at the Atempo alert versus FVC when the feeding tube was needed, and months of lead time (334 test patients, 20\% threshold). \pend{regenerate the figures with English labels.}}
+\caption{Left: 6-month calibration on the test set, by deciles of predicted risk. Right: FVC at the Atempo alert versus FVC when the feeding tube was needed, and months of lead time (334 test patients, 20\% threshold). \pend{regenerate with English labels from the original scripts; requires the patient-level data.}}
 \label{fig:calib}
 \label{fig:alert}
 \end{figure*}
@@ -184,8 +211,8 @@ Only vital signs passed the criterion, through the respiratory rate (hazard rati
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.85\textwidth]{umbrales_a_tiempo_proact.png}
-\caption{Per-patient evaluation of the alert thresholds on the test set. Left: patients warned in time (solid) and at least one month ahead (dotted) as a function of the threshold, for red alone and red or amber. Right: timely alerts against alerts per feeding tube. \pend{regenerate with English labels.}}
+\includegraphics[width=0.85\textwidth]{fig_timely_thresholds.png}
+\caption{Per-patient evaluation of the alert thresholds on the test set. Left: patients warned in time (solid) and at least one month ahead (dotted) as a function of the threshold, for red alone and red or amber. Right: patients warned in time against alerted patients per feeding tube. Dots mark the thresholds in use (red 20\%, amber 10\%).}
 \label{fig:timely}
 \end{figure*}
 
@@ -228,10 +255,10 @@ A dynamic model that predicts feeding tube and NIV jointly ranks patients better
 \textbf{Limitations.} (1) PRO-ACT comes from clinical trials, whose patients are younger, less often bulbar-onset and more closely followed than in routine care; the cross-era test suggests that the model ranks well outside its population but must be recalibrated with local data. (2) Events are defined by scale items rather than procedure dates, and the validation against actual gastrostomies is partial. (3) Bulbar onset is the hardest subgroup (C-index 0.78). (4) The harm ratio behind the red threshold is an assumption that should be agreed with clinicians. (5) The simulation shows that an earlier alert was possible, not that the team would have acted or that the patient would have benefited.
 
 \section{Conclusions}
-Atempo estimates, at every visit, the risk of needing a feeding tube and NIV, and which will come first, with better discrimination than the published model and well-calibrated feeding-tube risks. In trial data, the alert would have been raised months earlier and while FVC was still above 50\%. The next step is to validate and recalibrate it on routine-care patients from Hospital Universitari de Bellvitge.
+Atempo estimates, at every visit, the risk of needing a feeding tube and NIV, and which will come first, with better discrimination than the published model and well-calibrated feeding-tube risks. In trial data, the alert would have been raised months earlier and while FVC was still above 50\%. The next step is to validate and recalibrate it on routine-care patients from ALS units such as those of the participating hospitals.
 
 \section{Acknowledgements}
-This work was carried out at bitsxLaMarató 2026 (FIB, UPC), in the challenge proposed by IDIBELL. Data used in this paper were obtained from the PRO-ACT database. \pend{acknowledgement text required by PRO-ACT.}
+This work was carried out at bitsxLaMarató 2026 (FIB, UPC), in the challenge proposed by IDIBELL. The data available in the PRO-ACT Database have been volunteered by PRO-ACT Consortium members.
 
 \renewcommand{\refname}{\number\numexpr\value{section}+1\relax.\hspace{0.5em}References}
 \footnotesize
@@ -245,7 +272,13 @@ P.~M. Andersen \emph{et al.}, ``EFNS guidelines on the clinical management of am
 ProGas Study Group, ``Gastrostomy in patients with amyotrophic lateral sclerosis (ProGas): a prospective cohort study,'' \emph{The Lancet Neurology}, vol.~14, no.~7, pp. 702--709, 2015.
 
 \bibitem{lizio2026}
-A.~Lizio \emph{et al.}, [title, journal and pages to be completed], 2026.
+A.~Lizio, J.~Lops, M.~Farè \emph{et al.}, ``Development and validation of predictive models for 6-month gastrostomy timing in amyotrophic lateral sclerosis,'' \emph{BMJ Neurology Open}, vol.~8, no.~1, p.~e001336, 2026.
+
+\bibitem{weinreich2025}
+M.~Weinreich \emph{et al.}, ``Optimised machine learning for time-to-event prediction in healthcare applied to timing of gastrostomy in ALS: a multi-centre, retrospective model development and validation study,'' \emph{eBioMedicine}, vol.~121, p.~105962, 2025.
+
+\bibitem{ackrivo2019}
+J.~Ackrivo, J.~Hansen-Flaschen, E.~P. Wileyto, R.~J. Schwab, L.~Elman, and S.~M. Kawut, ``Development of a prognostic model of respiratory insufficiency or death in amyotrophic lateral sclerosis,'' \emph{European Respiratory Journal}, vol.~53, no.~4, p.~1802237, 2019.
 
 \bibitem{atassi2014}
 N.~Atassi \emph{et al.}, ``The PRO-ACT database: design, initial analyses, and predictive features,'' \emph{Neurology}, vol.~83, no.~19, pp. 1719--1725, 2014.
