@@ -93,7 +93,7 @@ div[data-testid="stMetricValue"] { font-weight: 700; letter-spacing: -0.02em; }
 .pg-card { background: #FFFFFF; border: 1px solid #E8EBF0; border-radius: 16px; padding: 18px 20px;
   box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.04); height: 100%; }
 .pg-kpi-label { display: flex; align-items: center; gap: 8px; color: #64748B; font-size: .82rem; font-weight: 500; }
-.pg-kpi-value { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.03em; color: #0F172A; margin-top: 6px; line-height: 1; }
+.pg-kpi-value { font-size: clamp(1.35rem, 2.1vw, 2.1rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 800; letter-spacing: -0.03em; color: #0F172A; margin-top: 6px; line-height: 1; }
 .pg-kpi-sub { color: #94A3B8; font-size: .78rem; margin-top: 6px; }
 .pg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
 .pg-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;

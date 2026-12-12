@@ -169,13 +169,13 @@ if page == "Agenda":
     with h2:
         st.markdown("<div style='height:22px'></div>", unsafe_allow_html=True)
         n1, n2, n3 = st.columns([1, 1.5, 1])
-        if n1.button("‹", use_container_width=True, help="Mes anterior"):
+        if n1.button("‹", width="stretch", help="Mes anterior"):
             st.session_state["agenda_day"] = prv
             st.rerun()
-        if n2.button("Hoy", use_container_width=True):
+        if n2.button("Hoy", width="stretch"):
             st.session_state["agenda_day"] = today
             st.rerun()
-        if n3.button("›", use_container_width=True, help="Mes siguiente"):
+        if n3.button("›", width="stretch", help="Mes siguiente"):
             st.session_state["agenda_day"] = nxt
             st.rerun()
 
@@ -276,7 +276,7 @@ if page == "Agenda":
             d_ = c1.date_input("Día", value=max(sel, today))
             t_ = c2.selectbox("Hora", agenda.SLOTS)
             kind = st.selectbox("Tipo", ["Revisión", "Primera visita", "Hablar de la gastrostomía", "Control respiratorio"])
-            if st.button("Guardar cita", type="primary", use_container_width=True):
+            if st.button("Guardar cita", type="primary", width="stretch"):
                 agenda.add(conn, pid_, d_, t_, kind)
                 for k in [k for k in st.session_state if isinstance(k, tuple) and k[0] == "brief"]:
                     del st.session_state[k]
@@ -284,7 +284,7 @@ if page == "Agenda":
                 st.rerun()
 
         st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
-        if st.button("＋  Nueva cita", use_container_width=True):
+        if st.button("＋  Nueva cita", width="stretch"):
             new_appt()
 
 elif page == "Pacientes":
@@ -294,7 +294,7 @@ elif page == "Pacientes":
         ui.page_header(f"{DIAS[today.weekday()]}, {today.day} de {MESES[today.month - 1]}", "Pacientes")
     with h2:
         st.markdown("<div style='height:22px'></div>", unsafe_allow_html=True)
-        if st.button("＋  Nuevo paciente", type="primary", use_container_width=True):
+        if st.button("＋  Nuevo paciente", type="primary", width="stretch"):
             go("Nuevo paciente")
 
     p = patients.merge(clinical_snapshot(conn), on="patient_id", how="left")
@@ -345,7 +345,7 @@ elif page == "Pacientes":
     })
     with st.container(border=True):
         ev = st.dataframe(
-            view, hide_index=True, on_select="rerun", selection_mode="single-row", use_container_width=True,
+            view, hide_index=True, on_select="rerun", selection_mode="single-row", width="stretch",
             height=min(640, 38 + 35 * max(len(view), 1)),
             column_config={
                 "Prioridad": st.column_config.TextColumn(width=75),
@@ -381,9 +381,9 @@ elif page == "Ficha":
         ui.page_header("Ficha del paciente", pt["alias"],
                        f"{sexo} · inicio {pt['onset_site'] or '—'} · {'con' if pt['riluzole'] else 'sin'} riluzol")
     a1, a2, a3, _sp = st.columns([1, 1.4, 1.4, 3])
-    if a1.button("←  Pacientes", use_container_width=True):
+    if a1.button("←  Pacientes", width="stretch"):
         go("Pacientes")
-    if a2.button("＋  Nueva visita", type="primary", use_container_width=True):
+    if a2.button("＋  Nueva visita", type="primary", width="stretch"):
         go("Nueva visita", pid)
     @st.dialog("Registrar evento")
     def outcome_dialog():
@@ -403,7 +403,7 @@ elif page == "Ficha":
             st.dataframe(prev_out[["event_type", "event_date", "source"]].rename(
                 columns={"event_type": "Evento", "event_date": "Fecha", "source": "Origen"}), hide_index=True)
 
-    if a3.button("Registrar evento", use_container_width=True, help="Gastrostomía colocada, inicio de VNI…"):
+    if a3.button("Registrar evento", width="stretch", help="Gastrostomía colocada, inicio de VNI…"):
         outcome_dialog()
     if frames["alsfrs"].empty:
         st.info("Este paciente aún no tiene visitas.")
@@ -515,7 +515,7 @@ elif page == "Ficha":
         with st.container(border=True):
             st.markdown("### Ventana segura para la gastrostomía")
             st.plotly_chart(ui.window_bar(pr["safe_window_months"], light, has_niv=pr["has_r"]),
-                            use_container_width=True, config={"displayModeBar": False})
+                            width="stretch", config={"displayModeBar": False})
             st.markdown(f"<div class='pg-note'>Meses hasta que el riesgo de cumplir criterios de VNI llega al "
                         f"{config.SAFE_WINDOW_R_RISK:.0%}. Antes de ese punto la gastrostomía es más segura.</div>",
                         unsafe_allow_html=True)
@@ -526,7 +526,7 @@ elif page == "Ficha":
             fig = viz.plot_risk_curves(cv["months"], cv["N"], cv["R"],
                                        None if prev is None else prev["curves"]["N"],
                                        None if prev is None else prev["curves"]["R"])
-            st.plotly_chart(ui.style_fig(fig, 380), use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(ui.style_fig(fig, 380), width="stretch", config={"displayModeBar": False})
             st.markdown("<div class='pg-note'>Incidencia acumulada con riesgos competitivos (el fallecimiento compite "
                         "con ambos eventos). Línea punteada: pronóstico de la visita anterior.</div>",
                         unsafe_allow_html=True)
@@ -547,7 +547,7 @@ elif page == "Ficha":
             if not is_last:
                 fig.add_vline(x=a2["months"].iloc[idx], line=dict(color="#0F172A", width=2),
                               annotation_text="hoy", annotation_position="top left")
-            st.plotly_chart(ui.style_fig(fig), use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(ui.style_fig(fig), width="stretch", config={"displayModeBar": False})
 
     with t_why:
         c1, c2 = st.columns(2)
