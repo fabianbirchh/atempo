@@ -104,18 +104,20 @@ Unos 250 ajustes de Cox repartidos entre los núcleos de un nodo. Escribe `repor
 
 ## Registro de experimentos
 
-Se rellena con `reports/experimentos_raw.md` cuando acabe el trabajo del MareNostrum.
+Resultados de PRO-ACT (validación cruzada de 5 pliegues por paciente dentro del entrenamiento; la fila final, en prueba con IC 95 % bootstrap). Informe completo: [reports/experimentos_proact.md](../reports/experimentos_proact.md) · análisis y figuras: [reports/modelo_final_proact.md](../reports/modelo_final_proact.md).
 
-| Exp. | Cambio | C-index N (VC) | C-index R (VC) | IPA N / R 6 m (VC) | Nº variables | ¿Se queda? | Por qué |
+| Exp. | Cambio | C-index N | C-index R | IPA N / R 6 m | Nº variables | ¿Se queda? | Por qué |
 |---|---|---|---|---|---|---|---|
-| E0 | Punto de partida | | | | | — | |
-| +W | M2 pesos por paciente | | | | | | |
-| +B | M3 ítems bulbares | | | | | | |
-| +S | M4 efectos curvos | | | | | | |
-| +D | M13 duración | | | | | | |
-| +L | M10 analíticas | | | | | | |
-| +I | M9 interacciones | | | | | | |
-| Final | combinación + M5 + M6 | | | | | ✅ | |
+| E0 | Punto de partida | 0.860 | 0.752 | 0.224 / 0.121 | 38 | — |  |
+| +W | M2 pesos por paciente | 0.856 | 0.750 | 0.206 / 0.090 | 38 | ❌ | empeora ipa_N, ipa_R (ΔC N -0.004 · ΔC R -0.002 · ΔIPA N -0.018 · ΔIPA R -0.031) |
+| +B | M3 ítems bulbares | 0.861 | 0.752 | 0.223 / 0.121 | 39 | ❌ | no mejora lo suficiente (ΔC N +0.001 · ΔC R -0.000 · ΔIPA N -0.001 · ΔIPA R -0.000) |
+| +S | M4 efectos curvos | 0.861 | 0.753 | 0.225 / 0.125 | 42 | ❌ | no mejora lo suficiente (ΔC N +0.000 · ΔC R +0.001 · ΔIPA N +0.001 · ΔIPA R +0.004) |
+| +D | M13 duración | 0.860 | 0.752 | 0.224 / 0.121 | 39 | ❌ | no mejora lo suficiente (ΔC N +0.000 · ΔC R +0.000 · ΔIPA N -0.000 · ΔIPA R +0.000) |
+| +L | M10 analíticas | 0.861 | 0.762 | 0.224 / 0.139 | 47 | ✅ | mejora (ΔC N +0.000 · ΔC R +0.010 · ΔIPA N +0.000 · ΔIPA R +0.018) |
+| +I | M9 interacciones | 0.860 | 0.752 | 0.224 / 0.122 | 41 | ❌ | no mejora lo suficiente (ΔC N -0.000 · ΔC R -0.000 · ΔIPA N +0.001 · ΔIPA R +0.001) |
+| **Final** | **E0+L**, penalización 1 EE (0,005), prueba una vez | **0.882 [0.868-0.894]** | **0.784 [0.763-0.805]** | 0.271 [0.233-0.306] / 0.130 [0.084-0.171] | 38 (17 sonda + 21 VNI) | ✅ | En prueba: frente a Lizio 2026 (mismas visitas) +0.023 [0.014-0.032]; frente a la línea base +0.110 (N) y +0.088 (R). Todos los signos clínicos ✅ |
+
+**Lectura:** solo las analíticas suman (sobre todo en VNI: el bicarbonato y el cloro reflejan la retención de CO₂). El resto no mejora y se descarta: el modelo final es sencillo y cada pieza está justificada. Los pesos por paciente empeoran la calibración. **Calibración:** buena en la media (sonda: 10,2 % predicho frente a 10,2 % observado), pero la pendiente es > 1 (1,29 sonda; 1,14 VNI): el modelo es algo prudente en los extremos (la penalización 1 EE encoge los efectos). El subgrupo de inicio bulbar ordena peor (C 0,78) porque casi todos tienen ya disfagia; la ficha baja el nivel de confianza en ese caso.
 
 ## Fuentes que justifican las decisiones
 

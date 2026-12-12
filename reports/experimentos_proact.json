@@ -1,0 +1,987 @@
+{
+ "data": "raw",
+ "grid": [
+  0.002,
+  0.005,
+  0.01,
+  0.02,
+  0.05,
+  0.1,
+  0.2
+ ],
+ "folds": 5,
+ "boot": 200,
+ "criterio": {
+  "min_gain_c": 0.003,
+  "min_gain_ipa": 0.005,
+  "max_loss_c": 0.005,
+  "max_loss_ipa": 0.01
+ },
+ "n": {
+  "train_patients": 7536,
+  "test_patients": 1885,
+  "train_rows": 66631,
+  "test_rows": 16983
+ },
+ "stage1": [
+  {
+   "spec": "",
+   "nombre": "E0",
+   "pen_best": 0.002,
+   "pen_1se": 0.01,
+   "c_N": 0.8603777616390375,
+   "c_R": 0.7520430606580669,
+   "ipa_N": 0.22384534216739063,
+   "ipa_R": 0.12099184861916193,
+   "c_mean": 0.8062104111485521,
+   "c_mean_se": 0.0025285880509111325,
+   "n_vars": 37.8,
+   "n_vars_1se": 25.0,
+   "fit_seconds": 304.6654611246926
+  },
+  {
+   "spec": "W",
+   "nombre": "E0+W",
+   "pen_best": 0.002,
+   "pen_1se": 0.02,
+   "c_N": 0.856328803300314,
+   "c_R": 0.7502210947818322,
+   "ipa_N": 0.20597553596692686,
+   "ipa_R": 0.09031437808183247,
+   "c_mean": 0.803274949041073,
+   "c_mean_se": 0.0025908410087882834,
+   "n_vars": 37.8,
+   "n_vars_1se": 18.0,
+   "fit_seconds": 1146.8214381149837
+  },
+  {
+   "spec": "B",
+   "nombre": "E0+B",
+   "pen_best": 0.002,
+   "pen_1se": 0.01,
+   "c_N": 0.8609912859487128,
+   "c_R": 0.7518464898441186,
+   "ipa_N": 0.22289664993761776,
+   "ipa_R": 0.12094135044502977,
+   "c_mean": 0.8064188878964156,
+   "c_mean_se": 0.002353650170401447,
+   "n_vars": 39.4,
+   "n_vars_1se": 25.8,
+   "fit_seconds": 320.37624611173356
+  },
+  {
+   "spec": "S",
+   "nombre": "E0+S",
+   "pen_best": 0.002,
+   "pen_1se": 0.01,
+   "c_N": 0.8606451158233795,
+   "c_R": 0.7527599294512928,
+   "ipa_N": 0.22494120754955352,
+   "ipa_R": 0.12501971156245997,
+   "c_mean": 0.8067025226373362,
+   "c_mean_se": 0.002493386004823929,
+   "n_vars": 42.4,
+   "n_vars_1se": 28.4,
+   "fit_seconds": 331.2725759710584
+  },
+  {
+   "spec": "D",
+   "nombre": "E0+D",
+   "pen_best": 0.002,
+   "pen_1se": 0.01,
+   "c_N": 0.860422728337444,
+   "c_R": 0.7521189554878353,
+   "ipa_N": 0.2236808823218864,
+   "ipa_R": 0.12124688726669605,
+   "c_mean": 0.8062708419126396,
+   "c_mean_se": 0.0023850935774960883,
+   "n_vars": 39.4,
+   "n_vars_1se": 25.4,
+   "fit_seconds": 304.3890553133828
+  },
+  {
+   "spec": "L",
+   "nombre": "E0+L",
+   "pen_best": 0.002,
+   "pen_1se": 0.005,
+   "c_N": 0.8608539343008441,
+   "c_R": 0.7624828852559822,
+   "ipa_N": 0.22412895730053517,
+   "ipa_R": 0.13933625585232348,
+   "c_mean": 0.8116684097784133,
+   "c_mean_se": 0.0018929898243196788,
+   "n_vars": 47.2,
+   "n_vars_1se": 38.0,
+   "fit_seconds": 329.7691355228424
+  },
+  {
+   "spec": "I",
+   "nombre": "E0+I",
+   "pen_best": 0.002,
+   "pen_1se": 0.01,
+   "c_N": 0.8600459610022767,
+   "c_R": 0.7516011760397533,
+   "ipa_N": 0.22443918186283396,
+   "ipa_R": 0.12177845142093187,
+   "c_mean": 0.805823568521015,
+   "c_mean_se": 0.0024323898599432074,
+   "n_vars": 41.2,
+   "n_vars_1se": 25.0,
+   "fit_seconds": 252.97425112724304
+  }
+ ],
+ "stage1_decisions": [
+  {
+   "cambio": "W",
+   "decision_docs15": "M2",
+   "descripcion": "Cada paciente pesa lo mismo (1 / n\u00ba de visitas)",
+   "se_queda": false,
+   "motivo": "empeora ipa_N, ipa_R (\u0394C N -0.004 \u00b7 \u0394C R -0.002 \u00b7 \u0394IPA N -0.018 \u00b7 \u0394IPA R -0.031)"
+  },
+  {
+   "cambio": "B",
+   "decision_docs15": "M3",
+   "descripcion": "Habla, salivaci\u00f3n y degluci\u00f3n por separado",
+   "se_queda": false,
+   "motivo": "no mejora lo suficiente (\u0394C N +0.001 \u00b7 \u0394C R -0.000 \u00b7 \u0394IPA N -0.001 \u00b7 \u0394IPA R -0.000)"
+  },
+  {
+   "cambio": "S",
+   "decision_docs15": "M4",
+   "descripcion": "Efectos curvos en FVC, \u0394FS, edad y meses de evoluci\u00f3n",
+   "se_queda": false,
+   "motivo": "no mejora lo suficiente (\u0394C N +0.000 \u00b7 \u0394C R +0.001 \u00b7 \u0394IPA N +0.001 \u00b7 \u0394IPA R +0.004)"
+  },
+  {
+   "cambio": "D",
+   "decision_docs15": "M13",
+   "descripcion": "Meses con disfagia y meses con FVC < 80 %",
+   "se_queda": false,
+   "motivo": "no mejora lo suficiente (\u0394C N +0.000 \u00b7 \u0394C R +0.000 \u00b7 \u0394IPA N -0.000 \u00b7 \u0394IPA R +0.000)"
+  },
+  {
+   "cambio": "L",
+   "decision_docs15": "M10",
+   "descripcion": "Anal\u00edticas: bicarbonato, cloro, alb\u00famina, creatinina",
+   "se_queda": true,
+   "motivo": "mejora (\u0394C N +0.000 \u00b7 \u0394C R +0.010 \u00b7 \u0394IPA N +0.000 \u00b7 \u0394IPA R +0.018)"
+  },
+  {
+   "cambio": "I",
+   "decision_docs15": "M9",
+   "descripcion": "Interacciones FVC \u00d7 pendiente FVC, inicio bulbar \u00d7 degluci\u00f3n",
+   "se_queda": false,
+   "motivo": "no mejora lo suficiente (\u0394C N -0.000 \u00b7 \u0394C R -0.000 \u00b7 \u0394IPA N +0.001 \u00b7 \u0394IPA R +0.001)"
+  }
+ ],
+ "final_spec_codes": "L",
+ "final_spec": {
+  "weights": false,
+  "bulbar_items": false,
+  "splines": false,
+  "dynamic": false,
+  "labs": true,
+  "interactions": false
+ },
+ "test_all": [
+  {
+   "spec": "",
+   "nombre": "E0",
+   "penalizer": 0.002,
+   "c_N": 0.8818822799614618,
+   "ipa_N": 0.2697268871431441,
+   "calib_N": 1.2750451364345647,
+   "c_R": 0.7791761149419332,
+   "ipa_R": 0.1366444349152306,
+   "calib_R": 1.233763627283325,
+   "n_vars": 38
+  },
+  {
+   "spec": "W",
+   "nombre": "E0+W",
+   "penalizer": 0.002,
+   "c_N": 0.8751024355055701,
+   "ipa_N": 0.25706764115646474,
+   "calib_N": 1.2150465090024147,
+   "c_R": 0.7711059356758239,
+   "ipa_R": 0.06347476102318284,
+   "calib_R": 1.2212496810030697,
+   "n_vars": 38
+  },
+  {
+   "spec": "B",
+   "nombre": "E0+B",
+   "penalizer": 0.002,
+   "c_N": 0.8810923473526271,
+   "ipa_N": 0.267102450970658,
+   "calib_N": 1.2583288068312521,
+   "c_R": 0.7787794578246718,
+   "ipa_R": 0.13642989456524468,
+   "calib_R": 1.231468833138552,
+   "n_vars": 41
+  },
+  {
+   "spec": "S",
+   "nombre": "E0+S",
+   "penalizer": 0.002,
+   "c_N": 0.8813696762109806,
+   "ipa_N": 0.26863533804376794,
+   "calib_N": 1.2645726114387845,
+   "c_R": 0.7776937981589328,
+   "ipa_R": 0.1427173127113932,
+   "calib_R": 1.2511847905403146,
+   "n_vars": 43
+  },
+  {
+   "spec": "D",
+   "nombre": "E0+D",
+   "penalizer": 0.002,
+   "c_N": 0.8814763265847873,
+   "ipa_N": 0.2673745295155824,
+   "calib_N": 1.2693932607782334,
+   "c_R": 0.7786741916526108,
+   "ipa_R": 0.13746557308935947,
+   "calib_R": 1.2426836737027733,
+   "n_vars": 40
+  },
+  {
+   "spec": "L",
+   "nombre": "E0+L",
+   "penalizer": 0.002,
+   "c_N": 0.8829404486791961,
+   "ipa_N": 0.27078156172442447,
+   "calib_N": 1.2778722191855714,
+   "c_R": 0.7844143341982794,
+   "ipa_R": 0.1347805802169355,
+   "calib_R": 1.153301824189477,
+   "n_vars": 50
+  },
+  {
+   "spec": "I",
+   "nombre": "E0+I",
+   "penalizer": 0.002,
+   "c_N": 0.8820583256939505,
+   "ipa_N": 0.2709607087082302,
+   "calib_N": 1.2808880166861123,
+   "c_R": 0.7794661423356818,
+   "ipa_R": 0.13993111050338392,
+   "calib_R": 1.2454305011209998,
+   "n_vars": 41
+  }
+ ],
+ "final_summary": [
+  {
+   "evento": "N",
+   "variable": "age",
+   "descripcion": "Edad",
+   "coef": 0.013324923029540262,
+   "HR": 1.0134140954480906,
+   "HR_IC95_inf": 1.007501086039716,
+   "HR_IC95_sup": 1.0193618082237847,
+   "p": 8.0842566846747e-06,
+   "HR_por_DE": 1.1623435412437784
+  },
+  {
+   "evento": "N",
+   "variable": "bulbar_onset",
+   "descripcion": "Inicio bulbar",
+   "coef": 0.4198032392178141,
+   "HR": 1.521662122731784,
+   "HR_IC95_inf": 1.316920480567663,
+   "HR_IC95_sup": 1.7582349503430257,
+   "p": 1.242217137962769e-08,
+   "HR_por_DE": 1.167331085631234
+  },
+  {
+   "evento": "N",
+   "variable": "riluzole",
+   "descripcion": "Toma riluzol",
+   "coef": 0.15372695515682844,
+   "HR": 1.1661724259362218,
+   "HR_IC95_inf": 0.9814625058417723,
+   "HR_IC95_sup": 1.3856445039105958,
+   "p": 0.08058768513738292,
+   "HR_por_DE": 1.0559013478720252
+  },
+  {
+   "evento": "N",
+   "variable": "months_since_onset",
+   "descripcion": "Meses desde el inicio de s\u00edntomas",
+   "coef": -0.015899949243916554,
+   "HR": 0.9842257876635362,
+   "HR_IC95_inf": 0.978607940312131,
+   "HR_IC95_sup": 0.989875885119977,
+   "p": 5.206748397258662e-08,
+   "HR_por_DE": 0.8133524247434811
+  },
+  {
+   "evento": "N",
+   "variable": "dfs",
+   "descripcion": "Velocidad de progresi\u00f3n (\u0394FS, puntos/mes)",
+   "coef": 0.25189974926559755,
+   "HR": 1.2864670615522875,
+   "HR_IC95_inf": 1.1084507227983167,
+   "HR_IC95_sup": 1.4930726882300072,
+   "p": 0.0009166493905684324,
+   "HR_por_DE": 1.1157570819392715
+  },
+  {
+   "evento": "N",
+   "variable": "bulbar",
+   "descripcion": "Subescala bulbar (habla, saliva, degluci\u00f3n)",
+   "coef": -0.17812239416747677,
+   "HR": 0.8368399928862013,
+   "HR_IC95_inf": 0.8141522201691803,
+   "HR_IC95_sup": 0.86015999999147,
+   "p": 5.78462697315616e-37,
+   "HR_por_DE": 0.6568155845570504
+  },
+  {
+   "evento": "N",
+   "variable": "q3",
+   "descripcion": "Degluci\u00f3n (\u00edtem 3)",
+   "coef": -0.5148385524442267,
+   "HR": 0.5975970674162508,
+   "HR_IC95_inf": 0.5510721371894647,
+   "HR_IC95_sup": 0.6480499210246234,
+   "p": 1.4027813400308506e-35,
+   "HR_por_DE": 0.690353749477667
+  },
+  {
+   "evento": "N",
+   "variable": "fvc_last",
+   "descripcion": "FVC (% del te\u00f3rico)",
+   "coef": -0.008604754847004506,
+   "HR": 0.9914321600987512,
+   "HR_IC95_inf": 0.9879893888477667,
+   "HR_IC95_sup": 0.9948869281120698,
+   "p": 1.2454640765857856e-06,
+   "HR_por_DE": 0.8341911586871622
+  },
+  {
+   "evento": "N",
+   "variable": "fvc_slope",
+   "descripcion": "Pendiente de la FVC (puntos/mes)",
+   "coef": -0.014228020691132003,
+   "HR": 0.9858727192526467,
+   "HR_IC95_inf": 0.9748700746163311,
+   "HR_IC95_sup": 0.9969995426817523,
+   "p": 0.012964480385042006,
+   "HR_por_DE": 0.9554827728276694
+  },
+  {
+   "evento": "N",
+   "variable": "fvc_min",
+   "descripcion": "FVC m\u00ednima hasta ahora",
+   "coef": -0.004659900401565743,
+   "HR": 0.9953509400892379,
+   "HR_IC95_inf": 0.9919925757191613,
+   "HR_IC95_sup": 0.998720674112191,
+   "p": 0.006885401636146353,
+   "HR_por_DE": 0.9054451293573614
+  },
+  {
+   "evento": "N",
+   "variable": "weight_loss_pct",
+   "descripcion": "Peso perdido (%)",
+   "coef": 0.029517033513852077,
+   "HR": 1.0299569791089471,
+   "HR_IC95_inf": 1.0164354864576657,
+   "HR_IC95_sup": 1.043658346199831,
+   "p": 1.199228767878651e-05,
+   "HR_por_DE": 1.1397205813576443
+  },
+  {
+   "evento": "N",
+   "variable": "weight_slope",
+   "descripcion": "Pendiente del peso (kg/mes)",
+   "coef": -0.10423935197900794,
+   "HR": 0.9010096131759902,
+   "HR_IC95_inf": 0.8577734881379658,
+   "HR_IC95_sup": 0.94642505773619,
+   "p": 3.258762532590518e-05,
+   "HR_por_DE": 0.9174641731047546
+  },
+  {
+   "evento": "N",
+   "variable": "bmi",
+   "descripcion": "IMC",
+   "coef": -0.027744126026890616,
+   "HR": 0.9726372075106385,
+   "HR_IC95_inf": 0.9570354633183639,
+   "HR_IC95_sup": 0.9884932938157929,
+   "p": 0.0007717975599883943,
+   "HR_por_DE": 0.9017078388241919
+  },
+  {
+   "evento": "N",
+   "variable": "kings_regions",
+   "descripcion": "Regiones afectadas (estadio King's)",
+   "coef": 0.11931625817309606,
+   "HR": 1.126726198316207,
+   "HR_IC95_inf": 1.0456072921341697,
+   "HR_IC95_sup": 1.2141383629612175,
+   "p": 0.0017491006983487891,
+   "HR_por_DE": 1.0960420197337248
+  },
+  {
+   "evento": "N",
+   "variable": "old_scale",
+   "descripcion": "Escala antigua (sin \u00edtems 10-12 separados)",
+   "coef": -0.5277368510940041,
+   "HR": 0.5899385788804384,
+   "HR_IC95_inf": 0.5148641401951014,
+   "HR_IC95_sup": 0.6759599274472496,
+   "p": 2.983508148383674e-14,
+   "HR_por_DE": 0.775266078268101
+  },
+  {
+   "evento": "N",
+   "variable": "chloride",
+   "descripcion": "Cloro en sangre (mmol/L)",
+   "coef": -0.0211710561360263,
+   "HR": 0.979051477482312,
+   "HR_IC95_inf": 0.9633364186570076,
+   "HR_IC95_sup": 0.9950228985390238,
+   "p": 0.010338016291253175,
+   "HR_por_DE": 0.9420542570408498
+  },
+  {
+   "evento": "N",
+   "variable": "creatinine",
+   "descripcion": "Creatinina (\u00b5mol/L, refleja masa muscular)",
+   "coef": -0.005795323762038627,
+   "HR": 0.9942214367335848,
+   "HR_IC95_inf": 0.9908642702487414,
+   "HR_IC95_sup": 0.9975899776994196,
+   "p": 0.000784623392847407,
+   "HR_por_DE": 0.9032995785781663
+  },
+  {
+   "evento": "R",
+   "variable": "age",
+   "descripcion": "Edad",
+   "coef": 0.01850988473577008,
+   "HR": 1.0186822545247283,
+   "HR_IC95_inf": 1.0126515506272136,
+   "HR_IC95_sup": 1.0247488734311885,
+   "p": 9.9696029885516e-10,
+   "HR_por_DE": 1.2279337114198658
+  },
+  {
+   "evento": "R",
+   "variable": "male",
+   "descripcion": "Sexo masculino",
+   "coef": 0.3864216560938395,
+   "HR": 1.4717050934240408,
+   "HR_IC95_inf": 1.280547290493356,
+   "HR_IC95_sup": 1.6913985903447604,
+   "p": 5.225203996550374e-08,
+   "HR_por_DE": 1.204408537480878
+  },
+  {
+   "evento": "R",
+   "variable": "months_since_onset",
+   "descripcion": "Meses desde el inicio de s\u00edntomas",
+   "coef": -0.008051426594182764,
+   "HR": 0.9919808993261482,
+   "HR_IC95_inf": 0.9842732929903435,
+   "HR_IC95_sup": 0.9997488620648451,
+   "p": 0.04306540267258235,
+   "HR_por_DE": 0.9179871265070634
+  },
+  {
+   "evento": "R",
+   "variable": "dfs",
+   "descripcion": "Velocidad de progresi\u00f3n (\u0394FS, puntos/mes)",
+   "coef": 0.31874297542474395,
+   "HR": 1.3753977684443934,
+   "HR_IC95_inf": 1.0980586773318894,
+   "HR_IC95_sup": 1.722785002745389,
+   "p": 0.005535490983611665,
+   "HR_por_DE": 1.1351358487175407
+  },
+  {
+   "evento": "R",
+   "variable": "fine",
+   "descripcion": "Subescala motora fina",
+   "coef": 0.02667863818500823,
+   "HR": 1.0270376990259382,
+   "HR_IC95_inf": 1.0031409522833656,
+   "HR_IC95_sup": 1.051503712234583,
+   "p": 0.026347978798143764,
+   "HR_por_DE": 1.0934538006025067
+  },
+  {
+   "evento": "R",
+   "variable": "gross",
+   "descripcion": "Subescala motora gruesa",
+   "coef": -0.04084432778077772,
+   "HR": 0.9599785603093083,
+   "HR_IC95_inf": 0.936624379896043,
+   "HR_IC95_sup": 0.9839150635346658,
+   "p": 0.0011523406737064734,
+   "HR_por_DE": 0.8772012786750352
+  },
+  {
+   "evento": "R",
+   "variable": "q3",
+   "descripcion": "Degluci\u00f3n (\u00edtem 3)",
+   "coef": -0.05509681280227001,
+   "HR": 0.9463935205094299,
+   "HR_IC95_inf": 0.8835234540811943,
+   "HR_IC95_sup": 1.0137373167910526,
+   "p": 0.11619534730092061,
+   "HR_por_DE": 0.9515747586158345
+  },
+  {
+   "evento": "R",
+   "variable": "dyspnea",
+   "descripcion": "Disnea (\u00edtem 10)",
+   "coef": -0.24567548260743546,
+   "HR": 0.7821760134642686,
+   "HR_IC95_inf": 0.7378828310553841,
+   "HR_IC95_sup": 0.8291280001240944,
+   "p": 1.4566275963883037e-16,
+   "HR_por_DE": 0.8193310732889248
+  },
+  {
+   "evento": "R",
+   "variable": "orthopnea",
+   "descripcion": "Ortopnea (\u00edtem 11)",
+   "coef": -0.22025987407935257,
+   "HR": 0.8023102712252154,
+   "HR_IC95_inf": 0.7381776056789227,
+   "HR_IC95_sup": 0.872014764958154,
+   "p": 2.1974440312020882e-07,
+   "HR_por_DE": 0.8947163579560233
+  },
+  {
+   "evento": "R",
+   "variable": "slope_total",
+   "descripcion": "Pendiente del ALSFRS-R (puntos/mes)",
+   "coef": -0.03464262248985869,
+   "HR": 0.9659505635872807,
+   "HR_IC95_inf": 0.9139717996488892,
+   "HR_IC95_sup": 1.0208854273764563,
+   "p": 0.2196234530373406,
+   "HR_por_DE": 0.968980343100041
+  },
+  {
+   "evento": "R",
+   "variable": "fvc_last",
+   "descripcion": "FVC (% del te\u00f3rico)",
+   "coef": -0.01799682027489536,
+   "HR": 0.9821641553653573,
+   "HR_IC95_inf": 0.9788178644980334,
+   "HR_IC95_sup": 0.9855218862185813,
+   "p": 4.87848022302253e-25,
+   "HR_por_DE": 0.7115071884559075
+  },
+  {
+   "evento": "R",
+   "variable": "fvc_slope",
+   "descripcion": "Pendiente de la FVC (puntos/mes)",
+   "coef": -0.02732463119560088,
+   "HR": 0.9730453093842379,
+   "HR_IC95_inf": 0.9603023537221346,
+   "HR_IC95_sup": 0.9859573606633383,
+   "p": 4.852557415631805e-05,
+   "HR_por_DE": 0.9195574171677229
+  },
+  {
+   "evento": "R",
+   "variable": "weight_loss_pct",
+   "descripcion": "Peso perdido (%)",
+   "coef": 0.01091914474471821,
+   "HR": 1.0109789761767531,
+   "HR_IC95_inf": 0.9940433919925956,
+   "HR_IC95_sup": 1.0282030930486876,
+   "p": 0.20521911796389414,
+   "HR_por_DE": 1.0415384042362221
+  },
+  {
+   "evento": "R",
+   "variable": "weight_slope",
+   "descripcion": "Pendiente del peso (kg/mes)",
+   "coef": -0.03983714590224741,
+   "HR": 0.9609459203910262,
+   "HR_IC95_inf": 0.9065338792761336,
+   "HR_IC95_sup": 1.018623884915922,
+   "p": 0.18040640252584997,
+   "HR_por_DE": 0.9720627574084105
+  },
+  {
+   "evento": "R",
+   "variable": "bmi",
+   "descripcion": "IMC",
+   "coef": 0.02666428478046294,
+   "HR": 1.0270229576441556,
+   "HR_IC95_inf": 1.009236138708223,
+   "HR_IC95_sup": 1.0451232522036076,
+   "p": 0.0027771868856636215,
+   "HR_por_DE": 1.0987084177626438
+  },
+  {
+   "evento": "R",
+   "variable": "kings_regions",
+   "descripcion": "Regiones afectadas (estadio King's)",
+   "coef": 0.21630899210354515,
+   "HR": 1.2414859290893967,
+   "HR_IC95_inf": 1.1435679831597234,
+   "HR_IC95_sup": 1.347788093776747,
+   "p": 2.464066656358193e-07,
+   "HR_por_DE": 1.1805556946432731
+  },
+  {
+   "evento": "R",
+   "variable": "bicarbonate",
+   "descripcion": "Bicarbonato en sangre (mmol/L)",
+   "coef": 0.020720278240056043,
+   "HR": 1.0209364335566096,
+   "HR_IC95_inf": 0.9976370118508436,
+   "HR_IC95_sup": 1.0447800041315276,
+   "p": 0.07855827187997276,
+   "HR_por_DE": 1.046742259382391
+  },
+  {
+   "evento": "R",
+   "variable": "chloride",
+   "descripcion": "Cloro en sangre (mmol/L)",
+   "coef": -0.06544200928434785,
+   "HR": 0.9366533623835143,
+   "HR_IC95_inf": 0.9155895813994903,
+   "HR_IC95_sup": 0.9582017304340105,
+   "p": 1.7084048242269655e-08,
+   "HR_por_DE": 0.8589800713971555
+  },
+  {
+   "evento": "R",
+   "variable": "creatinine",
+   "descripcion": "Creatinina (\u00b5mol/L, refleja masa muscular)",
+   "coef": -0.013793333126189609,
+   "HR": 0.9863013590197607,
+   "HR_IC95_inf": 0.9821699266374267,
+   "HR_IC95_sup": 0.990450169997251,
+   "p": 1.191325435225309e-10,
+   "HR_por_DE": 0.798570207543784
+  },
+  {
+   "evento": "R",
+   "variable": "fvc_missing",
+   "descripcion": "Sin FVC reciente",
+   "coef": 0.2915610158909487,
+   "HR": 1.338515301702584,
+   "HR_IC95_inf": 1.1329894793825341,
+   "HR_IC95_sup": 1.5813237858734333,
+   "p": 0.000608086210040178,
+   "HR_por_DE": 1.1140535915371252
+  },
+  {
+   "evento": "R",
+   "variable": "lab_missing",
+   "descripcion": "Sin anal\u00edtica reciente",
+   "coef": -0.2573801047596331,
+   "HR": 0.7730743086873461,
+   "HR_IC95_inf": 0.6791091614283925,
+   "HR_IC95_sup": 0.8800409723458509,
+   "p": 9.917279442582355e-05,
+   "HR_por_DE": 0.8804733481834635
+  }
+ ],
+ "sign_check": [
+  {
+   "evento": "N",
+   "variable": "Inicio bulbar",
+   "esperado": "+",
+   "obtenido": "+",
+   "HR": 1.521662122731784,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "N",
+   "variable": "Velocidad de progresi\u00f3n (\u0394FS, puntos/mes)",
+   "esperado": "+",
+   "obtenido": "+",
+   "HR": 1.2864670615522875,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "N",
+   "variable": "Subescala bulbar (habla, saliva, degluci\u00f3n)",
+   "esperado": "-",
+   "obtenido": "-",
+   "HR": 0.8368399928862013,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "N",
+   "variable": "Degluci\u00f3n (\u00edtem 3)",
+   "esperado": "-",
+   "obtenido": "-",
+   "HR": 0.5975970674162508,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "N",
+   "variable": "Peso perdido (%)",
+   "esperado": "+",
+   "obtenido": "+",
+   "HR": 1.0299569791089471,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "N",
+   "variable": "IMC",
+   "esperado": "-",
+   "obtenido": "-",
+   "HR": 0.9726372075106385,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "R",
+   "variable": "Velocidad de progresi\u00f3n (\u0394FS, puntos/mes)",
+   "esperado": "+",
+   "obtenido": "+",
+   "HR": 1.3753977684443934,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "R",
+   "variable": "Disnea (\u00edtem 10)",
+   "esperado": "-",
+   "obtenido": "-",
+   "HR": 0.7821760134642686,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "R",
+   "variable": "Ortopnea (\u00edtem 11)",
+   "esperado": "-",
+   "obtenido": "-",
+   "HR": 0.8023102712252154,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "R",
+   "variable": "FVC (% del te\u00f3rico)",
+   "esperado": "-",
+   "obtenido": "-",
+   "HR": 0.9821641553653573,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "R",
+   "variable": "Pendiente de la FVC (puntos/mes)",
+   "esperado": "-",
+   "obtenido": "-",
+   "HR": 0.9730453093842379,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "R",
+   "variable": "Bicarbonato en sangre (mmol/L)",
+   "esperado": "+",
+   "obtenido": "+",
+   "HR": 1.0209364335566096,
+   "ok": "\u2705"
+  },
+  {
+   "evento": "R",
+   "variable": "Cloro en sangre (mmol/L)",
+   "esperado": "-",
+   "obtenido": "-",
+   "HR": 0.9366533623835143,
+   "ok": "\u2705"
+  }
+ ],
+ "final_test": [
+  {
+   "modelo": "L\u00ednea base \u0394FS + inicio bulbar",
+   "evento": "N",
+   "C-index": 0.7725535231436362,
+   "AUC 6m": 0.790287494648563,
+   "Brier 6m": 0.08355480051121085,
+   "IPA 6m": 0.08570680515280171,
+   "Pendiente calib. 6m": 1.0951541528486235
+  },
+  {
+   "modelo": "L\u00ednea base \u0394FS + inicio bulbar",
+   "evento": "R",
+   "C-index": 0.6953067922588457,
+   "AUC 6m": 0.7209680382455221,
+   "Brier 6m": 0.12244147629568204,
+   "IPA 6m": 0.04664085667329232,
+   "Pendiente calib. 6m": 1.2945604019884391
+  },
+  {
+   "modelo": "Lizio 2026 AF-PM (publicado)",
+   "evento": "N",
+   "C-index": 0.8594236379769773,
+   "AUC 6m": 0.8919444690694351,
+   "Brier 6m": 0.10517604268573465,
+   "IPA 6m": -0.14846247415686364,
+   "Pendiente calib. 6m": 0.6305095520610455
+  },
+  {
+   "modelo": "Atempo (Cox por causa + LASSO, din\u00e1mico)",
+   "evento": "N",
+   "C-index": 0.8822398018184742,
+   "AUC 6m": 0.9115793022133621,
+   "Brier 6m": 0.06660240319090019,
+   "IPA 6m": 0.27120735582704214,
+   "Pendiente calib. 6m": 1.2877993780124313
+  },
+  {
+   "modelo": "Atempo (Cox por causa + LASSO, din\u00e1mico)",
+   "evento": "R",
+   "C-index": 0.7837528753891235,
+   "AUC 6m": 0.8205418533173876,
+   "Brier 6m": 0.11175951597090975,
+   "IPA 6m": 0.1298132003298016,
+   "Pendiente calib. 6m": 1.139216612647514
+  }
+ ],
+ "final_first_visit": {
+  "main_N_c": 0.8724953390854078,
+  "lizio_N_c": 0.8505639009487559,
+  "baseline_N_c": 0.7959494948869302
+ },
+ "final_at_threshold": {
+  "N": {
+   "umbral": 0.2,
+   "sensibilidad": 0.6313029992697209,
+   "especificidad": 0.9029811388876441,
+   "VPP": 0.42720759706633227,
+   "VPN": 0.9546629129347485,
+   "positivos_%": 15.040883660880791,
+   "beneficio_neto": 0.0427175379292873
+  },
+  "R": {
+   "umbral": 0.2,
+   "sensibilidad": 0.6887700929823468,
+   "especificidad": 0.7393357899061662,
+   "VPP": 0.3233562462892113,
+   "VPN": 0.9261103196481963,
+   "positivos_%": 32.25728448797002,
+   "beneficio_neto": 0.04973921912398979
+  }
+ },
+ "final_ci": [
+  {
+   "metrica": "main_c_N",
+   "valor": 0.8822398018184742,
+   "IC95_inf": 0.8675271398102937,
+   "IC95_sup": 0.8944179076579225
+  },
+  {
+   "metrica": "main_ipa_N",
+   "valor": 0.27120735582704214,
+   "IC95_inf": 0.23264515201596997,
+   "IC95_sup": 0.30594950829608175
+  },
+  {
+   "metrica": "main_calib_N",
+   "valor": 1.2877993780124313,
+   "IC95_inf": 1.1585318317982491,
+   "IC95_sup": 1.4175341413128597
+  },
+  {
+   "metrica": "main_c_R",
+   "valor": 0.7837528753891235,
+   "IC95_inf": 0.7633559383586632,
+   "IC95_sup": 0.8046301968462654
+  },
+  {
+   "metrica": "main_ipa_R",
+   "valor": 0.1298132003298016,
+   "IC95_inf": 0.08388655533165616,
+   "IC95_sup": 0.17111228843650558
+  },
+  {
+   "metrica": "main_calib_R",
+   "valor": 1.139216612647514,
+   "IC95_inf": 0.9813098484880504,
+   "IC95_sup": 1.3215975534803985
+  },
+  {
+   "metrica": "baseline_c_N",
+   "valor": 0.7725535231436362,
+   "IC95_inf": 0.751541358628651,
+   "IC95_sup": 0.7966659625052381
+  },
+  {
+   "metrica": "baseline_c_R",
+   "valor": 0.6953067922588457,
+   "IC95_inf": 0.6672097516223501,
+   "IC95_sup": 0.7230478319221013
+  },
+  {
+   "metrica": "lizio_c_N",
+   "valor": 0.8594236379769773,
+   "IC95_inf": 0.8416650351838106,
+   "IC95_sup": 0.8746877773723069
+  },
+  {
+   "metrica": "mainliz_c_N",
+   "valor": 0.8821168671082616,
+   "IC95_inf": 0.8672798057036586,
+   "IC95_sup": 0.8944361873865321
+  },
+  {
+   "metrica": "diff_base_c_N",
+   "valor": 0.10968627867483793,
+   "IC95_inf": 0.08964393847465045,
+   "IC95_sup": 0.12841560183966486
+  },
+  {
+   "metrica": "diff_base_c_R",
+   "valor": 0.0884460831302778,
+   "IC95_inf": 0.06378617066231954,
+   "IC95_sup": 0.12322058735747937
+  },
+  {
+   "metrica": "diff_lizio_c_N",
+   "valor": 0.022693229131284354,
+   "IC95_inf": 0.014119763217852032,
+   "IC95_sup": 0.03165796535779027
+  }
+ ],
+ "sensitivity": [
+  {
+   "analisis": "Principal: R = \u00edtem 12 \u2264 3, con confirmaci\u00f3n",
+   "eventos_N": 1838,
+   "c_N": 0.8822398018184742,
+   "c_N_base": 0.7725535231436362,
+   "ipa_N": 0.27120735582704214,
+   "eventos_R": 1512,
+   "c_R": 0.7837528753891235,
+   "c_R_base": 0.6953067922588457,
+   "ipa_R": 0.1298132003298016
+  },
+  {
+   "analisis": "R = \u00edtem 12 \u2264 3 o FVC < 50 % (incluye escala antigua)",
+   "eventos_N": 1838,
+   "c_N": 0.8822398018184742,
+   "c_N_base": 0.7725535231436362,
+   "ipa_N": 0.27120735582704214,
+   "eventos_R": 3360,
+   "c_R": 0.8293863309143013,
+   "c_R_base": 0.712983679241582,
+   "ipa_R": 0.32035840268030746
+  },
+  {
+   "analisis": "Sin regla de confirmaci\u00f3n de eventos",
+   "eventos_N": 1869,
+   "c_N": 0.8726334569129329,
+   "c_N_base": 0.7636453359160783,
+   "ipa_N": 0.274720745834658,
+   "eventos_R": 1518,
+   "c_R": 0.778747852833957,
+   "c_R_base": 0.6942848266658279,
+   "ipa_R": 0.13001679225247664
+  }
+ ],
+ "model_version": "v5",
+ "seconds": 310
+}

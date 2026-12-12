@@ -101,10 +101,10 @@ def fig_decision(test, p, harm, path):
         ax.axhline(0, c=COL["base"], lw=1.2, label="A nadie")
         u = config.threshold_from_harm(harm)
         ax.axvline(u, c="black", ls=":", lw=1)
-        ax.text(u, ax.get_ylim()[1] * 0.92, f" {harm:g}:1 → {u:.0%}", fontsize=8)
         top = max(dc["modelo"].max(), dc["todos"].max(), 0.01)
         ax.set(xlabel="Umbral de riesgo (= 1 / (1 + relación de daños))", ylabel="Beneficio neto",
                title=EV_NAME[ev], ylim=(-0.35 * top, 1.3 * top))
+        ax.text(u, 1.18 * top, f" {harm:g}:1 → {u:.0%}", fontsize=8)
         ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
         ax.legend(frameon=False, fontsize=8)
     fig.suptitle("Curva de decisión a 6 meses: ¿es mejor usar el modelo?", fontsize=11)
