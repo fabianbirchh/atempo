@@ -37,7 +37,8 @@ for _m in (config, _events, predict, ui, agenda, viz, vista_paciente, acceso):
 DPM = config.DAYS_PER_MONTH
 LIGHT_ICON = {"rojo": "🔴", "amarillo": "🟡", "verde": "🟢", "gris": "⚪", None: "·"}
 LIGHT_ORDER = {"rojo": 0, "amarillo": 1, "verde": 2, "gris": 3}
-PAGES = ["Agenda", "Pacientes", "Unidad", "Ficha", "Nueva visita", "Nuevo paciente", "Modelo"]
+NAV = ["Agenda", "Pacientes", "Nueva visita"]          # menú de arriba
+PAGES = NAV + ["Ficha", "Nuevo paciente"]               # Ficha y Nuevo paciente cuelgan de Pacientes
 PAGE_ICON = {"Agenda": "▦", "Unidad": "◔", "Pacientes": "◫", "Ficha": "◉", "Nueva visita": "＋", "Nuevo paciente": "◌", "Modelo": "◈"}
 
 BRAND = Path(__file__).resolve().parents[1] / "assets" / "brand"
@@ -104,27 +105,63 @@ if "pid" in _qp:
     st.session_state.update(patient_id=int(_qp["pid"]), page="Ficha")
     del st.query_params["pid"]
 
-# ── Barra lateral ─────────────────────────────────────────────────────
-ui.brand()
+# ── Barra superior (sustituye a la barra lateral) ─────────────────────
 patients = db.list_patients(conn)
 if "patient_id" not in st.session_state and len(patients):
     st.session_state["patient_id"] = int(patients["patient_id"].iloc[0])
 IS_PATIENT = auth["role"] == "paciente"
-if IS_PATIENT:
-    iface = "paciente"
-else:
-    st.session_state.setdefault("iface", "clinico")
-    iface = st.sidebar.segmented_control(
-        "Interfaz", ["clinico", "paciente"], key="iface", label_visibility="collapsed",
-        format_func=lambda x: {"clinico": "Equipo clínico", "paciente": "Vista paciente"}[x]) or "clinico"
+iface = "paciente" if IS_PATIENT else st.session_state.setdefault("iface", "clinico")
+if st.session_state.get("page") not in PAGES:
+    st.session_state["page"] = "Agenda"
+st.session_state["nav"] = {"Ficha": "Pacientes", "Nuevo paciente": "Pacientes"}.get(st.session_state["page"],
+                                                                                 st.session_state["page"])
+
+
+def _on_nav():
+    v = st.session_state.get("nav")
+    if v:
+        st.session_state["page"] = v
+    elif st.session_state["page"] in ("Ficha", "Nuevo paciente"):   # volver a pulsar «Pacientes» = volver a la lista
+        st.session_state["page"] = "Pacientes"
+
+
+st.markdown(ui.TOPBAR_CSS, unsafe_allow_html=True)
+with st.container(key="topbar"):
+    tb = st.columns([1.2, 4, 1.2], vertical_alignment="center")
+    tb[0].markdown(ui.brand_html(), unsafe_allow_html=True)
+    if iface == "clinico":
+        tb[1].segmented_control("Menú", NAV, key="nav", on_change=_on_nav, label_visibility="collapsed")
+    with tb[2]:
+        r1, r2 = st.columns([1, 1], gap="small")
+        safe_risk, harm_ratio = config.SAFE_WINDOW_R_RISK, HARM_DEFAULT
+        if iface == "clinico":
+            with r1.popover("Ajustes", width="stretch"):
+                st.markdown("**Ajustes clínicos**")
+                safe_risk = st.slider(
+                    "La ventana segura se cierra cuando el riesgo de VNI llega al…", 0.10, 0.50,
+                    config.SAFE_WINDOW_R_RISK, 0.05, format="%.2f",
+                    help="Supuesto clínico ajustable (por defecto 25 %). Cambia la ventana segura y la prioridad "
+                    "de la ficha; la lista de pacientes usa el valor por defecto.")
+                harm_ratio = st.select_slider(
+                    "Llegar tarde a la gastrostomía es … veces peor que plantearla antes de tiempo",
+                    options=[1, 2, 3, 4, 6, 9], value=HARM_DEFAULT,
+                    help="Supuesto clínico explícito (por defecto 4). Fija el umbral: 1 / (1 + N). Con 4, se plantea "
+                    "la gastrostomía si el riesgo de sonda a 6 meses llega al 20 %. Subirlo = avisar antes.")
+                st.caption(f"Umbral: riesgo de sonda a 6 meses ≥ **{config.threshold_from_harm(harm_ratio):.0%}**. "
+                           "Apoyo a la decisión: decide el equipo médico.")
+        with r2.popover(auth["user"].capitalize(), width="stretch"):
+            acceso.user_menu(auth)
+
+page = st.session_state["page"]
+if st.query_params.get("vista") == "modelo":   # solo para el equipo: métricas y versiones (no está en el menú)
+    page = "Modelo"
 
 # ── Interfaz del PACIENTE (se enseña en la consulta) ──────────────────
 if iface == "paciente":
     if not IS_PATIENT:
-        st.sidebar.markdown("<div class='pg-note' style='margin-top:14px'>Vista para enseñar o entregar al paciente "
-                            "y a su familia en la consulta: lenguaje claro y sin cifras por defecto.</div>",
-                            unsafe_allow_html=True)
-    acceso.sidebar_user(auth)
+        if st.button("← Volver al equipo clínico", type="tertiary", key="back_clin"):
+            st.session_state.update(iface="clinico", page="Ficha")
+            st.rerun()
     opts = patients.set_index("patient_id")["alias"].to_dict()
     if not opts:
         st.info("No hay pacientes todavía.")
@@ -160,31 +197,6 @@ if iface == "paciente":
     st.stop()
 
 # ── Interfaz del EQUIPO CLÍNICO ───────────────────────────────────────
-st.sidebar.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
-page = st.sidebar.radio("Navegación", PAGES, key="page", label_visibility="collapsed",
-                        format_func=lambda x: f"{PAGE_ICON[x]}   {x}")
-st.sidebar.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
-st.sidebar.markdown(
-    f"<div class='pg-side-card'><b style='color:#0F172A'>Modelo {meta['version']}</b> · {metrics.get('data_source')}<br>"
-    f"C-index nutrición <b>{metrics['models']['main']['N']['c_index']:.2f}</b> · "
-    f"respiración <b>{metrics['models']['main']['R']['c_index']:.2f}</b><br>"
-    f"Narrador: {config.LLM_PROVIDER}</div>", unsafe_allow_html=True)
-with st.sidebar.expander("Ajustes clínicos"):
-    safe_risk = st.slider(
-        "La ventana segura se cierra cuando el riesgo de VNI llega al…", 0.10, 0.50, config.SAFE_WINDOW_R_RISK, 0.05,
-        format="%.2f", help="Supuesto clínico ajustable (por defecto 25 %). Cambia la ventana segura y el semáforo "
-        "de la ficha; la lista de pacientes usa el valor por defecto.")
-    harm_ratio = st.select_slider(
-        "Llegar tarde a la gastrostomía es … veces peor que plantearla antes de tiempo",
-        options=[1, 2, 3, 4, 6, 9], value=HARM_DEFAULT,
-        help="Supuesto clínico explícito (por defecto 4). Fija el umbral del semáforo: umbral = 1 / (1 + N). "
-        "Con 4, se plantea la gastrostomía si el riesgo de sonda a 6 meses llega al 20 %. "
-        "Subirlo = avisar antes, a cambio de más falsas alarmas.")
-    st.caption(f"Umbral: riesgo de sonda a 6 meses ≥ **{config.threshold_from_harm(harm_ratio):.0%}**")
-st.sidebar.markdown("<div class='pg-note' style='margin-top:12px'>Prototipo de investigación. "
-                    "Apoyo a la decisión: decide el equipo médico.</div>", unsafe_allow_html=True)
-acceso.sidebar_user(auth)
-
 
 def patient_selector(label="Paciente"):
     opts = patients.set_index("patient_id")["alias"].to_dict()
@@ -229,6 +241,84 @@ def clinical_snapshot(conn) -> pd.DataFrame:
     return out.reset_index()
 
 
+def planning_data() -> dict:
+    """Lo que antes era «Unidad» (#27): a quién adelantar la visita y qué habrá que preparar."""
+    today = date.today()
+    lp = pd.read_sql_query("""
+        SELECT v.patient_id, p.p_n_3m, p.p_n_6m, p.p_n_12m, p.p_r_3m, p.p_r_6m, p.p_r_12m,
+               p.safe_window_months, p.traffic_light,
+               ROW_NUMBER() OVER (PARTITION BY v.patient_id ORDER BY v.visit_date DESC, p.pred_id DESC) AS rn
+        FROM predictions p JOIN visits v USING (visit_id)""", conn)
+    lp = lp[lp["rn"] == 1].merge(patients[["patient_id", "alias", "last_visit"]], on="patient_id")
+    cand = lp[lp["traffic_light"] != "gris"]          # quien ya lleva sonda no cuenta
+
+    def expected(col, df):
+        pr_ = df[col].fillna(0).clip(0, 1)
+        m, sd = pr_.sum(), float(np.sqrt((pr_ * (1 - pr_)).sum()))
+        return m, max(0.0, m - 1.96 * sd), m + 1.96 * sd
+
+    n3, n3lo, n3hi = expected("p_n_3m", cand)
+    n6, _, _ = expected("p_n_6m", cand)
+    r3, r3lo, r3hi = expected("p_r_3m", lp[lp["safe_window_months"] != 0])
+
+    agenda.ensure_table(conn)
+    nxt = pd.read_sql_query("SELECT patient_id, MIN(day) AS next_visit FROM appointments WHERE day >= ? "
+                            "GROUP BY patient_id", conn, params=(today.isoformat(),))
+    w = cand.merge(nxt, on="patient_id", how="left")
+
+    def months_to_next(r):
+        if pd.notna(r["next_visit"]):
+            return (date.fromisoformat(r["next_visit"]) - today).days / 30.44
+        last = pd.to_datetime(r["last_visit"]) if pd.notna(r["last_visit"]) else pd.Timestamp(today)
+        due = last + pd.Timedelta(weeks=ui.next_review_weeks(r["traffic_light"], r["safe_window_months"]))
+        return max(0.0, (due.date() - today).days / 30.44)
+
+    if len(w):
+        w["m_next"] = w.apply(months_to_next, axis=1)
+        closing = w[w["safe_window_months"].notna() & (w["safe_window_months"] > 0)
+                    & (w["safe_window_months"] <= w["m_next"])].sort_values("safe_window_months")
+    else:
+        closing = w
+
+
+    return {"closing": closing, "n3": n3, "n3lo": n3lo, "n3hi": n3hi, "n6": n6, "r3": r3}
+
+
+UNIT_SEGS = [("gris", "Gastrostomía hecha", "#334155"), ("rojo", "Plantear ahora", "#A6322D"),
+             ("amarillo", "Vigilar", "#D99894"), ("verde", "Estable", "#E2E8F0")]
+
+
+def unit_card(pl: dict) -> None:
+    """«Cómo está tu unidad»: dos barras (gastrostomía y ventilación), qué preparar y a quién adelantar."""
+    tl = patients["traffic_light"]
+    n = max(len(patients), 1)
+
+    def bar(segs):
+        parts = "".join(f'<span title="{lab}: {k}" style="flex:{k};background:{col}"></span>' for lab, k, col in segs if k)
+        legend = "".join(f'<span class="u-leg"><i style="background:{col}"></i>{lab} <b>{k}</b></span>'
+                         for lab, k, col in segs)
+        return f'<div class="u-bar">{parts}</div><div class="u-legend">{legend}</div>'
+
+    g = [(lab, int((tl == key).sum()), col) for key, lab, col in UNIT_SEGS]
+    vni = int((patients["safe_window_months"] == 0).sum())
+    v = [("Con VNI", vni, "#2F5D8A"), ("Sin VNI", n - vni, "#DCE5EE")]
+    closing = pl["closing"]
+    adel = ""
+    if len(closing):
+        links = " ".join(f'<a href="?pid={int(r["patient_id"])}&s=clinico" target="_self">{ui.esc(r["alias"])}</a>'
+                         for _, r in closing.head(4).iterrows())
+        adel = (f'<div class="u-alert"><b>Adelantar visita · {len(closing)}</b>'
+                f'<span>se les cierra la ventana antes de su cita: {links}</span></div>')
+    st.markdown(
+        f'<div class="u-card"><div class="u-head"><span>Tu unidad</span><span class="u-n">{len(patients)} pacientes</span></div>'
+        f'<div class="u-t">Gastrostomía</div>{bar(g)}'
+        f'<div class="u-t">Ventilación</div>{bar(v)}'
+        f'<div class="u-prep"><div><b>≈ {pl["n3"]:.0f}</b><span>gastrostomías en 3 meses</span></div>'
+        f'<div><b>≈ {pl["n6"]:.0f}</b><span>en 6 meses</span></div>'
+        f'<div><b>≈ {pl["r3"]:.0f}</b><span>inicios de VNI en 3 meses</span></div></div>{adel}</div>',
+        unsafe_allow_html=True)
+
+
 if page == "Agenda":
     agenda.ensure_table(conn)
     agenda.seed_demo(conn, patients)
@@ -239,12 +329,14 @@ if page == "Agenda":
     last = nxt - timedelta(days=1)
     prv = (first - timedelta(days=1)).replace(day=1)
 
-    h1, h2 = st.columns([4, 1.5])
+    h1, h2 = st.columns([3, 2.3])
     with h1:
         ui.page_header("Agenda", f"{MESES[first.month - 1].capitalize()} {first.year}")
     with h2:
         st.markdown("<div style='height:22px'></div>", unsafe_allow_html=True)
-        n1, n2, n3 = st.columns([1, 1.5, 1])
+        n1, n2, n3, n4 = st.columns([1, 1.4, 1, 2.2])
+        n4.button("＋  Nueva cita", width="stretch", type="primary", key="new_appt_btn",
+                  on_click=lambda: st.session_state.update(open_appt=True))
         if n1.button("‹", width="stretch", help="Mes anterior"):
             st.session_state["agenda_day"] = prv
             st.rerun()
@@ -271,15 +363,15 @@ if page == "Agenda":
             if len(de):
                 de = de.assign(_p=de["traffic_light"].map(prio).fillna(4)).sort_values(["past", "_p", "time"])
             items = []
-            for _, r in de.head(3).iterrows():
+            for _, r in de.head(2).iterrows():
                 past = bool(r["past"])
                 hi = (not past) and r["traffic_light"] == "rojo"
                 bar = "#E2E8F0" if past else ui.LIGHT_COLOR.get(r["traffic_light"], "#E2E8F0")
                 label = ui.esc(r["alias"]) if past else f"{r['time']} {ui.esc(r['alias'])}"
                 items.append(f'<div class="ev{" hi" if hi else ""}{" past" if past else ""}">'
                              f'<i style="background:{bar}"></i>{label}</div>')
-            if len(de) > 3:
-                items.append(f'<div class="more">{len(de) - 3} más</div>')
+            if len(de) > 2:
+                items.append(f'<div class="more">{len(de) - 2} más</div>')
             cls = " ".join(c for c in ["today" if d == today else "", "sel" if d == sel else "",
                                        "out" if d.month != first.month else ""] if c)
             cells.append(f'<td class="{cls}"><a class="cell" href="?d={d.isoformat()}&s=clinico" target="_self">'
@@ -287,15 +379,16 @@ if page == "Agenda":
         rows_html.append("<tr>" + "".join(cells) + "</tr>")
     head = "".join(f"<th>{x}</th>" for x in ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"])
 
-    left, right = st.columns([2.35, 1.15], gap="medium")
+    left, right = st.columns([2.2, 1.3], gap="medium")
     with left:
         with st.container(border=True):
-            st.markdown(f'<table class="cal"><thead><tr>{head}</tr></thead><tbody>{"".join(rows_html)}</tbody></table>',
+            st.markdown(f'<table class="cal" style="--weeks:{weeks}"><thead><tr>{head}</tr></thead><tbody>{"".join(rows_html)}</tbody></table>',
                         unsafe_allow_html=True)
 
     with right:
+        unit_card(planning_data())
         day_ev = ev[ev["day"] == sel.isoformat()] if len(ev) else ev
-        with st.container(border=True):
+        with st.container(border=True, height=232, key="daybox"):
             title = "Hoy" if sel == today else f"{DIAS[sel.weekday()].capitalize()} {sel.day}"
             st.markdown(f"<div class='pg-kicker'>{ui.esc(DIAS[sel.weekday()])}, {sel.day} de "
                         f"{MESES[sel.month - 1]}</div><div style='font-size:1.5rem;font-weight:800;"
@@ -359,8 +452,7 @@ if page == "Agenda":
                 st.session_state["agenda_day"] = d_
                 st.rerun()
 
-        st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
-        if st.button("＋  Nueva cita", width="stretch"):
+        if st.session_state.pop("open_appt", False):
             new_appt()
 
 elif page == "Pacientes":
@@ -405,129 +497,40 @@ elif page == "Pacientes":
             return "> 12 meses"
         return "Ya con VNI" if w == 0 else f"≈ {w:.0f} meses"
 
-    view = pd.DataFrame({
-        "Prioridad": p["traffic_light"].map({"rojo": "Alta", "amarillo": "Media", "verde": "Baja", "gris": "—"}),
-        "Paciente": p["alias"],
-        "Edad": (today.year - p["birth_year"]).astype(str) + " · " + p["sex"].map({"F": "M", "M": "H"}).fillna(""),
-        "Inicio": p["onset_site"].str.capitalize(),
-        "Qué hacer": p["traffic_light"].map(lambda x: ACTION.get(x, "—")),
-        "Ventana segura": p["safe_window_months"].map(ventana),
-        "Sonda 6 m": (100 * p["p_n_6m"]).round(0),
-        "VNI 6 m": (100 * p["p_r_6m"]).round(0),
-        "ALSFRS-R": p["alsfrs"],
-        "Δ": p["alsfrs_delta"],
-        "FVC": p["fvc"].round(0),
-        "Última visita": p["last_visit"],
-    })
-    with st.container(border=True):
-        ev = st.dataframe(
-            view, hide_index=True, on_select="rerun", selection_mode="single-row", width="stretch",
-            height=min(640, 38 + 35 * max(len(view), 1)),
-            column_config={
-                "Prioridad": st.column_config.TextColumn(width=75),
-                "Paciente": st.column_config.TextColumn(width=80),
-                "Edad": st.column_config.TextColumn(width=70),
-                "Inicio": st.column_config.TextColumn(width=70),
-                "Qué hacer": st.column_config.TextColumn(width=200),
-                "Ventana segura": st.column_config.TextColumn(width=110),
-                "Sonda 6 m": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d %%", width=110),
-                "VNI 6 m": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d %%", width=110),
-                "ALSFRS-R": st.column_config.NumberColumn(format="%d", width=70),
-                "Δ": st.column_config.NumberColumn(format="%+d", width=45, help="Cambio de la ALSFRS-R desde la visita anterior"),
-                "FVC": st.column_config.NumberColumn(format="%d %%", width=60),
-                "Última visita": st.column_config.TextColumn(width=100),
-            })
-    st.markdown("<div class='pg-note'>Ordenados por urgencia. Haz clic en un paciente para abrir su ficha. "
-                "Ventana segura: meses hasta que el riesgo de necesitar VNI hace la gastrostomía más arriesgada "
-                "</div>", unsafe_allow_html=True)
-    if ev.selection.rows:
-        go("Ficha", p["patient_id"].iloc[ev.selection.rows[0]])
+    def minibar(v, col):
+        if v is None or pd.isna(v):
+            return '<span class="pl-na">—</span>'
+        return (f'<span class="pl-mb"><span style="width:{max(3, min(100, 100 * v)):.0f}%;background:{col}"></span></span>'
+                f'<span class="pl-pct">{100 * v:.0f} %</span>')
 
-# ── Unidad (#27): la reunión semanal del equipo ───────────────────────
-elif page == "Unidad":
-    today = date.today()
-    ui.page_header("Reunión de la unidad", "Unidad",
-                   "Carga esperada de gastrostomías y ventilación, y a quién se le cierra la ventana antes de verle.")
-    lp = pd.read_sql_query("""
-        SELECT v.patient_id, p.p_n_3m, p.p_n_6m, p.p_n_12m, p.p_r_3m, p.p_r_6m, p.p_r_12m,
-               p.safe_window_months, p.traffic_light,
-               ROW_NUMBER() OVER (PARTITION BY v.patient_id ORDER BY v.visit_date DESC, p.pred_id DESC) AS rn
-        FROM predictions p JOIN visits v USING (visit_id)""", conn)
-    lp = lp[lp["rn"] == 1].merge(patients[["patient_id", "alias", "last_visit"]], on="patient_id")
-    cand = lp[lp["traffic_light"] != "gris"]          # quien ya lleva sonda no cuenta
+    def num(v, fmt="{:.0f}"):
+        return "—" if v is None or pd.isna(v) else fmt.format(v)
 
-    def expected(col, df):
-        pr_ = df[col].fillna(0).clip(0, 1)
-        m, sd = pr_.sum(), float(np.sqrt((pr_ * (1 - pr_)).sum()))
-        return m, max(0.0, m - 1.96 * sd), m + 1.96 * sd
-
-    n3, n3lo, n3hi = expected("p_n_3m", cand)
-    n6, _, _ = expected("p_n_6m", cand)
-    r3, r3lo, r3hi = expected("p_r_3m", lp[lp["safe_window_months"] != 0])
-
-    agenda.ensure_table(conn)
-    nxt = pd.read_sql_query("SELECT patient_id, MIN(day) AS next_visit FROM appointments WHERE day >= ? "
-                            "GROUP BY patient_id", conn, params=(today.isoformat(),))
-    w = cand.merge(nxt, on="patient_id", how="left")
-
-    def months_to_next(r):
-        if pd.notna(r["next_visit"]):
-            return (date.fromisoformat(r["next_visit"]) - today).days / 30.44
-        last = pd.to_datetime(r["last_visit"]) if pd.notna(r["last_visit"]) else pd.Timestamp(today)
-        due = last + pd.Timedelta(weeks=ui.next_review_weeks(r["traffic_light"], r["safe_window_months"]))
-        return max(0.0, (due.date() - today).days / 30.44)
-
-    if len(w):
-        w["m_next"] = w.apply(months_to_next, axis=1)
-        closing = w[w["safe_window_months"].notna() & (w["safe_window_months"] > 0)
-                    & (w["safe_window_months"] <= w["m_next"])].sort_values("safe_window_months")
-    else:
-        closing = w
-
-    ui.kpi_row([
-        ui.kpi("Gastrostomías esperadas · 3 meses", f"{n3:.1f}", f"entre {n3lo:.0f} y {n3hi:.0f} (IC 95 %)", color=ui.C_N),
-        ui.kpi("Gastrostomías esperadas · 6 meses", f"{n6:.1f}", "para reservar endoscopia o radiología"),
-        ui.kpi("Inicios de VNI esperados · 3 meses", f"{r3:.1f}", f"entre {r3lo:.0f} y {r3hi:.0f} (IC 95 %)", color=ui.C_R),
-        ui.kpi("Ventana que se cierra antes de verle", len(closing), "adelantar su visita", light="rojo" if len(closing) else "verde"),
-    ])
-    st.markdown("<div style='height:16px'></div>", unsafe_allow_html=True)
-
-    c1, c2 = st.columns([1.25, 1], gap="medium")
-    with c1:
-        with st.container(border=True):
-            st.markdown("### Se les cierra la ventana antes de la próxima visita")
-            if closing.empty:
-                st.markdown("<div class='pg-note'>Nadie: todas las ventanas siguen abiertas en la próxima visita.</div>",
-                            unsafe_allow_html=True)
-            else:
-                rows = []
-                for _, r in closing.iterrows():
-                    nv = r["next_visit"] if pd.notna(r["next_visit"]) else "sin cita"
-                    rows.append(
-                        f'<a class="row-link" href="?pid={int(r["patient_id"])}&s=clinico" target="_self">'
-                        f'<span style="width:4px;height:34px;border-radius:2px;background:{ui.LIGHT_COLOR.get(r["traffic_light"])};flex:none"></span>'
-                        f'<span class="row-main"><div class="row-name">{ui.esc(r["alias"])}</div>'
-                        f'<div class="row-sub">Ventana ≈ {r["safe_window_months"]:.0f} meses · próxima visita: {ui.esc(nv)} '
-                        f'(en {r["m_next"]:.1f} meses)</div></span><span class="row-chev">›</span></a>')
-                st.markdown('<div class="rows">' + "".join(rows) + "</div>", unsafe_allow_html=True)
-            st.markdown("<div class='pg-note' style='margin-top:8px'>Si no tiene cita, se usa la revisión recomendada "
-                        "(4, 6 o 12 semanas según el semáforo).</div>", unsafe_allow_html=True)
-    with c2:
-        with st.container(border=True):
-            st.markdown("### Previsión de gastrostomías")
-            inc = [cand["p_n_3m"].fillna(0).sum(),
-                   (cand["p_n_6m"] - cand["p_n_3m"]).clip(lower=0).fillna(0).sum(),
-                   (cand["p_n_12m"] - cand["p_n_6m"]).clip(lower=0).fillna(0).sum()]
-            import plotly.graph_objects as pgo
-            fig = pgo.Figure(pgo.Bar(x=["0-3 meses", "3-6 meses", "6-12 meses"], y=inc, marker_color=ui.C_N,
-                                     text=[f"{v:.1f}" for v in inc], textposition="outside",
-                                     hovertemplate="%{x}: %{y:.1f}<extra></extra>"))
-            fig.update_layout(height=300, margin=dict(l=10, r=10, t=24, b=10), bargap=0.45,
-                              yaxis=dict(title="Esperadas", range=[0, max(inc) * 1.25 + 0.5]))
-            st.plotly_chart(ui.style_fig(fig), config={"displayModeBar": False})
-            st.markdown(f"<div class='pg-note'>Suma de las probabilidades del modelo en los {len(cand)} pacientes "
-                        "sin sonda. Es una estimación para planificar, no una lista de indicaciones.</div>",
-                        unsafe_allow_html=True)
+    rows = ['<div class="pl-row pl-head"><span></span><span>Paciente</span><span>Qué hacer</span>'
+            '<span>Ventana segura</span><span>Sonda · 6 m</span><span>VNI · 6 m</span><span>ALSFRS-R</span>'
+            '<span>FVC</span><span>Última visita</span><span></span></div>']
+    for _, r in p.iterrows():
+        tlc = r["traffic_light"]
+        age = f"{today.year - int(r['birth_year'])} años" if pd.notna(r["birth_year"]) else ""
+        meta = " · ".join(x for x in [age, {"F": "mujer", "M": "hombre"}.get(r["sex"], ""),
+                                       r["onset_site"] if pd.notna(r["onset_site"]) else ""] if x)
+        delta = r["alsfrs_delta"]
+        dtxt = "" if delta is None or pd.isna(delta) or delta == 0 else f' <span class="pl-d">{delta:+.0f}</span>'
+        rows.append(
+            f'<a class="pl-row" href="?pid={int(r["patient_id"])}&s=clinico" target="_self">'
+            f'<span class="pl-bar" style="background:{ui.LIGHT_COLOR.get(tlc, "#E2E8F0")}"></span>'
+            f'<span><div class="row-name">{ui.esc(r["alias"])}</div><div class="row-sub">{ui.esc(meta)}</div></span>'
+            f'<span>{ui.pill(tlc)}</span>'
+            f'<span class="pl-v">{ui.esc(ventana(r["safe_window_months"]))}</span>'
+            f'<span>{minibar(r["p_n_6m"], ui.C_N)}</span><span>{minibar(r["p_r_6m"], ui.C_R)}</span>'
+            f'<span class="pl-v">{num(r["alsfrs"])}{dtxt}</span><span class="pl-v">{num(r["fvc"], "{:.0f} %")}</span>'
+            f'<span class="pl-s">{ui.esc(r["last_visit"] or "—")}</span><span class="row-chev">›</span></a>')
+    if len(p) == 0:
+        rows.append("<div class='pg-note' style='padding:16px'>Ningún paciente coincide.</div>")
+    st.markdown('<div class="plist">' + "".join(rows) + "</div>", unsafe_allow_html=True)
+    st.markdown("<div class='pg-note' style='margin-top:8px'>Ordenados por urgencia. Pulsa un paciente para abrir su ficha. "
+                "Ventana segura: meses hasta que el riesgo de necesitar VNI hace la gastrostomía más arriesgada.</div>",
+                unsafe_allow_html=True)
 
 # ── Ficha ─────────────────────────────────────────────────────────────
 elif page == "Ficha":
@@ -979,8 +982,8 @@ elif page == "Nuevo paciente":
         st.success(f"Paciente {alias} creado. Ahora registra su primera visita.")
         go("Nueva visita", pid)
 
-# ── Modelo ─────────────────────────────────────────────────────────
-else:
+# ── Modelo (fuera del menú: ?vista=modelo) ─────────────────────────
+elif page == "Modelo":
     ui.page_header("Transparencia", "Modelo", "El modelo es la parte que predice. El narrador (LLM) no sabe nada de medicina: solo redacta lo que sale de aquí.")
 
     st.subheader("Versión vigente e historial")
