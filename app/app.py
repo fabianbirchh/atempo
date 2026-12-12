@@ -163,7 +163,7 @@ page = st.sidebar.radio("Navegación", PAGES, key="page", label_visibility="coll
                         format_func=lambda x: f"{PAGE_ICON[x]}   {x}")
 st.sidebar.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
 st.sidebar.markdown(
-    f"<div class='pg-side-card'><b style='color:#0B2A33'>Modelo {meta['version']}</b> · {metrics.get('data_source')}<br>"
+    f"<div class='pg-side-card'><b style='color:#0F172A'>Modelo {meta['version']}</b> · {metrics.get('data_source')}<br>"
     f"C-index nutrición <b>{metrics['models']['main']['N']['c_index']:.2f}</b> · "
     f"respiración <b>{metrics['models']['main']['R']['c_index']:.2f}</b><br>"
     f"Narrador: {config.LLM_PROVIDER}</div>", unsafe_allow_html=True)
@@ -297,7 +297,7 @@ if page == "Agenda":
             title = "Hoy" if sel == today else f"{DIAS[sel.weekday()].capitalize()} {sel.day}"
             st.markdown(f"<div class='pg-kicker'>{ui.esc(DIAS[sel.weekday()])}, {sel.day} de "
                         f"{MESES[sel.month - 1]}</div><div style='font-size:1.5rem;font-weight:800;"
-                        f"letter-spacing:-0.025em;color:#0B2A33'>{ui.esc(title)}</div>", unsafe_allow_html=True)
+                        f"letter-spacing:-0.025em;color:#0F172A'>{ui.esc(title)}</div>", unsafe_allow_html=True)
             if day_ev.empty:
                 st.markdown("<div class='pg-note' style='margin-top:10px'>Sin visitas este día.</div>",
                             unsafe_allow_html=True)
@@ -692,7 +692,7 @@ elif page == "Ficha":
                 evs[key] = (pd.to_datetime(o["event_date"]) - frames["t0"]).days / DPM
             fig = viz.plot_trajectory(a2, fv, wt, evs)
             if not is_last:
-                fig.add_vline(x=a2["months"].iloc[idx], line=dict(color="#0B2A33", width=2),
+                fig.add_vline(x=a2["months"].iloc[idx], line=dict(color="#0F172A", width=2),
                               annotation_text="hoy", annotation_position="top left")
             st.plotly_chart(ui.style_fig(fig), config={"displayModeBar": False})
 
@@ -788,9 +788,9 @@ elif page == "Nueva visita":
 
     def section(n, title, sub=None):
         st.markdown(f"<div style='display:flex;align-items:center;gap:10px;margin-bottom:4px'>"
-                    f"<span style='width:26px;height:26px;border-radius:8px;background:#E6F3F4;color:#0E7C86;"
+                    f"<span style='width:26px;height:26px;border-radius:8px;background:#FBEFEE;color:#A6322D;"
                     f"font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85rem'>{n}</span>"
-                    f"<span style='font-weight:700;font-size:1.05rem;color:#0B2A33'>{title}</span></div>"
+                    f"<span style='font-weight:700;font-size:1.05rem;color:#0F172A'>{title}</span></div>"
                     + (f"<div class='pg-note' style='margin:0 0 10px 36px'>{sub}</div>" if sub else ""),
                     unsafe_allow_html=True)
 
@@ -798,24 +798,28 @@ elif page == "Nueva visita":
                     value=bool(last is not None and pd.notna(last["q5b"])))
     with st.form("nueva_visita", border=False):
         with st.container(border=True):
-            section(1, "Escala funcional ALSFRS-R", "0 = sin función · 4 = normal")
+            section(1, "Escala funcional ALSFRS-R", "0 = sin función · 4 = normal. Los 12 ítems cuentan: suman el total y la velocidad de progresión (ΔFS), las variables que más pesan")
             vdate = st.date_input("Fecha de la visita", value=date.today())
             g = st.columns(4, gap="medium")
             sel = lambda col, label, k: col.select_slider(label, options=[0, 1, 2, 3, 4], value=dflt(k))  # noqa: E731
             g[0].markdown("**Bulbar**")
+            g[0].markdown('<div style="color:#94A3B8;font-size:.76rem;margin:-6px 0 8px">En el modelo: subescala bulbar e ítem 3; el 3 define la sonda</div>', unsafe_allow_html=True)
             q1 = sel(g[0], "1 · Habla", "q1")
             q2 = sel(g[0], "2 · Salivación", "q2")
             q3 = sel(g[0], "3 · Deglución", "q3")
             g[1].markdown("**Motor fino**")
+            g[1].markdown('<div style="color:#94A3B8;font-size:.76rem;margin:-6px 0 8px">En el modelo: subescala motora fina</div>', unsafe_allow_html=True)
             q4 = sel(g[1], "4 · Escritura", "q4")
             q5 = sel(g[1], "5b · Manejo de utensilios (con PEG)" if peg else "5a · Cortar comida",
                      "q5b" if peg and last is not None and pd.notna(last["q5b"]) else "q5a")
             q6 = sel(g[1], "6 · Vestido e higiene", "q6")
             g[2].markdown("**Motor grueso**")
+            g[2].markdown('<div style="color:#94A3B8;font-size:.76rem;margin:-6px 0 8px">En el modelo: subescala motora gruesa</div>', unsafe_allow_html=True)
             q7 = sel(g[2], "7 · Girarse en la cama", "q7")
             q8 = sel(g[2], "8 · Caminar", "q8")
             q9 = sel(g[2], "9 · Subir escaleras", "q9")
             g[3].markdown("**Respiratorio**")
+            g[3].markdown('<div style="color:#94A3B8;font-size:.76rem;margin:-6px 0 8px">En el modelo: disnea y ortopnea; el 12 define la VNI</div>', unsafe_allow_html=True)
             r1 = sel(g[3], "10 · Disnea", "r1_dyspnea")
             r2 = sel(g[3], "11 · Ortopnea", "r2_orthopnea")
             r3 = sel(g[3], "12 · Insuficiencia respiratoria", "r3_resp_insufficiency")

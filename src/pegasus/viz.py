@@ -10,8 +10,8 @@ from plotly.subplots import make_subplots
 
 from . import config
 
-C_N = "#7B61FF"      # nutrición (violeta Atempo; el ámbar queda para el semáforo)
-C_R = "#2F7FD8"      # respiración (azul Atempo)
+C_N = "#A6322D"      # comer / nutrición (rojo IDIBELL)
+C_R = "#2F5D8A"      # respirar (azul profundo)
 C_OK = "#16a34a"
 LIGHT = {"verde": "#16a34a", "amarillo": "#eab308", "rojo": "#dc2626"}
 

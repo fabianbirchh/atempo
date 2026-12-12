@@ -82,7 +82,7 @@ def pictograma(n: int) -> str:
     n = max(0, min(100, int(round(n))))
     dots = "".join(
         f'<span style="width:14px;height:14px;border-radius:50%;display:inline-block;'
-        f'background:{"#0E7C86" if i < n else "#E2E8F0"}"></span>' for i in range(100))
+        f'background:{"#A6322D" if i < n else "#E2E8F0"}"></span>' for i in range(100))
     return f'<div style="display:grid;grid-template-columns:repeat(10,14px);gap:6px;margin:6px 0 12px">{dots}</div>'
 
 
