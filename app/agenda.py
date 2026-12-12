@@ -222,6 +222,14 @@ def month_events(conn, first: date, last: date, patients: pd.DataFrame, today: d
     a = pd.read_sql_query("SELECT appt_id, patient_id, day, time, kind FROM appointments WHERE day BETWEEN ? AND ?",
                           conn, params=(first.isoformat(), last.isoformat()))
     a = a.assign(past=a["day"] < today.isoformat())
+    # Una cita con su visita ya registrada ese día cuenta como hecha
+    done = pd.read_sql_query("SELECT DISTINCT patient_id, visit_date AS day FROM visits WHERE visit_date BETWEEN ? AND ?",
+                             conn, params=(first.isoformat(), last.isoformat())).assign(_done=True)
+    a = a.merge(done, on=["patient_id", "day"], how="left")
+    a = a.assign(done=a["_done"].eq(True))
+    a = a.assign(past=a["past"] | a["done"])
+    a = a.drop(columns="_done")
+    v = v[~v.set_index(["patient_id", "day"]).index.isin(a.set_index(["patient_id", "day"]).index)]
     ev = pd.concat([v, a], ignore_index=True)
     if ev.empty:
         return ev.assign(alias=[], traffic_light=[])

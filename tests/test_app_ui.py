@@ -1,0 +1,110 @@
+"""
+Recorrido de la interfaz con AppTest de Streamlit: cada pantalla carga sin errores
+y los botones principales hacen lo que dicen. Usa una copia de la BD para no tocar la de demo.
+
+    pytest -q tests/test_app_ui.py
+"""
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+from streamlit.testing.v1 import element_tree as _et
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = str(ROOT / "app" / "app.py")
+sys.path.insert(0, str(ROOT / "src"))
+
+
+# AppTest recorre letra a letra el valor de un segmented_control de selección única: lo corregimos
+def _indices(self):
+    v = self.value
+    vals = [v] if isinstance(v, str) else (v or [])
+    return [self.options.index(self.format_func(x)) for x in vals]
+
+
+_et.ButtonGroup.indices = property(_indices)
+
+
+@pytest.fixture(autouse=True)
+def db_copy(tmp_path, monkeypatch):
+    """Trabaja sobre una copia de la BD (si existe) para no ensuciar los pacientes de demo."""
+    from pegasus import config, db
+    src = Path(config.DB_PATH)
+    dst = tmp_path / "pegasus.db"
+    if src.exists():
+        shutil.copy(src, dst)
+    monkeypatch.setattr(config, "DB_PATH", dst)
+    monkeypatch.setattr(db.connect, "__defaults__", (dst,))
+    import streamlit as st
+    st.cache_resource.clear()
+    yield
+
+
+def fresh(page, **state):
+    at = AppTest.from_file(APP, default_timeout=180)
+    at.session_state["page"] = page
+    for k, v in state.items():
+        at.session_state[k] = v
+    return at
+
+
+def btn(at, label):
+    for b in at.button:
+        if b.label.strip().startswith(label):
+            return b
+    raise AssertionError(f"No hay botón {label!r}: {[b.label for b in at.button]}")
+
+
+def ok(at):
+    assert not at.exception, at.exception[0].value
+
+
+@pytest.mark.parametrize("page", ["Agenda", "Pacientes", "Unidad", "Ficha", "Nueva visita", "Nuevo paciente", "Modelo"])
+def test_pantallas_cargan(page):
+    at = fresh(page)
+    at.run()
+    ok(at)
+
+
+def test_agenda_navega_por_meses():
+    at = fresh("Agenda")
+    at.run()
+    d0 = at.session_state["agenda_day"]
+    btn(at, "›").click().run()
+    ok(at)
+    assert at.session_state["agenda_day"] > d0
+    btn(at, "Hoy").click().run()
+    assert at.session_state["agenda_day"] == d0
+
+
+def test_ficha_botones_de_accion():
+    at = fresh("Ficha")
+    at.run()
+    btn(at, "←  Pacientes").click().run()
+    assert at.session_state["page"] == "Pacientes"
+    at = fresh("Ficha")
+    at.run()
+    btn(at, "＋  Nueva visita").click().run()
+    assert at.session_state["page"] == "Nueva visita"
+
+
+def test_ficha_maquina_del_tiempo_y_simulador():
+    at = fresh("Ficha")
+    at.run()
+    if len(at.select_slider):
+        at.select_slider[0].set_value(0).run()
+        ok(at)
+    sl = [s for s in at.slider if s.label.startswith("Ítem 3")]
+    if sl:
+        sl[0].set_value(1).run()
+        ok(at)
+
+
+def test_nueva_visita_se_guarda():
+    at = fresh("Nueva visita")
+    at.run()
+    btn(at, "Guardar y calcular pronóstico").click().run()
+    ok(at)
+    assert any(b.label.startswith("Ver la ficha") for b in at.button)

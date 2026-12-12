@@ -247,7 +247,7 @@ if page == "Agenda":
                 for _, r in d2.iterrows():
                     past = bool(r["past"])
                     if past:
-                        info = "Visita realizada"
+                        info = "Visita hecha · pronóstico actualizado" if r.get("done") == True else "Visita realizada"  # noqa: E712
                     else:
                         info = ACTION.get(r["traffic_light"], "Revisión")
                         w = r["safe_window_months"]
