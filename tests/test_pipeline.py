@@ -209,3 +209,33 @@ def test_subgroup_metrics(fitted, lm):
             c = v[f"c_index_{ev}"]
             assert c is None or 0 <= c <= 1
             assert (c is None) == (v[f"events_{ev}"] < E.MIN_SUBGROUP_EVENTS)
+
+
+def test_traffic_light_two_thresholds():
+    tl = predict._traffic_light
+    # Rojo = actuar; amarillo = umbral propio (no la mitad del rojo); «R antes» ya no cambia el color
+    assert tl(.25, .4, None, .2, False, False, thr_yellow=.09) == "rojo"
+    assert tl(.10, .2, None, .2, False, False, thr_yellow=.09) == "amarillo"
+    assert tl(.08, .3, None, .2, False, False, thr_yellow=.09) == "verde"
+    assert tl(.08, .1, 5.0, .2, False, False, thr_yellow=.09) == "amarillo"     # ventana ≤ 6 m
+    assert tl(.01, .1, 2.0, .2, False, False, thr_yellow=.09) == "rojo"         # ventana ≤ 3 m
+    assert tl(.05, .1, 10.0, .2, False, False, p_r_first=.9, thr_yellow=.09) == "verde"
+    assert tl(.12, .2, None, .2, False, False) == "amarillo"                    # sin umbral: mitad del rojo
+    assert predict.yellow_threshold({"thresholds": {"N_6m_yellow": .5}}, .2) == .2
+
+
+def test_semaforo_matches_card_and_reaches_target(fitted, lm):
+    from pegasus import semaforo as S
+    train, test = features.patient_split(lm)
+    comp = S.components(fitted, train)
+    y = S.choose_yellow(train, comp, .2, .9)
+    assert 0 < y <= .2
+    ev = S.evaluate(train, comp, .2, y)["grupos"]["Todos"]
+    assert ev["sens_rojo_amarillo"] >= .9 - 1e-9 and ev["sens_rojo_amarillo"] >= ev["sens_rojo"]
+    col = S.lights(comp, .2, y)
+    for i in range(0, len(comp), max(1, len(comp) // 25)):          # mismas reglas que la ficha
+        c = comp.iloc[i]
+        w = None if np.isnan(c["window"]) else float(c["window"])
+        assert col.iloc[i] == predict._traffic_light(c["p_n6"], c["p_n12"], w, .2, False, bool(c["has_r"]),
+                                                     c["p_r_first"], y)
+    assert set(S.table(S.evaluate(test, S.components(fitted, test), .2, y)).columns) >= {"detecta (rojo + amarillo)"}

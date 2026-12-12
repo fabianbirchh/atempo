@@ -32,19 +32,22 @@ def _at(curve: np.ndarray, months: float) -> float:
 
 
 def _traffic_light(p_n6: float, p_n12: float, window: float | None, thr: float,
-                   has_n: bool, has_r: bool, p_r_first: float = 0.0) -> str:
+                   has_n: bool, has_r: bool, p_r_first: float = 0.0,
+                   thr_yellow: float | None = None) -> str:
+    """Rojo = actuar (relación de daños). Amarillo = que no se escape nadie (umbral elegido en
+    entrenamiento para que rojo + amarillo detecte ≥ 90 %; ver src/pegasus/semaforo.py).
+    Las mismas reglas, vectorizadas, están en semaforo.lights."""
+    thr_yellow = thr / 2 if thr_yellow is None else min(thr_yellow, thr)
     if has_n:
         return "gris"   # ya lleva sonda: la pregunta de la PEG ya está respondida
     # Si ya usa VNI la "ventana" ya se ha cerrado: el semáforo depende solo del riesgo nutricional
     w = 99 if (window is None or has_r) else window
     if p_n6 >= thr or w <= config.RED_WINDOW_MONTHS:
         return "rojo"
-    if p_n6 >= thr / 2 or p_n12 >= thr or w <= config.YELLOW_WINDOW_MONTHS:
+    if p_n6 >= thr_yellow or w <= config.YELLOW_WINDOW_MONTHS:
         return "amarillo"
-    # La clave del reto: si la respiración va a fallar ANTES que la deglución y la ventana
-    # se cierra dentro del año, hay que plantear la gastrostomía con antelación.
-    if p_r_first >= config.R_FIRST_ALERT and w <= 12:
-        return "amarillo"
+    # «¿Cuál llega antes?» no cambia el color (ponía en amarillo al 41 % de las visitas):
+    # se explica en la ficha (#21) y ya cuenta a través de la ventana segura.
     return "verde"
 
 
@@ -68,6 +71,12 @@ def semaphore_threshold(metrics: dict, harm_ratio: float | None = None) -> float
     if metrics.get("threshold_rule", config.THRESHOLD_RULE) == "harm":
         return config.threshold_from_harm(metrics.get("harm_ratio", config.HARM_RATIO))
     return metrics.get("thresholds", {}).get("N_6m", config.DEFAULT_THRESHOLD_N6)
+
+
+def yellow_threshold(metrics: dict, thr_red: float) -> float:
+    """Umbral amarillo del modelo (tools/semaforo.py); si no lo trae, la mitad del rojo."""
+    y = metrics.get("thresholds", {}).get("N_6m_yellow")
+    return min(float(y), thr_red) if y is not None else thr_red / 2
 
 
 def _uncertainty(model, row):
@@ -127,9 +136,10 @@ def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = N
     thr = semaphore_threshold(metrics, harm_ratio)
     p = {f"p_n_{h}m": _at(cif_n, h) for h in config.HORIZONS_MONTHS}
     p.update({f"p_r_{h}m": _at(cif_r, h) for h in config.HORIZONS_MONTHS})
-    light = _traffic_light(p["p_n_6m"], p["p_n_12m"], window, thr, has_n, has_r, p_rf)
+    thr_y = yellow_threshold(metrics, thr)
+    light = _traffic_light(p["p_n_6m"], p["p_n_12m"], window, thr, has_n, has_r, p_rf, thr_y)
     p.update({"p_r_before_n": p_rf, "safe_window_months": window, "traffic_light": light,
-              "threshold_n6": thr, "has_n": has_n, "has_r": has_r,
+              "threshold_n6": thr, "threshold_n6_yellow": thr_y, "has_n": has_n, "has_r": has_r,
               "message_key": _message_key(light, p_rf, has_r)})
     from .explain import MESSAGES
     p["message"] = MESSAGES["es"][p["message_key"]]

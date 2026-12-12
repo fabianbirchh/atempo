@@ -998,9 +998,19 @@ else:
         st.warning("Métricas con datos SINTÉTICOS: son optimistas. Las reales salen de entrenar con PRO-ACT en local.")
 
     hr = metrics.get("harm_ratio", config.HARM_RATIO)
-    st.markdown(f"**Semáforo**: umbral por relación de daños — *llegar tarde a la gastrostomía es {hr:g} veces peor "
-                f"que plantearla antes de tiempo* → umbral = 1 / (1 + {hr:g}) = "
-                f"{config.threshold_from_harm(hr):.0%}. Medido en prueba:")
+    thr_y = metrics.get("thresholds", {}).get("N_6m_yellow")
+    st.markdown(f"**Semáforo con dos umbrales.** 🔴 **Rojo = actuar**: relación de daños — *llegar tarde a la "
+                f"gastrostomía es {hr:g} veces peor que plantearla antes de tiempo* → umbral = 1 / (1 + {hr:g}) = "
+                f"{config.threshold_from_harm(hr):.0%} (o ventana segura ≤ {config.RED_WINDOW_MONTHS} meses). "
+                + (f"🟡 **Amarillo = que no se escape nadie**: riesgo ≥ {thr_y:.1%}, el umbral con el que rojo + "
+                   f"amarillo detecta al menos al 90 % de quienes necesitarán sonda en 6 meses (elegido en "
+                   f"entrenamiento), o ventana ≤ {config.YELLOW_WINDOW_MONTHS} meses." if thr_y is not None else ""))
+    if metrics.get("semaforo", {}).get("test"):
+        from pegasus import semaforo as S
+        tab = S.table(metrics["semaforo"]["test"])
+        st.caption("Semáforo completo en los pacientes de prueba (visitas sin sonda todavía):")
+        st.dataframe(tab.round(3), hide_index=True)
+    st.markdown("Solo el umbral rojo, medido en prueba:")
     st.dataframe(pd.DataFrame(metrics["at_threshold"]).T.round(3))
     if metrics.get("harm_ratio_table"):
         st.caption("Sonda (N) a 6 meses con otras relaciones de daños (más alta = avisa antes, más falsas alarmas):")

@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import config, events, evaluate as E, features, insights, load, models, similar
+from . import config, events, evaluate as E, features, insights, load, models, semaforo, similar
 
 DPM = config.DAYS_PER_MONTH
 
@@ -164,6 +164,13 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
     harm_table = {ev: [E.threshold_metrics(test, p_main[f"p_{ev}_6m"], ev, 6, config.threshold_from_harm(r))
                        | {"relacion_danos": r} for r in (2, 3, 4, 6, 9)] for ev in ["N", "R"]}
 
+    # Semáforo con dos umbrales: el amarillo se elige en entrenamiento (≥ 90 % con rojo + amarillo)
+    thr_red = config.threshold_from_harm(config.HARM_RATIO)
+    c_train, c_test = semaforo.components(main, train), semaforo.components(main, test)
+    thresholds["N_6m_yellow"] = semaforo.choose_yellow(train, c_train, thr_red)
+    thresholds["N_6m_yellow_target"] = semaforo.TARGET_SENSITIVITY_YELLOW
+    sem = {"test": semaforo.evaluate(test, c_test, thr_red, thresholds["N_6m_yellow"])}
+
     metrics = {
         "data_source": data_source,
         "r_definition": config.R_DEFINITION,
@@ -188,6 +195,7 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
         "decision_curve": {f"{ev}_6m": E.decision_curve(test, p_main[f"p_{ev}_6m"], ev, 6).to_dict("records")
                            for ev in ["N", "R"]},
         "subgroups": E.subgroup_metrics(test, p_main),         # #30 equidad
+        "semaforo": sem,
         "summary": main.summary().to_dict("records"),
         "train_feature_stats": train[[f for f in main.features if f in train]].describe().loc[["mean", "std"]].to_dict(),
         "seconds": round(time.time() - t0, 1),

@@ -9,7 +9,7 @@
 
 | Error | Qué le pasa a la persona | Cómo lo evitamos |
 |---|---|---|
-| **Avisar tarde** (falso negativo) | Llega a la gastrostomía desnutrida o con la FVC < 50 %: el procedimiento es más arriesgado o ya no se puede hacer por endoscopia | El umbral del semáforo prioriza la sensibilidad (≥ 85 %), y la ventana segura y la regla de "la respiración llega antes" ponen el semáforo en amarillo aunque la deglución aún aguante |
+| **Avisar tarde** (falso negativo) | Llega a la gastrostomía desnutrida o con la FVC < 50 %: el procedimiento es más arriesgado o ya no se puede hacer por endoscopia | Semáforo con dos umbrales: el **amarillo** se elige en entrenamiento para que rojo + amarillo detecte ≥ 90 % (en prueba: 94 %, inicio espinal 90 %), y la ventana segura pone amarillo o rojo aunque la deglución aún aguante. Ver `reports/semaforo_proact.md` |
 | **Avisar pronto** (falso positivo) | Ansiedad, una conversación difícil antes de tiempo, quizá ocupar un hueco de endoscopia que otro necesitaba | El amarillo significa "abrir la conversación", no "operar". El rojo exige riesgo alto. La decisión es siempre humana |
 | **Parecer más seguro de lo que es** | El equipo se fía de un número que no lo merece: datos incompletos o un paciente distinto a los de los ensayos | **Propuesta P0-4:** mostrar qué datos faltan y lo fiable que es la predicción |
 | **Hablar como una máquina** | Un paciente lee "94 %" o "riesgo" sin contexto y se hunde | Las vistas de paciente y familia no muestran cifras por defecto, se centran en qué hacer y llevan a la conversación con el equipo |
