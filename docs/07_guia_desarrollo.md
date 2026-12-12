@@ -79,6 +79,10 @@ db ─────────────────────────�
 - Antes de subir: `pytest -q`.
 - **Nunca** `git add -f` en `data/raw` o `data/processed`. El `.gitignore` bloquea CSV/Excel fuera de `data/synthetic/`.
 
+## 4.b Datos reales en tu portátil
+
+Descarga del Slack el zip de PRO-ACT (y `VOC-ALS.xlsx`) y ejecuta `python tools/setup_data.py`: los copia a `data/raw/` y `data/voc/`, comprueba que git los ignora y que se cargan. **Nunca se suben a GitHub** (condiciones de PRO-ACT y el repo será público para Devpost).
+
 ## 5. Datos reales: protocolo
 
 1. Quien tiene acceso descarga de Slack (DM de djg) `2026_07_28_PROACT_ALL_FORMS.zip`, lo descomprime y copia los CSV a `data/raw/` **en su portátil**. Ni el zip ni los CSV se suben (el `.gitignore` bloquea `data/raw/` y los `.zip`).

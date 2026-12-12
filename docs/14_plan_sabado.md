@@ -40,7 +40,7 @@ Dos parejas. **La presentación (guion, diapositiva, Devpost) se decide más ade
 
 | Hora | Fabian 🧠 | Pau 🧠 | Marc 🖥️ | Guillem 🖥️ |
 |---|---|---|---|---|
-| **Inicio (30 min)** | Todos: `git pull`, `pip install -r requirements.txt`, `pytest -q`, `streamlit run app/app.py`; leer [docs/13](13_producto_explicabilidad.md) §2-5 y este documento. Pau: copiar el zip de PRO-ACT a `data/raw/` | ← | ← | ← |
+| **Inicio (30 min)** | Todos: `git pull`, `pip install -r requirements.txt`, `pytest -q`, `streamlit run app/app.py`; leer [docs/13](13_producto_explicabilidad.md) §2-5 y este documento. Pau: descargar el zip de PRO-ACT del Slack y ejecutar `python tools/setup_data.py` (los copia a `data/raw/` y comprueba que cargan; **no se suben a GitHub**) | ← | ← | ← |
 | **Bloque 1 (hasta las 13:00)** | Entrenar con PRO-ACT y las 2 variantes; tabla de resultados | #32 validar eventos con las fechas reales de PEG; empezar #33 (cargar analíticas) | **#26 pestañas** (en la primera hora); maquetar «Resumen» y «Por qué» con datos de ejemplo | `guidelines.py` + tests (#20); tabla `decisions` en `db.py` (#25) |
 | 🚩 **13:00 · juntar** | Todos pasan su rama a `main` con `pytest -q` en verde; 10 min de puesta en común (Pau cuenta qué ha salido de #32) | ← | ← | ← |
 | **Bloque 2 (13:00-17:00)** | #21-#24 en `predict.py` y `explain.py`; reentrenar si #33 aporta; las 6 preguntas del mentor | #33 probar las variables nuevas (¿mejoran?); #30 subgrupos; #28 pacientes como este | Conectar #21-#24 en la pantalla; pulir la lista; #27 si va bien | Interfaz de la doble llave y de la decisión en `app/ui_clinico.py`; próxima revisión; revisar los textos |
