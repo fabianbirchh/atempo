@@ -24,6 +24,11 @@ import agenda  # noqa: E402
 import ui  # noqa: E402
 from pegasus import config, db, explain, features, narrator, predict, registry, retrain, viz  # noqa: E402
 
+# Streamlit no recarga los módulos importados: así los cambios de la interfaz se ven sin reiniciar
+import importlib  # noqa: E402
+for _m in (ui, agenda, viz):
+    importlib.reload(_m)
+
 DPM = config.DAYS_PER_MONTH
 LIGHT_ICON = {"rojo": "🔴", "amarillo": "🟡", "verde": "🟢", "gris": "⚪", None: "·"}
 LIGHT_ORDER = {"rojo": 0, "amarillo": 1, "verde": 2, "gris": 3}
@@ -447,7 +452,9 @@ elif page == "Ficha":
                 "de la línea «hoy» es lo que pasó después: compáralo con lo que predecía el modelo.")
 
     # Hero: estado + frase clave + datos del paciente
+    tot = a["total48"].iloc[idx]
     chips = [f"{f['age']:.0f} años" if pd.notna(f["age"]) else "edad —",
+             f"ALSFRS-R {tot:.0f}/48" + ("" if idx == 0 else f" ({tot - a['total48'].iloc[idx - 1]:+.0f})"),
              f"{f['months_since_onset']:.0f} meses de evolución" if pd.notna(f["months_since_onset"]) else "",
              f"ΔFS {f['dfs']:.2f} puntos/mes" if pd.notna(f["dfs"]) else "",
              f"{len(dates)} visitas · última {dates[-1]}"]
@@ -460,19 +467,51 @@ elif page == "Ficha":
         d = 100 * (pr[key] - prev["prediction"][key])
         return f"{d:+.0f} pp desde la visita anterior"
 
-    tot = a["total48"].iloc[idx]
-    dtot = None if idx == 0 else f"{tot - a['total48'].iloc[idx - 1]:+.0f} desde la visita anterior"
-    ui.kpi_row([
-        ui.kpi("Necesitar sonda · 6 meses", f"{100 * pr['p_n_6m']:.0f}%", delta("p_n_6m"), color=ui.C_N),
-        ui.kpi("Criterios de VNI · 6 meses", f"{100 * pr['p_r_6m']:.0f}%", delta("p_r_6m"), color=ui.C_R),
-        ui.kpi("Respiración antes que deglución", f"{100 * pr['p_r_before_n']:.0f}%", "qué llegará primero"),
-        ui.kpi("ALSFRS-R", f"{tot:.0f}/48", dtot or (f"ΔFS {f['dfs']:.2f} puntos/mes" if pd.notna(f["dfs"]) else None)),
-    ])
+    show_rf, rf_text = ui.r_first(pr)
+    weeks = ui.next_review_weeks(light, pr.get("safe_window_months"))
+    nxt_day = pd.to_datetime(dates[idx]) + pd.Timedelta(weeks=weeks)
+    kp = [ui.kpi("Necesitar sonda · 6 meses", f"{100 * pr['p_n_6m']:.0f}%", delta("p_n_6m"), color=ui.C_N),
+          ui.kpi("Criterios de VNI · 6 meses", f"{100 * pr['p_r_6m']:.0f}%", delta("p_r_6m"), color=ui.C_R)]
+    if show_rf:
+        first_word = "Respiración" if (pr.get("p_r_before_n") or 0) >= 0.5 else "Deglución"
+        kp.append(ui.kpi("Si aparece uno de los dos, ¿cuál antes?", first_word, rf_text))
+    else:
+        kp.append(ui.kpi("Si aparece uno de los dos, ¿cuál antes?", "—", "riesgo bajo a 12 meses: no aplica"))
+    kp.append(ui.kpi("Próxima revisión", f"{weeks} semanas", f"hacia el {nxt_day.day} de {MESES[nxt_day.month - 1]}"))
+    ui.kpi_row(kp)
     st.markdown("<div style='height:16px'></div>", unsafe_allow_html=True)
 
     t_res, t_evo, t_why, t_exp, t_sim = st.tabs(["Resumen", "Evolución", "¿Por qué?", "Explicar", "Simulador"])
 
     with t_res:
+        changes = res.get("changes")
+        if changes is None:
+            changes = ui.changes_fallback(frames, idx)
+        dq = res.get("data_quality") or ui.quality_fallback(frames, idx)
+        r1, r2 = st.columns([1.5, 1], gap="medium")
+        with r1:
+            with st.container(border=True):
+                st.markdown("### Qué ha cambiado desde la última visita")
+                st.markdown(ui.change_rows(changes), unsafe_allow_html=True)
+        with r2:
+            with st.container(border=True):
+                st.markdown("### Fiabilidad de este pronóstico")
+                st.markdown(f"<div style='margin:4px 0 10px'>{ui.quality_badge(dq)}</div>", unsafe_allow_html=True)
+                st.markdown("".join(f"<div class='pg-note' style='margin-bottom:4px'>· {ui.esc(x)}</div>"
+                                    for x in dq.get("reasons", [])), unsafe_allow_html=True)
+        try:  # paneles de Guillem (doble llave y decisión), cuando existan
+            import ui_clinico
+            st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+            g1, g2 = st.columns([1.5, 1], gap="medium")
+            with g1:
+                with st.container(border=True):
+                    ui_clinico.render_guias(res)
+            with g2:
+                with st.container(border=True):
+                    ui_clinico.render_decision(conn, pid)
+        except ImportError:
+            pass
+        st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
         with st.container(border=True):
             st.markdown("### Ventana segura para la gastrostomía")
             st.plotly_chart(ui.window_bar(pr["safe_window_months"], light, has_niv=pr["has_r"]),
@@ -520,13 +559,13 @@ elif page == "Ficha":
                     st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
                     items = res["top_factors"][ev_key]
                     if items:
-                        st.markdown("".join(ui.factor(explain.factor_text(tf), tf["direction"] == "+") for tf in items),
+                        st.markdown("".join(ui.factor_rich(tf, explain.factor_text(tf)) for tf in items),
                                     unsafe_allow_html=True)
                     else:
                         st.markdown("<div class='pg-note'>Ningún factor destaca para este paciente.</div>",
                                     unsafe_allow_html=True)
         st.markdown("<div class='pg-note' style='margin-top:10px'>Factores con más peso en el modelo de Cox "
-                    "(LASSO) para este paciente concreto.</div>", unsafe_allow_html=True)
+                    "(LASSO) para este paciente, comparado con un paciente típico.</div>", unsafe_allow_html=True)
 
     with t_exp:
         with st.container(border=True):

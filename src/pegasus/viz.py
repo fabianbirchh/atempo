@@ -10,8 +10,8 @@ from plotly.subplots import make_subplots
 
 from . import config
 
-C_N = "#d97706"      # nutrición (ámbar)
-C_R = "#2563eb"      # respiración (azul)
+C_N = "#4F46E5"      # nutrición (índigo, color de la app)
+C_R = "#0EA5E9"      # respiración (azul cielo)
 C_OK = "#16a34a"
 LIGHT = {"verde": "#16a34a", "amarillo": "#eab308", "rojo": "#dc2626"}
 
@@ -72,7 +72,8 @@ def plot_risk_curves(months: np.ndarray, cif_n: np.ndarray, cif_r: np.ndarray,
     fig.add_trace(go.Scatter(x=months, y=100 * cif_r, name="Cumplir criterios de VNI",
                              line=dict(color=C_R, width=4)))
     for h in config.HORIZONS_MONTHS:
-        fig.add_vline(x=h, line=dict(color="#e5e7eb", width=1))
+        fig.add_vline(x=h, line=dict(color="#e5e7eb", width=1),
+                      annotation_text=f"{h} m", annotation_position="top", annotation_font_color="#94a3b8")
     fig.update_layout(height=360, yaxis=dict(title="Probabilidad (%)", range=[0, 100]),
                       xaxis=dict(title="Meses desde hoy", range=[0, 12]),
                       margin=dict(l=10, r=10, t=10, b=10), legend=dict(orientation="h", y=-0.25))

@@ -16,8 +16,8 @@ INK = "#0F172A"
 MUTED = "#64748B"
 LINE = "#E8EBF0"
 ACCENT = "#4F46E5"
-C_N = "#D97706"   # nutrición (ámbar), igual que viz.py
-C_R = "#2563EB"   # respiración (azul), igual que viz.py
+C_N = "#4F46E5"   # nutrición, igual que viz.py
+C_R = "#0EA5E9"   # respiración, igual que viz.py
 # Un solo color de acento: cuanto más intenso, más prioridad
 LIGHT_COLOR = {"rojo": "#4F46E5", "amarillo": "#A5B4FC", "verde": "#CBD5E1", "gris": "#94A3B8", None: "#E2E8F0"}
 LIGHT_SOFT = {"rojo": "#EEF2FF", "amarillo": "#F5F6FF", "verde": "#FFFFFF", "gris": "#FFFFFF", None: "#FFFFFF"}
@@ -333,3 +333,124 @@ CAL_CSS = """
 .row-chev { color:#CBD5E1; font-size:1.1rem; }
 </style>
 """
+
+
+# ── Ficha: #21-#24 y próxima revisión ─────────────────────────────────
+# Fabian añade estos campos en predict.py (contratos de docs/14). Mientras no
+# existan, se calculan aquí versiones sencillas para que la pantalla funcione.
+
+def r_first(pr: dict) -> tuple[bool, str]:
+    """#21: «Si aparece uno de los dos, ¿cuál antes?». Oculto si el riesgo es bajo."""
+    show = pr.get("show_r_first")
+    if show is None:
+        show = max(pr.get("p_n_12m", 0) or 0, pr.get("p_r_12m", 0) or 0) >= 0.20
+    text = pr.get("r_first_text")
+    if not text:
+        p = pr.get("p_r_before_n", 0.5) or 0.5
+        n = round(100 * p)
+        text = (f"Probablemente la respiración ({n} de cada 100)" if p >= 0.5
+                else f"Probablemente la deglución ({100 - n} de cada 100)")
+    return bool(show), text
+
+
+def _nearest(df, col, day):
+    d = df[(df["day"] <= day) & df[col].notna()] if len(df) else df
+    return None if d is None or d.empty else (float(d[col].iloc[-1]), float(d["day"].iloc[-1]))
+
+
+def changes_fallback(frames: dict, idx: int) -> list[dict]:
+    """#23 (versión sencilla): cambios clínicos frente a la visita anterior."""
+    if idx == 0:
+        return []
+    a = frames["alsfrs"]
+    cur, prev = a.iloc[idx], a.iloc[idx - 1]
+    out = []
+    for col, label, ev in [("q3", "Deglución (ítem 3)", "N"), ("bulbar", "Subescala bulbar", "N"),
+                           ("resp", "Subescala respiratoria", "R"), ("total48", "ALSFRS-R", None)]:
+        b, c = prev.get(col), cur.get(col)
+        if b is not None and c is not None and b == b and c == c and c != b:
+            out.append({"label": label, "before": float(b), "after": float(c),
+                        "delta_text": f"{b:.0f} → {c:.0f} ({c - b:+.0f})", "event": ev,
+                        "direction": "+" if c < b else "-"})
+    for frame, col, label, ev, fmt in [(frames["fvc"], "fvc_pct", "FVC (% del teórico)", "R", "{:.0f}"),
+                                       (frames["weight"], "weight_kg", "Peso (kg)", "N", "{:.1f}")]:
+        now = _nearest(frame, col, cur["day"])
+        bef = _nearest(frame, col, prev["day"])
+        if now and bef and now[1] == cur["day"] and abs(now[0] - bef[0]) >= (1 if col == "fvc_pct" else 0.5):
+            out.append({"label": label, "before": bef[0], "after": now[0],
+                        "delta_text": f"{fmt.format(bef[0])} → {fmt.format(now[0])} "
+                                      f"({float(fmt.format(now[0])) - float(fmt.format(bef[0])):+{fmt[2:-1]}})",
+                        "event": ev, "direction": "+" if now[0] < bef[0] else "-"})
+    order = {"Deglución (ítem 3)": 0, "FVC (% del teórico)": 1, "Peso (kg)": 2}
+    return sorted(out, key=lambda x: order.get(x["label"], 9))[:4]
+
+
+def quality_fallback(frames: dict, idx: int) -> dict:
+    """#24 (versión sencilla): qué falta en esta visita y confianza."""
+    day = frames["alsfrs"]["day"].iloc[idx]
+    missing = []
+    if _nearest(frames["fvc"], "fvc_pct", day) is None or _nearest(frames["fvc"], "fvc_pct", day)[1] != day:
+        missing.append({"variable": "fvc", "text": "Sin FVC en esta visita: se usa la última disponible o un valor típico"})
+    w = frames["weight"]
+    if w.empty or w[w["day"] == day]["weight_kg"].isna().all():
+        missing.append({"variable": "weight", "text": "Sin peso en esta visita"})
+    conf = "alta" if not missing else ("media" if len(missing) == 1 else "baja")
+    reasons = [m["text"] for m in missing] or ["Datos completos en esta visita"]
+    return {"missing": missing, "confidence": conf, "reasons": reasons}
+
+
+def next_review_weeks(light, window) -> int:
+    """D8: ≤ 4 semanas si rojo o ventana ≤ 3 meses; 6-8 si amarillo; 12 si verde."""
+    try:
+        from pegasus import guidelines  # de Guillem, cuando exista
+        return int(guidelines.next_review_weeks(light, window))
+    except Exception:  # noqa: BLE001
+        pass
+    if light == "rojo" or (window is not None and window == window and 0 < window <= 3):
+        return 4
+    if light == "amarillo":
+        return 6
+    return 12
+
+
+def change_rows(changes: list[dict]) -> str:
+    if not changes:
+        return "<div class='pg-note'>Primera visita: aún no hay con qué comparar.</div>"
+    rows = []
+    for c in changes:
+        worse = c.get("direction") == "+"
+        col = "#4F46E5" if worse else "#64748B"
+        tag = "empeora" if worse else "mejora"
+        rows.append(f'<div class="pg-factor"><span>{esc(c["label"])}</span>'
+                    f'<span style="display:flex;gap:10px;align-items:center">'
+                    f'<span style="font-variant-numeric:tabular-nums;color:#0F172A;font-weight:600">'
+                    f'{esc(c["delta_text"])}</span>'
+                    f'<span class="pg-factor-tag" style="background:{"#EEF2FF" if worse else "#F1F5F9"};color:{col}">'
+                    f'{tag}</span></span></div>')
+    return "".join(rows)
+
+
+def quality_badge(q: dict) -> str:
+    conf = q.get("confidence", "alta")
+    fill = {"alta": 3, "media": 2, "baja": 1}.get(conf, 3)
+    bars = "".join(f'<span style="width:6px;height:{8 + 4 * i}px;border-radius:2px;display:inline-block;'
+                   f'background:{"#4F46E5" if i < fill else "#E2E8F0"}"></span>' for i in range(3))
+    return (f'<span style="display:inline-flex;align-items:flex-end;gap:3px;margin-right:8px">{bars}</span>'
+            f'<span style="font-weight:600;color:#0F172A">Confianza {esc(conf)}</span>')
+
+
+def factor_rich(f: dict, fallback_text: str) -> str:
+    """#22: factor con su referencia («lo típico a los 24 meses: 11») y una barra de fuerza."""
+    up = f.get("direction") == "+"
+    ref = f.get("reference_text")
+    strength = f.get("strength")
+    sub = f'<div style="color:#94A3B8;font-size:.78rem;margin-top:2px">{esc(ref)}</div>' if ref else ""
+    bar = ""
+    if strength is not None:
+        bar = (f'<div style="width:90px;height:6px;border-radius:3px;background:#EEF1F5;overflow:hidden">'
+               f'<div style="width:{max(6, min(100, 100 * float(strength))):.0f}%;height:100%;'
+               f'background:{"#4F46E5" if up else "#94A3B8"}"></div></div>')
+    tag = (f'<span class="pg-factor-tag" style="background:{"#EEF2FF" if up else "#F1F5F9"};'
+           f'color:{"#4F46E5" if up else "#64748B"}">{"↑ aumenta" if up else "↓ reduce"}</span>')
+    return (f'<div class="pg-factor"><div><div>{esc(fallback_text)}</div>{sub}</div>'
+            f'<div style="display:flex;gap:10px;align-items:center">{bar}{tag}</div></div>')
