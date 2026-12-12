@@ -909,9 +909,8 @@ elif page == "Ficha":
                             f"distintas. Sonda a 6 meses entre {lo6:.0%} y {hi6:.0%}.</div>", unsafe_allow_html=True)
         with st.container(key="fc_window"):
             st.markdown("<div class='fc-h'>Ventana segura para la gastrostomía</div>"
-                        f"<div class='fc-sub'>Tiempo, desde la visita, hasta que el riesgo de necesitar VNI llega al "
-                        f"{safe_risk:.0%}. En el tramo azul la gastrostomía es más segura; después, la respiración la "
-                        "hace más arriesgada.</div>", unsafe_allow_html=True)
+                        f"<div class='fc-sub'>Hasta que el riesgo de necesitar VNI llega al {safe_risk:.0%}, la "
+                        "gastrostomía es más segura; después, la respiración la hace más arriesgada.</div>", unsafe_allow_html=True)
             st.markdown(ui.window_bar(pr["safe_window_months"], light, has_niv=pr["has_r"],
                                       start=date.fromisoformat(str(dates[idx])[:10]),
                                       today=date.today() if from_today else date.fromisoformat(str(dates[idx])[:10])),

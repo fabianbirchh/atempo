@@ -76,6 +76,6 @@ def test_ventana_segura_en_html_siempre_dice_algo():
     import ui
     hoy = date.today()
     txt = lambda *a: " ".join(re.sub("<[^>]+>", " ", ui.window_bar(*a)).split())
-    assert "Ventana cerrada" in txt(0.0, None, True, hoy, hoy)        # ya usa VNI: antes salía la barra vacía
+    assert "Ventana cerrada: ya usa VNI" in txt(0.0, None, True, hoy, hoy)        # ya usa VNI: antes salía la barra vacía
     assert "Más de 12 meses" in txt(None, None, False, hoy, hoy)
     assert "Se cierra hacia" in txt(10.0, None, False, hoy, hoy)
