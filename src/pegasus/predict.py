@@ -11,7 +11,7 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
-from . import config, db, features, insights, registry, similar
+from . import config, db, features, fvc_cone, insights, registry, similar
 from .models import GRID_DAYS
 
 DPM = config.DAYS_PER_MONTH
@@ -70,6 +70,18 @@ def semaphore_threshold(metrics: dict, harm_ratio: float | None = None) -> float
     return metrics.get("thresholds", {}).get("N_6m", config.DEFAULT_THRESHOLD_N6)
 
 
+def _uncertainty(model, row):
+    """Banda 10-90 % del riesgo con los Cox bootstrap (si el modelo los lleva)."""
+    ens = getattr(model, "ensemble_", None)
+    if not ens:
+        return None
+    from .challengers import uncertainty_band
+    try:
+        return uncertainty_band(ens, row)
+    except Exception:   # nunca romper la ficha por la banda
+        return None
+
+
 def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = None,
                         safe_risk: float | None = None, harm_ratio: float | None = None) -> dict:
     """Pronóstico en la visita `upto` (índice; por defecto la última) usando solo visitas <= upto.
@@ -120,6 +132,9 @@ def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = N
         "changes": insights.what_changed(model, prev, row),                # #23
         "data_quality": insights.data_quality(model, row, metrics),        # #24
         "similar": similar.lookup(getattr(model, "similar_", None), row),  # #28
+        "fvc_cone": fvc_cone.project(getattr(model, "fvc_prior_", None), frames["fvc"], t,   # #34
+                                     row["dfs"].iloc[0], row["bulbar_onset"].iloc[0]),
+        "uncertainty": _uncertainty(model, row),                            # banda por paciente
         "features": row.iloc[0].to_dict(),
         "visit_index": upto,
     }

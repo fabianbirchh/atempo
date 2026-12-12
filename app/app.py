@@ -15,6 +15,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import plotly.graph_objects as pgo
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -674,9 +675,22 @@ elif page == "Ficha":
             fig = viz.plot_risk_curves(cv["months"], cv["N"], cv["R"],
                                        None if prev is None else prev["curves"]["N"],
                                        None if prev is None else prev["curves"]["R"])
+            unc = res.get("uncertainty")
+            if unc:   # banda 10-90 % de los modelos bootstrap (incertidumbre del propio modelo)
+                for ev_key, rgba in [("N", "rgba(200,16,46,0.13)"), ("R", "rgba(30,58,138,0.13)")]:
+                    mm = unc["months"]
+                    fig.add_trace(pgo.Scatter(x=mm + mm[::-1], y=[100 * v for v in unc[ev_key]["hi"]]
+                                             + [100 * v for v in unc[ev_key]["lo"][::-1]],
+                                             fill="toself", fillcolor=rgba, line=dict(width=0), hoverinfo="skip",
+                                             showlegend=ev_key == "N", name="Incertidumbre del modelo (10-90 %)"))
             st.plotly_chart(ui.style_fig(fig, 380), config={"displayModeBar": False})
+            band_txt = ""
+            if unc:
+                lo6, hi6 = unc["N"]["6m"]
+                band_txt = (f" Banda: incertidumbre del modelo ({unc['B']} modelos bootstrap); sonda a 6 meses entre "
+                            f"{lo6:.0%} y {hi6:.0%}.")
             st.markdown("<div class='pg-note'>Incidencia acumulada con riesgos competitivos (el fallecimiento compite "
-                        "con ambos eventos). Línea punteada: pronóstico de la visita anterior.</div>",
+                        "con ambos eventos). Línea punteada: pronóstico de la visita anterior." + band_txt + "</div>",
                         unsafe_allow_html=True)
 
     with t_evo:
@@ -692,10 +706,23 @@ elif page == "Ficha":
                 key = {"PEG": "N", "NIV": "R", "death": "D"}[o["event_type"]]
                 evs[key] = (pd.to_datetime(o["event_date"]) - frames["t0"]).days / DPM
             fig = viz.plot_trajectory(a2, fv, wt, evs)
+            cone = res.get("fvc_cone")
+            if cone:   # #34 · cono de la FVC desde la visita seleccionada
+                x0 = a2["months"].iloc[idx]
+                xm = [x0 + m for m in cone["months"]]
+                fig.add_trace(pgo.Scatter(x=xm + xm[::-1], y=cone["hi"] + cone["lo"][::-1], fill="toself",
+                                         fillcolor="rgba(30,58,138,0.12)", line=dict(width=0), hoverinfo="skip",
+                                         name="Cono FVC (80 %)"), row=2, col=1)
+                fig.add_trace(pgo.Scatter(x=xm, y=cone["mean"], mode="lines", name="FVC prevista",
+                                         line=dict(color="#1E3A8A", dash="dash", width=2)), row=2, col=1)
             if not is_last:
                 fig.add_vline(x=a2["months"].iloc[idx], line=dict(color="#0F172A", width=2),
                               annotation_text="hoy", annotation_position="top left")
             st.plotly_chart(ui.style_fig(fig), config={"displayModeBar": False})
+            if cone:
+                st.markdown(f"<div class='pg-note'><b>Cono de la FVC:</b> {cone['text']} Banda del 80 %: "
+                            "combina sus medidas con lo que hacen pacientes con su misma velocidad de progresión."
+                            "</div>", unsafe_allow_html=True)
 
     with t_why:
         c1, c2 = st.columns(2)
