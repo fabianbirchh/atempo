@@ -35,7 +35,9 @@ html, body, [class*="css"], .stMarkdown, .stText, button, input, textarea, selec
 .stApp { background: #F6F7F9; }
 .block-container { padding-top: 2.2rem; padding-bottom: 4rem; max-width: 1280px; }
 header[data-testid="stHeader"] { background: transparent; }
-[data-testid="stToolbar"], [data-testid="stDecoration"], #MainMenu, footer { visibility: hidden; height: 0; }
+[data-testid="stDecoration"], #MainMenu, footer, .stAppDeployButton, [data-testid="stAppDeployButton"],
+[data-testid="stMainMenu"], [data-testid="stToolbarActions"] { display: none !important; }
+[data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"] { visibility: visible !important; }
 
 h1, h2, h3 { letter-spacing: -0.02em; color: #0F172A; font-weight: 700 !important; }
 h1 { font-size: 2rem !important; }

@@ -32,8 +32,8 @@ for _m in (ui, agenda, viz):
 DPM = config.DAYS_PER_MONTH
 LIGHT_ICON = {"rojo": "🔴", "amarillo": "🟡", "verde": "🟢", "gris": "⚪", None: "·"}
 LIGHT_ORDER = {"rojo": 0, "amarillo": 1, "verde": 2, "gris": 3}
-PAGES = ["Agenda", "Pacientes", "Ficha", "Nueva visita", "Nuevo paciente", "Modelo"]
-PAGE_ICON = {"Agenda": "▦", "Pacientes": "◫", "Ficha": "◉", "Nueva visita": "＋", "Nuevo paciente": "◌", "Modelo": "◈"}
+PAGES = ["Agenda", "Pacientes", "Unidad", "Ficha", "Nueva visita", "Nuevo paciente", "Modelo"]
+PAGE_ICON = {"Agenda": "▦", "Unidad": "◔", "Pacientes": "◫", "Ficha": "◉", "Nueva visita": "＋", "Nuevo paciente": "◌", "Modelo": "◈"}
 
 st.set_page_config(page_title="PEGasus", page_icon="🐴", layout="wide", initial_sidebar_state="expanded")
 ui.inject_css()
@@ -372,6 +372,92 @@ elif page == "Pacientes":
     if ev.selection.rows:
         go("Ficha", p["patient_id"].iloc[ev.selection.rows[0]])
 
+# ── Unidad (#27): la reunión semanal del equipo ───────────────────────
+elif page == "Unidad":
+    today = date.today()
+    ui.page_header("Reunión de la unidad", "Unidad",
+                   "Carga esperada de gastrostomías y ventilación, y a quién se le cierra la ventana antes de verle.")
+    lp = pd.read_sql_query("""
+        SELECT v.patient_id, p.p_n_3m, p.p_n_6m, p.p_n_12m, p.p_r_3m, p.p_r_6m, p.p_r_12m,
+               p.safe_window_months, p.traffic_light,
+               ROW_NUMBER() OVER (PARTITION BY v.patient_id ORDER BY v.visit_date DESC, p.pred_id DESC) AS rn
+        FROM predictions p JOIN visits v USING (visit_id)""", conn)
+    lp = lp[lp["rn"] == 1].merge(patients[["patient_id", "alias", "last_visit"]], on="patient_id")
+    cand = lp[lp["traffic_light"] != "gris"]          # quien ya lleva sonda no cuenta
+
+    def expected(col, df):
+        pr_ = df[col].fillna(0).clip(0, 1)
+        m, sd = pr_.sum(), float(np.sqrt((pr_ * (1 - pr_)).sum()))
+        return m, max(0.0, m - 1.96 * sd), m + 1.96 * sd
+
+    n3, n3lo, n3hi = expected("p_n_3m", cand)
+    n6, _, _ = expected("p_n_6m", cand)
+    r3, r3lo, r3hi = expected("p_r_3m", lp[lp["safe_window_months"] != 0])
+
+    agenda.ensure_table(conn)
+    nxt = pd.read_sql_query("SELECT patient_id, MIN(day) AS next_visit FROM appointments WHERE day >= ? "
+                            "GROUP BY patient_id", conn, params=(today.isoformat(),))
+    w = cand.merge(nxt, on="patient_id", how="left")
+
+    def months_to_next(r):
+        if pd.notna(r["next_visit"]):
+            return (date.fromisoformat(r["next_visit"]) - today).days / 30.44
+        last = pd.to_datetime(r["last_visit"]) if pd.notna(r["last_visit"]) else pd.Timestamp(today)
+        due = last + pd.Timedelta(weeks=ui.next_review_weeks(r["traffic_light"], r["safe_window_months"]))
+        return max(0.0, (due.date() - today).days / 30.44)
+
+    if len(w):
+        w["m_next"] = w.apply(months_to_next, axis=1)
+        closing = w[w["safe_window_months"].notna() & (w["safe_window_months"] > 0)
+                    & (w["safe_window_months"] <= w["m_next"])].sort_values("safe_window_months")
+    else:
+        closing = w
+
+    ui.kpi_row([
+        ui.kpi("Gastrostomías esperadas · 3 meses", f"{n3:.1f}", f"entre {n3lo:.0f} y {n3hi:.0f} (IC 95 %)", color=ui.C_N),
+        ui.kpi("Gastrostomías esperadas · 6 meses", f"{n6:.1f}", "para reservar endoscopia o radiología"),
+        ui.kpi("Inicios de VNI esperados · 3 meses", f"{r3:.1f}", f"entre {r3lo:.0f} y {r3hi:.0f} (IC 95 %)", color=ui.C_R),
+        ui.kpi("Ventana que se cierra antes de verle", len(closing), "adelantar su visita", light="rojo" if len(closing) else "verde"),
+    ])
+    st.markdown("<div style='height:16px'></div>", unsafe_allow_html=True)
+
+    c1, c2 = st.columns([1.25, 1], gap="medium")
+    with c1:
+        with st.container(border=True):
+            st.markdown("### Se les cierra la ventana antes de la próxima visita")
+            if closing.empty:
+                st.markdown("<div class='pg-note'>Nadie: todas las ventanas siguen abiertas en la próxima visita.</div>",
+                            unsafe_allow_html=True)
+            else:
+                rows = []
+                for _, r in closing.iterrows():
+                    nv = r["next_visit"] if pd.notna(r["next_visit"]) else "sin cita"
+                    rows.append(
+                        f'<a class="row-link" href="?pid={int(r["patient_id"])}" target="_self">'
+                        f'<span style="width:4px;height:34px;border-radius:2px;background:{ui.LIGHT_COLOR.get(r["traffic_light"])};flex:none"></span>'
+                        f'<span class="row-main"><div class="row-name">{ui.esc(r["alias"])}</div>'
+                        f'<div class="row-sub">Ventana ≈ {r["safe_window_months"]:.0f} meses · próxima visita: {ui.esc(nv)} '
+                        f'(en {r["m_next"]:.1f} meses)</div></span><span class="row-chev">›</span></a>')
+                st.markdown('<div class="rows">' + "".join(rows) + "</div>", unsafe_allow_html=True)
+            st.markdown("<div class='pg-note' style='margin-top:8px'>Si no tiene cita, se usa la revisión recomendada "
+                        "(4, 6 o 12 semanas según el semáforo).</div>", unsafe_allow_html=True)
+    with c2:
+        with st.container(border=True):
+            st.markdown("### Previsión de gastrostomías")
+            inc = [cand["p_n_3m"].fillna(0).sum(),
+                   (cand["p_n_6m"] - cand["p_n_3m"]).clip(lower=0).fillna(0).sum(),
+                   (cand["p_n_12m"] - cand["p_n_6m"]).clip(lower=0).fillna(0).sum()]
+            import plotly.graph_objects as pgo
+            fig = pgo.Figure(pgo.Bar(x=["0-3 meses", "3-6 meses", "6-12 meses"], y=inc, marker_color=ui.C_N,
+                                     text=[f"{v:.1f}" for v in inc], textposition="outside",
+                                     hovertemplate="%{x}: %{y:.1f}<extra></extra>"))
+            fig.update_layout(height=300, margin=dict(l=10, r=10, t=24, b=10), bargap=0.45,
+                              yaxis=dict(title="Esperadas", range=[0, max(inc) * 1.25 + 0.5]))
+            st.plotly_chart(ui.style_fig(fig), config={"displayModeBar": False})
+            st.markdown(f"<div class='pg-note'>Suma de las probabilidades del modelo en los {len(cand)} pacientes "
+                        "sin sonda. Es una estimación para planificar, no una lista de indicaciones.</div>",
+                        unsafe_allow_html=True)
+
 # ── Ficha ─────────────────────────────────────────────────────────────
 elif page == "Ficha":
     top1, top2 = st.columns([3, 2])
@@ -520,7 +606,7 @@ elif page == "Ficha":
         with st.container(border=True):
             st.markdown("### Ventana segura para la gastrostomía")
             st.plotly_chart(ui.window_bar(pr["safe_window_months"], light, has_niv=pr["has_r"]),
-                            width="stretch", config={"displayModeBar": False})
+                            config={"displayModeBar": False})
             st.markdown(f"<div class='pg-note'>Meses hasta que el riesgo de cumplir criterios de VNI llega al "
                         f"{safe_risk:.0%} (ajustable en «Ajustes clínicos»). Antes de ese punto la gastrostomía es más segura.</div>",
                         unsafe_allow_html=True)
@@ -531,7 +617,7 @@ elif page == "Ficha":
             fig = viz.plot_risk_curves(cv["months"], cv["N"], cv["R"],
                                        None if prev is None else prev["curves"]["N"],
                                        None if prev is None else prev["curves"]["R"])
-            st.plotly_chart(ui.style_fig(fig, 380), width="stretch", config={"displayModeBar": False})
+            st.plotly_chart(ui.style_fig(fig, 380), config={"displayModeBar": False})
             st.markdown("<div class='pg-note'>Incidencia acumulada con riesgos competitivos (el fallecimiento compite "
                         "con ambos eventos). Línea punteada: pronóstico de la visita anterior.</div>",
                         unsafe_allow_html=True)
@@ -552,7 +638,7 @@ elif page == "Ficha":
             if not is_last:
                 fig.add_vline(x=a2["months"].iloc[idx], line=dict(color="#0F172A", width=2),
                               annotation_text="hoy", annotation_position="top left")
-            st.plotly_chart(ui.style_fig(fig), width="stretch", config={"displayModeBar": False})
+            st.plotly_chart(ui.style_fig(fig), config={"displayModeBar": False})
 
     with t_why:
         c1, c2 = st.columns(2)

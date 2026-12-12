@@ -49,13 +49,15 @@ def _workdays(start: date, n: int) -> list[date]:
 def seed_demo(conn, patients: pd.DataFrame, today: date | None = None) -> None:
     """Agenda de ejemplo: hoy los más urgentes; el resto, más tarde cuanto menos urgentes."""
     ensure_table(conn)
+    today = today or date.today()
+    # Agenda de DEMO: se regenera cada día para que «hoy» siempre tenga consulta
+    tag = f"{SEED_VERSION}:{today.isoformat()}"
     conn.execute("CREATE TABLE IF NOT EXISTS agenda_meta (k TEXT PRIMARY KEY, v TEXT)")
     row = conn.execute("SELECT v FROM agenda_meta WHERE k='seed'").fetchone()
-    if row and row[0] == SEED_VERSION:
+    if row and row[0] == tag:
         return
     conn.execute("DELETE FROM appointments")
-    conn.execute("INSERT OR REPLACE INTO agenda_meta (k, v) VALUES ('seed', ?)", (SEED_VERSION,))
-    today = today or date.today()
+    conn.execute("INSERT OR REPLACE INTO agenda_meta (k, v) VALUES ('seed', ?)", (tag,))
     rng = random.Random(7)
     p = patients.copy()
     p["prio"] = p["traffic_light"].map(PRIORITY).fillna(4)
@@ -218,7 +220,8 @@ def month_events(conn, first: date, last: date, patients: pd.DataFrame, today: d
                           conn, params=(first.isoformat(), min(last, today - timedelta(days=1)).isoformat()))
     v = v.assign(time="", kind="Visita realizada", past=True, appt_id=None)
     a = pd.read_sql_query("SELECT appt_id, patient_id, day, time, kind FROM appointments WHERE day BETWEEN ? AND ?",
-                          conn, params=(max(first, today).isoformat(), last.isoformat())).assign(past=False)
+                          conn, params=(first.isoformat(), last.isoformat()))
+    a = a.assign(past=a["day"] < today.isoformat())
     ev = pd.concat([v, a], ignore_index=True)
     if ev.empty:
         return ev.assign(alias=[], traffic_light=[])
