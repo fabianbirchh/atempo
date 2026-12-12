@@ -48,7 +48,9 @@
 
 | # | Decisión | Por qué | Cómo |
 |---|---|---|---|
-| **M7** | **Modelo retador** (solo para comparar) | Si un modelo opaco y potente gana por poco, el nuestro está bien; si gana por mucho, nos falta algo (no linealidad, interacciones) | `GradientBoostingSurvivalAnalysis` de scikit-survival, por causa, con las mismas variables y la misma partición. **No entra en la app** |
+| **M7** | **Dos modelos retadores** (solo para comparar) | Si un modelo opaco y potente gana por poco, el nuestro está bien; si gana por mucho, nos falta algo (no linealidad, interacciones) | ✅ Implementado (#37): **gradient boosting** estilo XGBoost (HistGradientBoosting, «evento antes de 6 meses» con pesos IPCW; Vock et al. 2016) y **bosque aleatorio de supervivencia** (Ishwaran et al. 2008), por causa, con las mismas variables, partición y métricas, rejilla elegida dentro del entrenamiento e IC bootstrap de la diferencia con el Cox. `tools/challengers.py`, en MareNostrum. **No entran en la app** |
+| **M15** | **Incertidumbre por paciente** | Una cifra sola («38 %») parece más segura de lo que es. La banda dice cuánto se fía el propio modelo | ✅ 50 modelos de Cox en remuestreos bootstrap por paciente (cada uno con su selección LASSO). Se guardan compactos (coeficientes y riesgo base, sin pacientes). En la ficha, banda 10-90 % alrededor de la curva. Sale también la **frecuencia con la que cada variable entra** (estabilidad de la selección) |
+| **M16** | **Cono de la FVC** (#34) | La FVC < 50 % es lo que cierra la ventana segura. Proyectarla con su incertidumbre es la forma más intuitiva de verlo | ✅ Modelo lineal por paciente con Bayes empírico (efectos aleatorios): la pendiente se parece a la de pacientes con su ΔFS e inicio hasta que sus medidas dicen otra cosa. Validado en prueba: a 6 meses, error mediano **8,1 puntos** frente a 10,6 (suponer que no cambia) y 11,0 (su propia recta); cobertura del cono 80 % = 84 %; **AUC 0,86** para anticipar FVC < 50 %. [Informe](../reports/cono_fvc_proact.md) |
 | **M8** | **Prueba de robustez «entre épocas»** | PRO-ACT no trae el ensayo de cada paciente, pero la escala antigua y la revisada separan ensayos de épocas distintas. Es lo más parecido a validar en otro hospital | Entrenar con pacientes de escala revisada → probar en los de escala antigua (solo N, porque R no es definible en la antigua), y al revés |
 | **M9** | **Dos interacciones con sentido clínico** (solo si M1-M5 van bien) | La FVC al 70 % cayendo rápido es peor que al 70 % estable; la deglución pesa distinto si el inicio fue bulbar | `fvc_last × fvc_slope` y `bulbar_onset × q3`. Entran solo si mejoran en prueba |
 
@@ -59,6 +61,13 @@
 | **M10** | ✅ Implementado (Fabian, para lanzarlo todo de una vez; Pau lo revisa). Analíticas: **bicarbonato** y **cloro** (la hipoventilación retiene CO₂; el riñón compensa subiendo el bicarbonato y bajando el cloro), **albúmina** (nutrición), **creatinina** (masa muscular). Último valor en los 6 meses previos a la visita + indicador de "sin analítica". Unidades unificadas (creatinina mg/dL → µmol/L, CO₂ total = bicarbonato) y valores imposibles fuera. El Escorial queda para Pau | [#33](https://github.com/fabianbirchh/atempo/issues/33) |
 | **M11** | ✅ Hecho: fechas reales de gastrostomía y de fallo respiratorio para **validar** los eventos (no para entrenar). Resultado en [reports/validacion_eventos.md](../reports/validacion_eventos.md): de 278 gastrostomías reales durante el seguimiento, nuestra regla detecta el **84 %**, el **70 % en la misma visita**; el **95 %** se hicieron cuando el paciente aún comía por boca (ítem 3 ≥ 2) y el **51 % con FVC < 50 %** (tarde según las guías). `tools/validate_events.py` | [#32](https://github.com/fabianbirchh/atempo/issues/32) |
 | **M12** | Rendimiento por subgrupos (sexo, edad, inicio) | [#30](https://github.com/fabianbirchh/atempo/issues/30) |
+
+## Líneas futuras (se cuentan en Devpost, no se hacen ahora)
+
+- **El Escorial** (certeza diagnóstica) como variable: falta en muchos pacientes de PRO-ACT y hay que unificar versiones de los criterios.
+- **Seguimiento a 18 meses:** nos quedamos en 12 (M1) porque pasado un año quedan pocos pacientes en PRO-ACT y las cifras serían poco fiables.
+- **Validación externa** con datos del IDIBELL (otra población, práctica clínica real en lugar de ensayos).
+- **Recalibración local:** la app ya tiene el mecanismo (`retrain.recalibrate`) para ajustar el modelo con los pacientes del propio hospital.
 
 ## Lo que NO hacemos (y por qué)
 
