@@ -106,10 +106,7 @@ def test_ficha_maquina_del_tiempo_y_simulador():
         tl[0].set_value(0).run()
         ok(at)
         assert "Estás viendo la visita 1" in " ".join(m.value for m in at.markdown)
-    sl = [s for s in at.slider if s.label.startswith("Ítem 3")]
-    if sl:
-        sl[0].set_value(1).run()
-        ok(at)
+
 
 
 def test_nueva_visita_se_guarda_y_abre_la_ficha():
@@ -146,12 +143,20 @@ def test_interfaz_paciente_carga_y_muestra_numeros_si_se_piden():
         ok(at)
 
 
-def test_ficha_boton_vista_del_paciente():
-    at = fresh("Ficha")
+def test_ficha_secciones_se_recuerdan():
+    at = fresh("Ficha", fi_sec="¿Y si…?")
     at.run()
-    btn(at, "Vista del paciente").click().run()
     ok(at)
-    assert at.session_state["iface"] == "paciente"
+    assert not [b for b in at.button if b.label.strip().startswith("Vista del paciente")]   # fuera de la ficha
+    sl = [s_ for s_ in at.slider if s_.label.startswith("Ítem 3")]
+    assert sl
+    sl[0].set_value(1).run()
+    ok(at)
+    assert at.session_state["fi_sec"] == "¿Y si…?"                                       # no vuelve a la primera
+    for sec in ["Pronóstico", "Evolución", "¿Por qué?", "Explicar"]:
+        at.session_state["fi_sec"] = sec
+        at.run()
+        ok(at)
 
 
 # ── Entrada: pantalla de carga, «¿Quién eres?» e inicio de sesión ────────

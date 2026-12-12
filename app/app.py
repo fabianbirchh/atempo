@@ -32,7 +32,7 @@ from pegasus import evaluate as E  # noqa: E402
 # Streamlit no recarga los módulos importados: así los cambios de la interfaz se ven sin reiniciar
 import importlib  # noqa: E402
 from pegasus import events as _events  # noqa: E402
-for _m in (config, _events, db, DEC, narrator, retrain, predict, ui, agenda, viz, vista_paciente, acceso):
+for _m in (config, _events, db, DEC, explain, narrator, retrain, predict, ui, agenda, viz, vista_paciente, acceso):
     importlib.reload(_m)
 
 DPM = config.DAYS_PER_MONTH
@@ -624,10 +624,6 @@ elif page == "Ficha":
         ui.page_header("Ficha del paciente", pt["alias"],
                        f"{age_}{sexo} · inicio {pt['onset_site'] or '—'} · {'con' if pt['riluzole'] else 'sin'} riluzol")
     with hd2.container(horizontal=True, horizontal_alignment="right", gap="small", key="fi_actions"):
-        if st.button("Vista del paciente", icon=":material/visibility:", key="fi_view",
-                     help="Lo mismo en lenguaje claro, para enseñárselo a la persona o a su familia"):
-            st.session_state["iface_to"] = "paciente"
-            st.rerun()
         if st.button("Nueva visita", icon=":material/add:", type="primary", key="fi_new",
                      disabled=pt.get("origen") == "proact"):
             go("Nueva visita", pid)
@@ -825,99 +821,89 @@ elif page == "Ficha":
                                                           icon=":material/event_note:", key="fi_outcome"):
                 outcome_dialog()
 
-    # cifras clave
-    st.markdown("<div style='height:16px'></div>", unsafe_allow_html=True)
-
-    def delta(key):
+    # ── cifras clave, en una tira ────────────────────────────────────
+    def dpp(key):
         if prev is None:
-            return None
-        d = 100 * (pr[key] - prev["prediction"][key])
-        return f"{d:+.0f} pp desde la visita anterior"
+            return ""
+        d = round(100 * pr[key]) - round(100 * prev["prediction"][key])
+        return "igual que la anterior" if d == 0 else f"{d:+d} desde la anterior"
 
     show_rf, rf_text = ui.r_first(pr)
     tot = a["total48"].iloc[idx]
-    kp = [ui.kpi("Necesitar sonda · 6 meses", f"{100 * pr['p_n_6m']:.0f}%", delta("p_n_6m"), color=ui.C_N),
-          ui.kpi("Criterios de VNI · 6 meses", f"{100 * pr['p_r_6m']:.0f}%", delta("p_r_6m"), color=ui.C_R)]
-    if show_rf:
-        first_word = "Respiración" if (pr.get("p_r_before_n") or 0) >= 0.5 else "Deglución"
-        kp.append(ui.kpi("Si aparece uno de los dos, ¿cuál antes?", first_word, rf_text))
-    else:
-        kp.append(ui.kpi("Si aparece uno de los dos, ¿cuál antes?", "—", "riesgo bajo a 12 meses: no aplica"))
-    kp.append(ui.kpi("ALSFRS-R", f"{tot:.0f}/48", (f"{tot - a['total48'].iloc[idx - 1]:+.0f} desde la anterior · " if idx else "")
-                     + (f"ΔFS {f['dfs']:.2f}/mes" if pd.notna(f["dfs"]) else "")))
-    ui.kpi_row(kp)
-    st.markdown("<div style='height:16px'></div>", unsafe_allow_html=True)
+    first_word = ("Respiración" if (pr.get("p_r_before_n") or 0) >= 0.5 else "Deglución") if show_rf else "—"
+    stats = [("Necesitar sonda · 6 meses", f"{100 * pr['p_n_6m']:.0f} %", dpp("p_n_6m"), ui.C_N),
+             ("Criterios de VNI · 6 meses", f"{100 * pr['p_r_6m']:.0f} %", dpp("p_r_6m"), ui.C_R),
+             ("Si llega uno, ¿cuál antes?", first_word, rf_text if show_rf else "riesgo bajo a 12 meses", None),
+             ("ALSFRS-R", f"{tot:.0f}/48", (f"{tot - a['total48'].iloc[idx - 1]:+.0f} desde la anterior" if idx else "")
+              + (f" · ΔFS {f['dfs']:.2f}/mes".replace(".", ",") if pd.notna(f["dfs"]) else ""), None)]
+    st.markdown("<div class='fs-strip'>" + "".join(
+        f"<div><span class='fs-l'>{'<i style=background:' + c_ + '></i>' if c_ else ''}{ui.esc(l_)}</span>"
+        f"<b>{ui.esc(v_)}</b><small>{ui.esc(s_)}</small></div>" for l_, v_, s_, c_ in stats) + "</div>",
+        unsafe_allow_html=True)
 
-    t_res, t_evo, t_why, t_exp, t_sim = st.tabs(["Resumen", "Evolución", "¿Por qué?", "Explicar", "Simulador"])
+    # ── qué ha cambiado y fiabilidad ────────────────────────────────
+    changes = res.get("changes")
+    if changes is None:
+        changes = ui.changes_fallback(frames, idx)
+    dq = res.get("data_quality") or ui.quality_fallback(frames, idx)
+    r1, r2 = st.columns([1.6, 1], gap="medium")
+    with r1.container(key="fc_changes"):
+        st.markdown("<div class='fc-h'>Qué ha cambiado desde la última visita</div>"
+                    + ui.change_rows(changes, first=idx == 0), unsafe_allow_html=True)
+    with r2.container(key="fc_quality"):
+        q_lines = [m_["text"] if isinstance(m_, dict) else str(m_) for m_ in dq.get("missing", [])] + \
+            [x for x in dq.get("reasons", []) if not x.startswith("Falta")]
+        if not q_lines:
+            q_lines = ["Tiene todos los datos que usa el modelo y se parece a los pacientes con los que se entrenó."]
+        st.markdown("<div class='fc-h'>¿Cuánto fiarse de este pronóstico?</div>"
+                    f"<div style='margin:2px 0 10px'>{ui.quality_badge(dq)}</div>"
+                    + "".join(f"<div class='fc-li'>{ui.esc(x)}</div>" for x in q_lines), unsafe_allow_html=True)
+    try:  # paneles de Guillem (doble llave), cuando existan
+        import ui_clinico
+        with st.container(key="fc_guias"):
+            ui_clinico.render_guias(res)
+    except ImportError:
+        pass
 
-    with t_res:
-        changes = res.get("changes")
-        if changes is None:
-            changes = ui.changes_fallback(frames, idx)
-        dq = res.get("data_quality") or ui.quality_fallback(frames, idx)
-        r1, r2, r3 = st.columns([1.45, 1, 1], gap="medium")
-        with r3:
-            fv_now = ui._nearest(frames["fvc"], "fvc_pct", a["day"].iloc[idx])
-            with st.container(border=True):
-                st.markdown("### Riesgo de la gastrostomía hoy")
-                st.markdown(ui.fvc_risk_card(fv_now[0] if fv_now else None), unsafe_allow_html=True)
-        with r1:
-            with st.container(border=True):
-                st.markdown("### Qué ha cambiado desde la última visita")
-                st.markdown(ui.change_rows(changes, first=idx == 0), unsafe_allow_html=True)
-        with r2:
-            with st.container(border=True):
-                st.markdown("### Fiabilidad de este pronóstico")
-                st.markdown(f"<div style='margin:4px 0 10px'>{ui.quality_badge(dq)}</div>", unsafe_allow_html=True)
-                st.markdown("".join(f"<div class='pg-note' style='margin-bottom:4px'>· {ui.esc(x)}</div>"
-                                    for x in dq.get("reasons", [])), unsafe_allow_html=True)
-        try:  # paneles de Guillem (doble llave y decisión), cuando existan
-            import ui_clinico
-            st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
-            g1, g2 = st.columns([1.5, 1], gap="medium")
-            with g1:
-                with st.container(border=True):
-                    ui_clinico.render_guias(res)
-            with g2:
-                with st.container(border=True):
-                    ui_clinico.render_decision(conn, pid)
-        except ImportError:
-            pass
-        st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
-        with st.container(border=True):
-            st.markdown("### Ventana segura para la gastrostomía")
-            st.plotly_chart(ui.window_bar(pr["safe_window_months"], light, has_niv=pr["has_r"]),
-                            config={"displayModeBar": False})
-            st.markdown(f"<div class='pg-note'>Meses hasta que el riesgo de cumplir criterios de VNI llega al "
-                        f"{safe_risk:.0%}. Antes de ese punto la gastrostomía es más segura.</div>",
-                        unsafe_allow_html=True)
-        st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
-        with st.container(border=True):
-            st.markdown("### Pronóstico a 12 meses")
+    # ── secciones (se recuerdan al mover el simulador o pulsar algo) ─
+    SECS = ["Pronóstico", "Evolución", "¿Por qué?", "Explicar", "¿Y si…?"]
+    sec = st.segmented_control("Sección", SECS, default="Pronóstico", key="fi_sec",
+                               label_visibility="collapsed") or "Pronóstico"
+
+    if sec == "Pronóstico":
+        with st.container(key="fc_curves"):
+            st.markdown("<div class='fc-h'>Probabilidad en los próximos 12 meses</div>"
+                        "<div class='fc-sub'>Sonda y VNI, teniendo en cuenta que el fallecimiento compite con ambos. "
+                        "Línea punteada: lo que decía la visita anterior.</div>", unsafe_allow_html=True)
             cv = res["curves"]
             fig = viz.plot_risk_curves(cv["months"], cv["N"], cv["R"],
                                        None if prev is None else prev["curves"]["N"],
                                        None if prev is None else prev["curves"]["R"])
             unc = res.get("uncertainty")
             if unc:   # banda 10-90 % de los modelos bootstrap (incertidumbre del propio modelo)
-                for ev_key, rgba in [("N", "rgba(200,16,46,0.13)"), ("R", "rgba(30,58,138,0.13)")]:
+                for ev_key, rgba in [("N", "rgba(166,50,45,0.12)"), ("R", "rgba(47,93,138,0.12)")]:
                     mm = unc["months"]
                     fig.add_trace(pgo.Scatter(x=mm + mm[::-1], y=[100 * v for v in unc[ev_key]["hi"]]
                                              + [100 * v for v in unc[ev_key]["lo"][::-1]],
                                              fill="toself", fillcolor=rgba, line=dict(width=0), hoverinfo="skip",
                                              showlegend=ev_key == "N", name="Incertidumbre del modelo (10-90 %)"))
-            st.plotly_chart(ui.style_fig(fig, 380), config={"displayModeBar": False})
-            band_txt = ""
+            st.plotly_chart(ui.style_fig(fig, 360), config={"displayModeBar": False})
             if unc:
                 lo6, hi6 = unc["N"]["6m"]
-                band_txt = (f" Banda: incertidumbre del modelo ({unc['B']} modelos bootstrap); sonda a 6 meses entre "
-                            f"{lo6:.0%} y {hi6:.0%}.")
-            st.markdown("<div class='pg-note'>Incidencia acumulada con riesgos competitivos (el fallecimiento compite "
-                        "con ambos eventos). Línea punteada: pronóstico de la visita anterior." + band_txt + "</div>",
-                        unsafe_allow_html=True)
+                st.markdown(f"<div class='fc-sub'>Banda: lo que dirían {unc['B']} modelos entrenados con muestras "
+                            f"distintas. Sonda a 6 meses entre {lo6:.0%} y {hi6:.0%}.</div>", unsafe_allow_html=True)
+        with st.container(key="fc_window"):
+            st.markdown("<div class='fc-h'>Ventana segura para la gastrostomía</div>"
+                        f"<div class='fc-sub'>Meses hasta que el riesgo de necesitar VNI llega al {safe_risk:.0%}: antes "
+                        "de ese punto el procedimiento es más seguro.</div>", unsafe_allow_html=True)
+            st.plotly_chart(ui.window_bar(pr["safe_window_months"], light, has_niv=pr["has_r"]),
+                            config={"displayModeBar": False})
 
-    with t_evo:
-        with st.container(border=True):
+    elif sec == "Evolución":
+        with st.container(key="fc_evo"):
+            st.markdown("<div class='fc-h'>Cómo ha evolucionado</div>"
+                        "<div class='fc-sub'>ALSFRS-R, FVC y peso en cada visita; las marcas, cuándo cumplió criterios "
+                        "de sonda o de VNI.</div>", unsafe_allow_html=True)
             a2 = a.assign(months=a["day"] / DPM)
             fv = frames["fvc"].assign(months=frames["fvc"]["day"] / DPM)
             wt = frames["weight"].assign(months=frames["weight"]["day"] / DPM)
@@ -934,60 +920,56 @@ elif page == "Ficha":
                 x0 = a2["months"].iloc[idx]
                 xm = [x0 + m for m in cone["months"]]
                 fig.add_trace(pgo.Scatter(x=xm + xm[::-1], y=cone["hi"] + cone["lo"][::-1], fill="toself",
-                                         fillcolor="rgba(30,58,138,0.12)", line=dict(width=0), hoverinfo="skip",
+                                         fillcolor="rgba(47,93,138,0.12)", line=dict(width=0), hoverinfo="skip",
                                          name="Cono FVC (80 %)"), row=2, col=1)
                 fig.add_trace(pgo.Scatter(x=xm, y=cone["mean"], mode="lines", name="FVC prevista",
-                                         line=dict(color="#1E3A8A", dash="dash", width=2)), row=2, col=1)
+                                         line=dict(color="#2F5D8A", dash="dash", width=2)), row=2, col=1)
             if not is_last:
                 fig.add_vline(x=a2["months"].iloc[idx], line=dict(color="#0F172A", width=2),
                               annotation_text="hoy", annotation_position="top left")
             st.plotly_chart(ui.style_fig(fig), config={"displayModeBar": False})
             if cone:
-                st.markdown(f"<div class='pg-note'><b>Cono de la FVC:</b> {cone['text']} Banda del 80 %: "
-                            "combina sus medidas con lo que hacen pacientes con su misma velocidad de progresión."
-                            "</div>", unsafe_allow_html=True)
+                st.markdown(f"<div class='fc-sub'><b>FVC prevista:</b> {cone['text']} La banda (80 %) combina sus "
+                            "medidas con lo que hacen pacientes con su misma velocidad de progresión.</div>",
+                            unsafe_allow_html=True)
 
-    with t_why:
-        c1, c2 = st.columns(2)
-        for col, (ev_key, name, color) in zip((c1, c2), [("N", "Nutrición", ui.C_N), ("R", "Respiración", ui.C_R)]):
-            with col:
-                with st.container(border=True):
-                    st.markdown(f"<div class='pg-kpi-label'><span class='pg-dot' style='background:{color}'></span>"
-                                f"{name}</div>", unsafe_allow_html=True)
-                    st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
-                    items = res["top_factors"][ev_key]
-                    if items:
-                        st.markdown("".join(ui.factor_rich(tf, explain.factor_text(tf)) for tf in items),
-                                    unsafe_allow_html=True)
-                    else:
-                        st.markdown("<div class='pg-note'>Ningún factor destaca para este paciente.</div>",
-                                    unsafe_allow_html=True)
-        st.markdown("<div class='pg-note' style='margin-top:10px'>Factores con más peso en el modelo de Cox "
-                    "(LASSO) para este paciente, comparado con un paciente típico.</div>", unsafe_allow_html=True)
-
-        # #28 · «Pacientes como este»: evidencia de casos, sin pasar por el modelo
-        sim_p = res.get("similar")
-        with st.container(border=True):
-            st.markdown("<div class='pg-kpi-label'>Pacientes como este</div>", unsafe_allow_html=True)
+    elif sec == "¿Por qué?":
+        c1, c2 = st.columns(2, gap="medium")
+        for col, (ev_key, name, color) in zip((c1, c2), [("N", "Sonda (deglución y nutrición)", ui.C_N),
+                                                          ("R", "VNI (respiración)", ui.C_R)]):
+            with col.container(key=f"fc_why_{ev_key}"):
+                st.markdown(f"<div class='fc-h'><span class='pg-dot' style='background:{color}'></span> {name}</div>"
+                            "<div class='fc-sub'>Lo que más pesa en este paciente, frente a lo típico en su momento "
+                            "de la enfermedad.</div>", unsafe_allow_html=True)
+                items = res["top_factors"][ev_key]
+                st.markdown("".join(ui.factor_rich(tf, explain.factor_text(tf)) for tf in items) if items else
+                            "<div class='fc-sub'>Ningún factor destaca para este paciente.</div>", unsafe_allow_html=True)
+        sim_p = res.get("similar")   # #28 · «Pacientes como este»: evidencia de casos, sin pasar por el modelo
+        with st.container(key="fc_similar"):
+            st.markdown("<div class='fc-h'>Pacientes como este</div>", unsafe_allow_html=True)
             if sim_p:
                 st.markdown(sim_p["text"])
-                pm, pc = res["prediction"]["p_n_6m"], sim_p.get("p_N_6m")
+                pm, pc = pr["p_n_6m"], sim_p.get("p_N_6m")
                 if pc is not None and abs(pm - pc) >= 0.20:
                     st.warning(f"El modelo ({pm:.0%}) y lo que les pasó a pacientes parecidos ({pc:.0%}) se separan "
                                "bastante: conviene revisar el caso con calma.")
                 else:
-                    st.caption(f"Coincide con el modelo ({pm:.0%} de sonda a 6 meses). Cifras agregadas de grupos de "
-                               "al menos 30 pacientes; no se guarda ningún paciente.")
+                    st.markdown(f"<div class='fc-sub'>Coincide con el modelo ({pm:.0%} de sonda a 6 meses). Grupos de "
+                                "al menos 30 pacientes; no se guarda ningún paciente.</div>", unsafe_allow_html=True)
             else:
-                st.caption("No hay suficientes pacientes parecidos en los datos de entrenamiento para dar una cifra.")
+                st.markdown("<div class='fc-sub'>No hay suficientes pacientes parecidos para dar una cifra.</div>",
+                            unsafe_allow_html=True)
 
-    with t_exp:
-        with st.container(border=True):
+    elif sec == "Explicar":
+        with st.container(key="fc_explain"):
+            st.markdown("<div class='fc-h'>Explicarlo con palabras</div>"
+                        "<div class='fc-sub'>El mismo pronóstico redactado para quien lo va a leer.</div>",
+                        unsafe_allow_html=True)
             e1, e2 = st.columns([1, 1])
-            audience = e1.segmented_control("Para", config.AUDIENCES, default=config.AUDIENCES[0],
-                                            format_func=lambda x: {"medico": "Médico", "paciente": "Paciente",
+            audience = e1.segmented_control("Para", config.AUDIENCES, default=config.AUDIENCES[0], key="fi_aud",
+                                            format_func=lambda x: {"medico": "Equipo médico", "paciente": "Paciente",
                                                                    "familia": "Familia"}[x])
-            language = e2.segmented_control("Idioma", config.LANGUAGES, default=config.LANGUAGES[0],
+            language = e2.segmented_control("Idioma", config.LANGUAGES, default=config.LANGUAGES[0], key="fi_lang",
                                             format_func=lambda x: {"es": "Castellano", "ca": "Català"}[x])
             payload = explain.build_payload(pt, res, audience or "medico", language or "es")
             key = ("narr", pid, idx, audience, language, meta["version"])
@@ -995,21 +977,23 @@ elif page == "Ficha":
                 with st.spinner("Redactando…"):
                     st.session_state[key] = narrator.narrate(payload, local_only=pt.get("origen") == "proact")
             text, used = st.session_state[key]
-            st.markdown(text)
-            st.markdown(f"<div class='pg-note'>Redactado con: {used}. El narrador solo recibe la salida del modelo "
-                        "(sin datos identificativos) y no puede añadir cifras: si lo hace, se usan las plantillas."
-                        "</div>", unsafe_allow_html=True)
+            st.markdown(f"<div class='fc-text'>{ui.md_inline(text)}</div>",
+                        unsafe_allow_html=True)
+            st.markdown(f"<div class='fc-sub'>Redactado con: {ui.esc(used)}. El narrador solo recibe la salida del "
+                        "modelo (sin datos identificativos) y no puede añadir cifras.</div>", unsafe_allow_html=True)
             d1, d2 = st.columns([1, 3])
-            d1.download_button("Descargar informe", data=f"Atempo · {pt['alias']} · visita {dates[idx]}\n\n{text}\n",
-                               file_name=f"pegasus_{pt['alias']}_{dates[idx]}.md")
+            d1.download_button("Descargar", data=f"Atempo · {pt['alias']} · visita {dates[idx]}\n\n{text}\n",
+                               file_name=f"atempo_{pt['alias']}_{dates[idx]}.md", icon=":material/download:")
             with d2.expander("Ver lo que recibe el narrador"):
                 st.json(payload)
 
-    with t_sim:
-        with st.container(border=True):
-            st.markdown("### ¿Y si…? Simulador de la próxima visita")
+    else:   # ¿Y si…?
+        with st.container(key="fc_sim"):
+            st.markdown("<div class='fc-h'>¿Y si en la próxima visita…?</div>"
+                        "<div class='fc-sub'>Mueve los valores y mira cómo cambiaría el pronóstico. No se guarda nada."
+                        "</div>", unsafe_allow_html=True)
             last = hist["visits"].iloc[idx]
-            s1, s2, s3, s4 = st.columns(4)
+            s1, s2, s3, s4 = st.columns(4, gap="medium")
             ahead = s1.slider("Dentro de (meses)", 1, 6, 3)
             q3 = s2.slider("Ítem 3 (deglución)", 0, 4, int(last["q3"]) if pd.notna(last["q3"]) else 4)
             fvc0 = float(last["fvc_pct"]) if pd.notna(last["fvc_pct"]) else 80.0
@@ -1024,12 +1008,18 @@ elif page == "Ficha":
                                 + pd.Timedelta(days=round(ahead * DPM))).strftime("%Y-%m-%d"))], ignore_index=True)}),
                 safe_risk=safe_risk, harm_ratio=harm_ratio)
             sp = sim["prediction"]
-            m = st.columns(4)
-            m[0].metric("Sonda a 6 m", f"{100 * sp['p_n_6m']:.0f} %", f"{100 * (sp['p_n_6m'] - pr['p_n_6m']):+.0f} pp", delta_color="inverse")
-            m[1].metric("VNI a 6 m", f"{100 * sp['p_r_6m']:.0f} %", f"{100 * (sp['p_r_6m'] - pr['p_r_6m']):+.0f} pp", delta_color="inverse")
-            m[2].metric("Nivel de alerta", ui.LIGHT_LABEL[sp["traffic_light"]])
-            m[3].metric("Ventana segura", fmt_window(sp["safe_window_months"], sp["has_r"]))
-            st.caption("Visita hipotética: no se guarda nada.")
+
+            def chg(k):
+                d = round(100 * sp[k]) - round(100 * pr[k])
+                return "igual que ahora" if d == 0 else f"{d:+d} frente a ahora"
+
+            st.markdown("<div class='fs-strip fs-in'>" + "".join(
+                f"<div><span class='fs-l'>{l_}</span><b>{ui.esc(v_)}</b><small>{ui.esc(s_)}</small></div>"
+                for l_, v_, s_ in [("Sonda · 6 meses", f"{100 * sp['p_n_6m']:.0f} %", chg("p_n_6m")),
+                                   ("VNI · 6 meses", f"{100 * sp['p_r_6m']:.0f} %", chg("p_r_6m")),
+                                   ("Recomendación", ui.LIGHT_LABEL[sp["traffic_light"]], ""),
+                                   ("Ventana segura", fmt_window(sp["safe_window_months"], sp["has_r"]), "")])
+                + "</div>", unsafe_allow_html=True)
 
 
 # ── Nueva visita ───────────────────────────────────────────────────
