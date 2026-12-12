@@ -48,3 +48,6 @@ R1 *.txt
 
 # Resultados de entrenar con datos reales: agregados, pero se revisan antes de compartir
 reports/*raw*
+
+# Repo privado de datos clonado por tools/setup_data.py --github (NUNCA al repo del código)
+data/_private/

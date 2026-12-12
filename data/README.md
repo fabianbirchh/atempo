@@ -1,5 +1,7 @@
 # data/
 
+> 📦 **Datos reales:** repo privado [`bitsxmarato-pegasus-data`](https://github.com/fabianbirchh/bitsxmarato-pegasus-data) → `python tools/setup_data.py --github`. Nunca en este repo.
+
 | Carpeta | Contenido | ¿Se sube a GitHub? |
 |---|---|---|
 | `raw/` | Datos originales (PRO-ACT o los que facilite el IDIBELL) | **NO, nunca** |

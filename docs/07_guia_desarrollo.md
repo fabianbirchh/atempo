@@ -81,7 +81,13 @@ db ─────────────────────────�
 
 ## 4.b Datos reales en tu portátil
 
-Descarga del Slack el zip de PRO-ACT (y `VOC-ALS.xlsx`) y ejecuta `python tools/setup_data.py`: los copia a `data/raw/` y `data/voc/`, comprueba que git los ignora y que se cargan. **Nunca se suben a GitHub** (condiciones de PRO-ACT y el repo será público para Devpost).
+Los datos reales (PRO-ACT, VOC-ALS) están en el repo **privado** [`bitsxmarato-pegasus-data`](https://github.com/fabianbirchh/bitsxmarato-pegasus-data) (pide acceso a Fabian):
+
+```bash
+python tools/setup_data.py --github
+```
+
+Lo clona en `data/_private/`, descomprime PRO-ACT en `data/raw/`, copia VOC-ALS a `data/voc/` y comprueba que se cargan. Todo eso está ignorado por git: **nunca** se copian al repo del código, que será público para Devpost.
 
 ## 5. Datos reales: protocolo
 

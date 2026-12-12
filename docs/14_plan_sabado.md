@@ -40,7 +40,7 @@ Dos parejas. **La presentación (guion, diapositiva, Devpost) se decide más ade
 
 | Hora | Fabian 🧠 | Pau 🧠 | Marc 🖥️ | Guillem 🖥️ |
 |---|---|---|---|---|
-| **Inicio (30 min)** | Todos: `git pull`, `pip install -r requirements.txt`, `pytest -q`, `streamlit run app/app.py`; leer [docs/13](13_producto_explicabilidad.md) §2-5 y este documento. Pau: descargar el zip de PRO-ACT del Slack y ejecutar `python tools/setup_data.py` (los copia a `data/raw/` y comprueba que cargan; **no se suben a GitHub**) | ← | ← | ← |
+| **Inicio (30 min)** | Todos: `git pull`, `pip install -r requirements.txt`, `pytest -q`, `streamlit run app/app.py`; leer [docs/13](13_producto_explicabilidad.md) §2-5 y este documento. Fabian y Pau: `python tools/setup_data.py --github` (baja los datos reales del repo **privado** `bitsxmarato-pegasus-data` y comprueba que cargan) | ← | ← | ← |
 | **Bloque 1 (hasta las 13:00)** | Entrenar con PRO-ACT y las 2 variantes; tabla de resultados | #32 validar eventos con las fechas reales de PEG; empezar #33 (cargar analíticas) | **#26 pestañas** (en la primera hora); maquetar «Resumen» y «Por qué» con datos de ejemplo | `guidelines.py` + tests (#20); tabla `decisions` en `db.py` (#25) |
 | 🚩 **13:00 · juntar** | Todos pasan su rama a `main` con `pytest -q` en verde; 10 min de puesta en común (Pau cuenta qué ha salido de #32) | ← | ← | ← |
 | **Bloque 2 (13:00-17:00)** | #21-#24 en `predict.py` y `explain.py`; reentrenar si #33 aporta; las 6 preguntas del mentor | #33 probar las variables nuevas (¿mejoran?); #30 subgrupos; #28 pacientes como este | Conectar #21-#24 en la pantalla; pulir la lista; #27 si va bien | Interfaz de la doble llave y de la decisión en `app/ui_clinico.py`; próxima revisión; revisar los textos |
@@ -105,7 +105,7 @@ Cada variable nueva va en `features.FEATURES` y `FEATURE_LABELS`, calculada **so
 ## Normas
 
 - **Una rama por tarea:** `git checkout -b 26-pestanas`. Al juntar: `git pull origin main`, `pytest -q` y fusionar.
-- **Datos reales:** solo en los portátiles de Fabian y Pau (`data/raw/`, ignorado por git). **Nunca** en GitHub ni en la demo (la demo es con pacientes **sintéticos**). Antes de cada commit, mirad `git status`.
+- **Datos reales:** están en el repo **privado** [`bitsxmarato-pegasus-data`](https://github.com/fabianbirchh/bitsxmarato-pegasus-data); se bajan con `python tools/setup_data.py --github`. **Nunca** se copian al repo del código, que será público para Devpost. **Nunca** en GitHub ni en la demo (la demo es con pacientes **sintéticos**). Antes de cada commit, mirad `git status`.
 - **Streamlit no recarga los módulos de `src/`:** si sale un error raro después de cambiar el código, reiniciad `streamlit run`.
 - **IA:** permitida (código y análisis), revisando lo que sale. Cada uno tiene que saber explicar su parte en la demo.
 - **Bloqueado más de 20 minutos → avisad por el grupo.**
