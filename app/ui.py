@@ -1,0 +1,493 @@
+"""
+Capa visual de Atempo: estilos, componentes HTML y tema de las gráficas.
+
+Solo presentación: no calcula nada clínico. Todo lo que se muestra sale de
+predict.py / explain.py tal cual.
+"""
+from __future__ import annotations
+
+import html
+
+import plotly.graph_objects as go
+import streamlit as st
+
+# Paleta
+INK = "#0F172A"
+MUTED = "#64748B"
+LINE = "#E8EBF0"
+ACCENT = "#A6322D"
+MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Atempo"><g transform="rotate(45 32 32)"><path d="M44.62 13.98 A22 22 0 0 1 33.92 53.92" fill="none" stroke="#A6322D" stroke-width="7" stroke-linecap="round"/><path d="M30.08 53.92 A22 22 0 0 1 19.38 13.98" fill="none" stroke="#2F5D8A" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="9.5" r="4.8" fill="#7E2420"/></g></svg>'  # símbolo Atempo (assets/brand/atempo-mark.svg)
+C_N = "#A6322D"   # comer (rojo IDIBELL), igual que viz.py
+C_R = "#2F5D8A"   # respiración, igual que viz.py
+# Un solo color de acento: cuanto más intenso, más prioridad
+LIGHT_COLOR = {"rojo": "#A6322D", "amarillo": "#D99894", "verde": "#CBD5E1", "gris": "#94A3B8", None: "#E2E8F0"}
+LIGHT_SOFT = {"rojo": "#FBEFEE", "amarillo": "#FDF7F6", "verde": "#FFFFFF", "gris": "#FFFFFF", None: "#FFFFFF"}
+LIGHT_LABEL = {"rojo": "Plantear gastrostomía", "amarillo": "Vigilar de cerca",
+               "verde": "Estable", "gris": "Con sonda", None: "Sin pronóstico"}
+
+CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
+html, body, [class*="css"], .stMarkdown, .stText, button, input, textarea, select {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+.stApp { background: #F6F7F9; }
+.block-container { padding-top: 2.2rem; padding-bottom: 4rem; max-width: 1280px; }
+header[data-testid="stHeader"] { background: transparent; }
+[data-testid="stDecoration"], #MainMenu, footer, .stAppDeployButton, [data-testid="stAppDeployButton"],
+[data-testid="stMainMenu"], [data-testid="stToolbarActions"] { display: none !important; }
+[data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"] { visibility: visible !important; }
+
+h1, h2, h3, .pg-title, .pg-brand-name, .gate-h { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important; }
+h1, h2, h3 { letter-spacing: -0.02em; color: #0F172A; font-weight: 700 !important; }
+h1 { font-size: 2rem !important; }
+h3 { font-size: 1.05rem !important; }
+
+/* Barra lateral */
+section[data-testid="stSidebar"] { background: #FFFFFF; border-right: 1px solid #E8EBF0; }
+section[data-testid="stSidebar"] .block-container { padding-top: 1.5rem; }
+section[data-testid="stSidebar"] [role="radiogroup"] { gap: 2px; }
+section[data-testid="stSidebar"] [role="radiogroup"] label {
+  padding: 9px 12px; border-radius: 10px; width: 100%; transition: background .15s ease; cursor: pointer;
+}
+section[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: #F1F5F9; }
+section[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child { display: none; }
+section[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) { background: #FBEFEE; }
+section[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p { color: #A6322D; font-weight: 600; }
+section[data-testid="stSidebar"] [role="radiogroup"] p { font-size: 0.95rem; font-weight: 500; color: #334155; }
+
+/* Contenedores con borde = tarjetas */
+div[data-testid="stVerticalBlockBorderWrapper"]:has(> div > div[data-testid="stVerticalBlock"]) {
+  border-radius: 16px;
+}
+div[data-testid="stVerticalBlockBorderWrapper"] {
+  background: #FFFFFF; border: 1px solid #E8EBF0 !important; border-radius: 16px !important;
+  box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.04);
+}
+
+/* Métricas nativas */
+div[data-testid="stMetric"] { background: transparent; }
+div[data-testid="stMetricLabel"] p { color: #64748B; font-size: .8rem; font-weight: 500; }
+div[data-testid="stMetricValue"] { font-weight: 700; letter-spacing: -0.02em; }
+
+/* Pestañas */
+.stTabs [data-baseweb="tab-list"] { gap: 4px; border-bottom: 1px solid #E8EBF0; }
+.stTabs [data-baseweb="tab"] { padding: 10px 14px; font-weight: 500; color: #64748B; }
+.stTabs [aria-selected="true"] { color: #0F172A !important; }
+.stTabs [data-baseweb="tab-highlight"] { background: #A6322D; height: 2px; }
+
+/* Botones */
+.stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {
+  border-radius: 10px; font-weight: 600; border: 1px solid #E2E8F0; box-shadow: 0 1px 2px rgba(15,23,42,.05);
+}
+.stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] { border: none; }
+
+/* Inputs */
+.stTextInput input, .stNumberInput input, .stDateInput input, div[data-baseweb="select"] > div {
+  border-radius: 10px !important;
+}
+.stDataFrame { border-radius: 12px; overflow: hidden; }
+
+/* Componentes propios */
+.pg-kicker { font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #64748B; margin-bottom: 4px; }
+.pg-title { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; color: #0F172A; line-height: 1.15; margin: 0 0 4px 0; }
+.pg-sub { color: #64748B; font-size: .95rem; margin-bottom: 18px; }
+.pg-card { background: #FFFFFF; border: 1px solid #E8EBF0; border-radius: 16px; padding: 18px 20px;
+  box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.04); height: 100%; }
+.pg-kpi-label { display: flex; align-items: center; gap: 8px; color: #64748B; font-size: .82rem; font-weight: 500; }
+.pg-kpi-value { font-size: clamp(1.35rem, 2.1vw, 2.1rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 800; letter-spacing: -0.03em; color: #0F172A; margin-top: 6px; line-height: 1; }
+.pg-kpi-sub { color: #94A3B8; font-size: .78rem; margin-top: 6px; }
+.pg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.pg-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+  font-size: .78rem; font-weight: 600; }
+.pg-hero { border-radius: 20px; padding: 22px 24px; border: 1px solid; }
+.pg-hero-msg { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.35; color: #0F172A; margin-top: 10px; }
+.pg-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pg-chip { background: #F1F5F9; color: #334155; border-radius: 8px; padding: 4px 10px; font-size: .8rem; font-weight: 500; }
+.pg-factor { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px;
+  border-radius: 12px; background: #F8FAFC; margin-bottom: 8px; font-size: .9rem; color: #1E293B; }
+.pg-factor-tag { font-size: .75rem; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.pg-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.pg-logo { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; }
+.pg-logo svg { width: 38px; height: 38px; }
+.pg-logo-old { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #A6322D 0%, #2F5D8A 100%); color: white; font-weight: 800; font-size: 1.05rem;
+  box-shadow: 0 6px 16px rgba(166,50,45,.35); }
+.pg-brand-name { font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; color: #0F172A; line-height: 1.1; }
+.pg-brand-sub { color: #94A3B8; font-size: .72rem; font-weight: 500; }
+.pg-side-card { background: #F8FAFC; border: 1px solid #E8EBF0; border-radius: 12px; padding: 12px 14px; font-size: .78rem; color: #475569; line-height: 1.5; }
+.pg-note { color: #94A3B8; font-size: .78rem; line-height: 1.5; }
+</style>
+"""
+
+
+def inject_css() -> None:
+    st.markdown(CSS + CAL_CSS, unsafe_allow_html=True)
+
+
+def esc(x) -> str:
+    return html.escape(str(x))
+
+
+def dot(light, size: int = 9) -> str:
+    c = LIGHT_COLOR.get(light, LIGHT_COLOR[None])
+    return f'<span class="pg-dot" style="background:{c};width:{size}px;height:{size}px;"></span>'
+
+
+def page_header(kicker: str, title: str, sub: str | None = None) -> None:
+    s = f'<div class="pg-kicker">{esc(kicker)}</div><div class="pg-title">{esc(title)}</div>'
+    if sub:
+        s += f'<div class="pg-sub">{esc(sub)}</div>'
+    st.markdown(s, unsafe_allow_html=True)
+
+
+def kpi(label: str, value, sub: str | None = None, light=None, color: str | None = None) -> str:
+    lead = dot(light) if light is not None else (
+        f'<span class="pg-dot" style="background:{color}"></span>' if color else "")
+    sub_html = f'<div class="pg-kpi-sub">{esc(sub)}</div>' if sub else ""
+    return (f'<div class="pg-card"><div class="pg-kpi-label">{lead}{esc(label)}</div>'
+            f'<div class="pg-kpi-value">{esc(value)}</div>{sub_html}</div>')
+
+
+def kpi_row(items: list[str]) -> None:
+    cols = st.columns(len(items))
+    for c, h in zip(cols, items):
+        c.markdown(h, unsafe_allow_html=True)
+
+
+def pill(light) -> str:
+    c, bg = LIGHT_COLOR.get(light, LIGHT_COLOR[None]), LIGHT_SOFT.get(light, LIGHT_SOFT[None])
+    return f'<span class="pg-pill" style="background:{bg};color:{c}">{dot(light, 7)}{esc(LIGHT_LABEL.get(light, "—"))}</span>'
+
+
+def hero(light, message: str, chips: list[str]) -> None:
+    c, bg = LIGHT_COLOR.get(light, LIGHT_COLOR[None]), LIGHT_SOFT.get(light, LIGHT_SOFT[None])
+    chips_html = "".join(f'<span class="pg-chip">{esc(x)}</span>' for x in chips)
+    st.markdown(
+        f'<div class="pg-hero" style="background:{bg};border-color:{c}33">'
+        f'{pill(light)}<div class="pg-hero-msg">{esc(message)}</div>'
+        f'<div class="pg-meta">{chips_html}</div></div>', unsafe_allow_html=True)
+
+
+def factor(text: str, up: bool) -> str:
+    if up:
+        tag = '<span class="pg-factor-tag" style="background:#FBEFEE;color:#A6322D">↑ aumenta el riesgo</span>'
+    else:
+        tag = '<span class="pg-factor-tag" style="background:#F1F5F9;color:#64748B">↓ reduce el riesgo</span>'
+    return f'<div class="pg-factor"><span>{esc(text)}</span>{tag}</div>'
+
+
+def brand() -> None:
+    st.sidebar.markdown(
+        f'<div class="pg-brand"><div class="pg-logo">{MARK}</div><div>'
+        '<div class="pg-brand-name">atempo</div>'
+        '<div class="pg-brand-sub">Comer y respirar, a tiempo</div></div></div>',
+        unsafe_allow_html=True)
+
+
+def style_fig(fig: go.Figure, height: int | None = None) -> go.Figure:
+    """Tema común para todas las gráficas: limpio, sin ruido, tipografía Inter."""
+    fig.update_layout(
+        font=dict(family="Inter, -apple-system, sans-serif", size=12, color="#334155"),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        hoverlabel=dict(bgcolor="white", bordercolor=LINE, font=dict(family="Inter", size=12, color=INK)),
+        legend=dict(font=dict(size=11), bgcolor="rgba(0,0,0,0)"),
+    )
+    if fig.layout.title and fig.layout.title.text:
+        fig.update_layout(title_font=dict(size=13, color=INK))
+    fig.update_xaxes(showgrid=False, zeroline=False, linecolor=LINE, tickfont=dict(color=MUTED))
+    fig.update_yaxes(gridcolor="#EEF1F5", zeroline=False, linecolor=LINE, tickfont=dict(color=MUTED))
+    fig.update_annotations(font=dict(size=11, color=MUTED))
+    if height:
+        fig.update_layout(height=height)
+    return fig
+
+
+def window_bar(months_left, light, has_niv: bool = False) -> go.Figure:
+    """Ventana segura como línea de tiempo de 12 meses: hoy → punto donde se cierra."""
+    fig = go.Figure()
+    c = LIGHT_COLOR.get(light, LIGHT_COLOR["verde"])
+    fig.add_shape(type="line", x0=0, x1=12, y0=0, y1=0, line=dict(color="#E8EBF0", width=14), layer="below")
+    if has_niv:
+        fig.add_annotation(x=6, y=0, text="Ventana cerrada · ya usa VNI", showarrow=False,
+                           font=dict(size=13, color=MUTED))
+    else:
+        m = 12.0 if months_left is None or months_left != months_left else min(float(months_left), 12.0)
+        fig.add_shape(type="line", x0=0, x1=m, y0=0, y1=0, line=dict(color=c, width=14))
+        label = "> 12 meses" if months_left is None or months_left != months_left else f"≈ {m:.0f} meses"
+        fig.add_trace(go.Scatter(x=[m], y=[0], mode="markers", marker=dict(size=22, color="white",
+                                 line=dict(color=c, width=4)), hoverinfo="skip", showlegend=False))
+        fig.add_annotation(x=m, y=0, yshift=26, text=f"<b>{label}</b>", showarrow=False,
+                           font=dict(size=14, color=INK))
+    fig.add_trace(go.Scatter(x=[0], y=[0], mode="markers", marker=dict(size=12, color=INK),
+                             hoverinfo="skip", showlegend=False))
+    fig.add_annotation(x=0, y=0, yshift=-24, text="Hoy", showarrow=False, font=dict(size=11, color=MUTED))
+    fig.update_layout(height=110, margin=dict(l=12, r=12, t=30, b=20), showlegend=False,
+                      xaxis=dict(range=[-0.4, 12.4], tickvals=[3, 6, 9, 12], ticktext=["3 m", "6 m", "9 m", "12 m"],
+                                 showgrid=False, zeroline=False, showline=False, tickfont=dict(color=MUTED, size=11)),
+                      yaxis=dict(visible=False, range=[-1, 1]))
+    return style_fig(fig)
+
+
+# ── Modo paciente ─────────────────────────────────────────────────────
+PATIENT_TITLE = {
+    "es": {"rojo": "Es un buen momento para hablar de la gastrostomía",
+           "amarillo": "Empezar a hablarlo, sin prisas",
+           "verde": "Por ahora, todo tranquilo",
+           "gris": "Ya te alimentas por sonda"},
+    "ca": {"rojo": "És un bon moment per parlar de la gastrostomia",
+           "amarillo": "Començar a parlar-ne, sense presses",
+           "verde": "De moment, tot tranquil",
+           "gris": "Ja t'alimentes per sonda"},
+}
+PATIENT_STEPS = {
+    "es": ["Ahora", "Próximas visitas", "Más adelante"],
+    "ca": ["Ara", "Properes visites", "Més endavant"],
+}
+PATIENT_QUESTIONS = {
+    "es": ["¿Qué es exactamente la gastrostomía y cómo se coloca?",
+           "¿Por qué es más segura cuando aún respiro bien?",
+           "¿Podré seguir comiendo por la boca si quiero?",
+           "¿Cómo es la recuperación y quién me ayudará en casa?"],
+    "ca": ["Què és exactament la gastrostomia i com es col·loca?",
+           "Per què és més segura quan encara respiro bé?",
+           "Podré continuar menjant per la boca si vull?",
+           "Com és la recuperació i qui m'ajudarà a casa?"],
+}
+
+
+def patient_card(light, title: str, text_html: str) -> None:
+    c = LIGHT_COLOR.get(light, LIGHT_COLOR[None])
+    st.markdown(
+        f'<div style="background:linear-gradient(180deg,#FFFFFF 0%,#FFFBFA 100%);border:1px solid #E8EBF0;'
+        f'border-radius:24px;padding:30px 32px;box-shadow:0 8px 30px rgba(15,23,42,.06)">'
+        f'<div style="display:flex;align-items:center;gap:10px">{dot(light, 12)}</div>'
+        f'<div style="font-size:1.7rem;font-weight:800;letter-spacing:-0.025em;color:#0F172A;margin:12px 0 14px;'
+        f'line-height:1.2">{esc(title)}</div>'
+        f'<div style="font-size:1.08rem;line-height:1.65;color:#334155">{text_html}</div></div>',
+        unsafe_allow_html=True)
+
+
+def patient_steps(light, lang: str = "es") -> None:
+    active = {"rojo": 0, "amarillo": 1, "verde": 2}.get(light)
+    cells = []
+    for i, name in enumerate(PATIENT_STEPS[lang]):
+        on = i == active
+        cells.append(
+            f'<div style="flex:1;text-align:center;padding:16px 8px;border-radius:14px;'
+            f'background:{"#FBEFEE" if on else "#F8FAFC"};border:1px solid {"#EFCFCC" if on else "#EEF1F5"}">'
+            f'<div style="font-weight:{700 if on else 500};color:{"#A6322D" if on else "#94A3B8"};font-size:.98rem">'
+            f'{esc(name)}</div></div>')
+    st.markdown(f'<div style="display:flex;gap:10px">{"".join(cells)}</div>', unsafe_allow_html=True)
+
+
+def questions(lang: str = "es") -> str:
+    return "".join(
+        f'<div class="pg-factor"><span>{esc(q)}</span></div>' for q in PATIENT_QUESTIONS[lang])
+
+
+AGENDA_CSS = """
+<style>
+.st-key-agenda .stButton > button {
+  justify-content: flex-start; text-align: left; font-size: .78rem; font-weight: 600; padding: 6px 9px;
+  min-height: 0; background: #F8FAFC; border: 1px solid #EEF1F5; box-shadow: none; color: #1E293B;
+}
+.st-key-agenda .stButton > button:hover { background: #FBEFEE; border-color: #EFCFCC; color: #A6322D; }
+.st-key-agenda .stButton > button[kind="tertiary"] { background: transparent; border: none; color: #94A3B8;
+  font-size: .72rem; justify-content: center; padding: 0; }
+.st-key-agenda .stButton > button p { font-size: .78rem; }
+.st-key-agenda [data-testid="stVerticalBlock"] { gap: .35rem; }
+</style>
+"""
+
+
+# ── Calendario mensual ────────────────────────────────────────────────
+CAL_CSS = """
+<style>
+.cal { width:100% !important; border-collapse:separate !important; border-spacing:0; table-layout:fixed; border:none !important; margin:0 !important; }
+.cal tr, .cal thead tr { background:transparent !important; border:none !important; }
+.cal th, .cal td { border:none !important; background:transparent !important; }
+.cal th { font-size:.7rem; font-weight:600; color:#94A3B8; text-transform:uppercase; letter-spacing:.06em;
+  text-align:left; padding:0 10px 10px; }
+.cal td { vertical-align:top; height:104px; padding:8px 8px 6px !important; border-top:1px solid #EEF1F5 !important; }
+.cal td:not(:last-child) { border-right:1px solid #EEF1F5 !important; }
+.cal th { padding:0 10px 10px !important; }
+.cal a.cell { display:block; height:100%; text-decoration:none !important; color:inherit; border-radius:12px;
+  margin:-4px; padding:4px; transition:background .15s ease; }
+.cal a.cell:hover { background:#F8FAFC; }
+.cal .sel a.cell { background:#FDF7F6; }
+.cal .num { font-size:.85rem; font-weight:600; color:#0F172A; width:26px; height:26px; display:flex;
+  align-items:center; justify-content:center; border-radius:50%; margin-bottom:4px; }
+.cal .out .num { color:#CBD5E1; }
+.cal .today .num { background:#A6322D; color:#fff; }
+.cal .ev { font-size:.72rem; color:#334155; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  padding:2px 6px; border-radius:6px; margin-bottom:2px; display:flex; gap:6px; align-items:center; }
+.cal .ev i { width:3px; height:12px; border-radius:2px; flex:none; }
+.cal .ev.hi { background:#FBEFEE; color:#7E2420; font-weight:600; }
+.cal .ev.past { color:#94A3B8; }
+.cal .more { font-size:.68rem; color:#94A3B8; padding-left:6px; }
+.row-link { display:flex; align-items:center; gap:14px; padding:12px 6px; border-bottom:1px solid #F1F5F9;
+  text-decoration:none !important; color:inherit; border-radius:10px; transition:background .15s ease; }
+.row-link:hover { background:#F8FAFC; }
+.row-time { font-variant-numeric:tabular-nums; font-weight:600; color:#0F172A; width:46px; font-size:.9rem; }
+.row-main { flex:1; min-width:0; }
+.row-name { font-weight:600; color:#0F172A; font-size:.92rem; }
+.row-sub { color:#64748B; font-size:.8rem; margin-top:2px; }
+.row-chev { color:#CBD5E1; font-size:1.1rem; }
+</style>
+"""
+
+
+# ── Ficha: #21-#24 y próxima revisión ─────────────────────────────────
+# Fabian añade estos campos en predict.py (contratos de docs/14). Mientras no
+# existan, se calculan aquí versiones sencillas para que la pantalla funcione.
+
+def r_first(pr: dict) -> tuple[bool, str]:
+    """#21: «Si aparece uno de los dos, ¿cuál antes?». Oculto si el riesgo es bajo."""
+    show = pr.get("show_r_first")
+    if show is None:
+        show = max(pr.get("p_n_12m", 0) or 0, pr.get("p_r_12m", 0) or 0) >= 0.20
+    text = pr.get("r_first_text")
+    if not text:
+        p = pr.get("p_r_before_n", 0.5) or 0.5
+        n = round(100 * p)
+        text = (f"Probablemente la respiración ({n} de cada 100)" if p >= 0.5
+                else f"Probablemente la deglución ({100 - n} de cada 100)")
+    return bool(show), text
+
+
+def _nearest(df, col, day):
+    d = df[(df["day"] <= day) & df[col].notna()] if len(df) else df
+    return None if d is None or d.empty else (float(d[col].iloc[-1]), float(d["day"].iloc[-1]))
+
+
+def changes_fallback(frames: dict, idx: int) -> list[dict]:
+    """#23 (versión sencilla): cambios clínicos frente a la visita anterior."""
+    if idx == 0:
+        return []
+    a = frames["alsfrs"]
+    cur, prev = a.iloc[idx], a.iloc[idx - 1]
+    out = []
+    for col, label, ev in [("q3", "Deglución (ítem 3)", "N"), ("bulbar", "Subescala bulbar", "N"),
+                           ("resp", "Subescala respiratoria", "R"), ("total48", "ALSFRS-R", None)]:
+        b, c = prev.get(col), cur.get(col)
+        if b is not None and c is not None and b == b and c == c and c != b:
+            out.append({"label": label, "before": float(b), "after": float(c),
+                        "delta_text": f"{b:.0f} → {c:.0f} ({c - b:+.0f})", "event": ev,
+                        "direction": "+" if c < b else "-"})
+    for frame, col, label, ev, fmt in [(frames["fvc"], "fvc_pct", "FVC (% del teórico)", "R", "{:.0f}"),
+                                       (frames["weight"], "weight_kg", "Peso (kg)", "N", "{:.1f}")]:
+        now = _nearest(frame, col, cur["day"])
+        bef = _nearest(frame, col, prev["day"])
+        if now and bef and now[1] == cur["day"] and abs(now[0] - bef[0]) >= (1 if col == "fvc_pct" else 0.5):
+            out.append({"label": label, "before": bef[0], "after": now[0],
+                        "delta_text": f"{fmt.format(bef[0])} → {fmt.format(now[0])} "
+                                      f"({float(fmt.format(now[0])) - float(fmt.format(bef[0])):+{fmt[2:-1]}})",
+                        "event": ev, "direction": "+" if now[0] < bef[0] else "-"})
+    order = {"Deglución (ítem 3)": 0, "FVC (% del teórico)": 1, "Peso (kg)": 2}
+    return sorted(out, key=lambda x: order.get(x["label"], 9))[:4]
+
+
+def quality_fallback(frames: dict, idx: int) -> dict:
+    """#24 (versión sencilla): qué falta en esta visita y confianza."""
+    day = frames["alsfrs"]["day"].iloc[idx]
+    missing = []
+    if _nearest(frames["fvc"], "fvc_pct", day) is None or _nearest(frames["fvc"], "fvc_pct", day)[1] != day:
+        missing.append({"variable": "fvc", "text": "Sin FVC en esta visita: se usa la última disponible o un valor típico"})
+    w = frames["weight"]
+    if w.empty or w[w["day"] == day]["weight_kg"].isna().all():
+        missing.append({"variable": "weight", "text": "Sin peso en esta visita"})
+    conf = "alta" if not missing else ("media" if len(missing) == 1 else "baja")
+    reasons = [m["text"] for m in missing] or ["Datos completos en esta visita"]
+    return {"missing": missing, "confidence": conf, "reasons": reasons}
+
+
+def next_review_weeks(light, window) -> int:
+    """D8: ≤ 4 semanas si rojo o ventana ≤ 3 meses; 6-8 si amarillo; 12 si verde."""
+    try:
+        from pegasus import guidelines  # de Guillem, cuando exista
+        return int(guidelines.next_review_weeks(light, window))
+    except Exception:  # noqa: BLE001
+        pass
+    if light == "rojo" or (window is not None and window == window and 0 < window <= 3):
+        return 4
+    if light == "amarillo":
+        return 6
+    return 12
+
+
+def change_rows(changes: list[dict]) -> str:
+    if not changes:
+        return "<div class='pg-note'>Primera visita: aún no hay con qué comparar.</div>"
+    rows = []
+    for c in changes:
+        worse = c.get("direction") == "+"
+        col = "#A6322D" if worse else "#64748B"
+        tag = "empeora" if worse else "mejora"
+        rows.append(f'<div class="pg-factor"><span>{esc(c["label"])}</span>'
+                    f'<span style="display:flex;gap:10px;align-items:center">'
+                    f'<span style="font-variant-numeric:tabular-nums;color:#0F172A;font-weight:600">'
+                    f'{esc(c["delta_text"])}</span>'
+                    f'<span class="pg-factor-tag" style="background:{"#FBEFEE" if worse else "#F1F5F9"};color:{col}">'
+                    f'{tag}</span></span></div>')
+    return "".join(rows)
+
+
+def quality_badge(q: dict) -> str:
+    conf = q.get("confidence", "alta")
+    fill = {"alta": 3, "media": 2, "baja": 1}.get(conf, 3)
+    bars = "".join(f'<span style="width:6px;height:{8 + 4 * i}px;border-radius:2px;display:inline-block;'
+                   f'background:{"#A6322D" if i < fill else "#E2E8F0"}"></span>' for i in range(3))
+    return (f'<span style="display:inline-flex;align-items:flex-end;gap:3px;margin-right:8px">{bars}</span>'
+            f'<span style="font-weight:600;color:#0F172A">Confianza {esc(conf)}</span>')
+
+
+def factor_rich(f: dict, fallback_text: str) -> str:
+    """#22: factor con su referencia («lo típico a los 24 meses: 11») y una barra de fuerza."""
+    up = f.get("direction") == "+"
+    ref = f.get("reference_text")
+    strength = f.get("strength")
+    sub = f'<div style="color:#94A3B8;font-size:.78rem;margin-top:2px">{esc(ref)}</div>' if ref else ""
+    bar = ""
+    if strength is not None:
+        bar = (f'<div style="width:90px;height:6px;border-radius:3px;background:#EEF1F5;overflow:hidden">'
+               f'<div style="width:{max(6, min(100, 100 * float(strength))):.0f}%;height:100%;'
+               f'background:{"#A6322D" if up else "#94A3B8"}"></div></div>')
+    tag = (f'<span class="pg-factor-tag" style="background:{"#FBEFEE" if up else "#F1F5F9"};'
+           f'color:{"#A6322D" if up else "#64748B"}">{"↑ aumenta" if up else "↓ reduce"}</span>')
+    return (f'<div class="pg-factor"><div><div>{esc(fallback_text)}</div>{sub}</div>'
+            f'<div style="display:flex;gap:10px;align-items:center">{bar}{tag}</div></div>')
+
+
+def months_between(d0, d1):
+    try:
+        import pandas as _pd
+        return (_pd.to_datetime(d1) - _pd.to_datetime(d0)).days / 30.44
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def peg_risk_by_fvc(fvc) -> tuple[str, str, str]:
+    """Riesgo del procedimiento según la FVC actual (algoritmo de nutrición de las guías AAN):
+    > 50 % bajo · 30-50 % moderado (valoración de anestesia, endoscopista con experiencia) · < 30 % alto."""
+    if fvc is None or fvc != fvc:
+        return "—", "Sin FVC reciente", "#94A3B8"
+    if fvc > 50:
+        return "Bajo", "FVC > 50 %: buen momento para hacerla por endoscopia", "#CBD5E1"
+    if fvc >= 30:
+        return "Moderado", "FVC 30-50 %: valoración de anestesia y endoscopista con experiencia", "#D99894"
+    return "Alto", "FVC < 30 %: considerar soporte respiratorio durante el procedimiento o la vía radiológica", "#A6322D"
+
+
+def fvc_risk_card(fvc) -> str:
+    level, text, color = peg_risk_by_fvc(fvc)
+    scale = "".join(
+        f'<div style="flex:1;height:8px;border-radius:4px;background:{c if lv == level else "#EEF1F5"}"></div>'
+        for lv, c in [("Bajo", "#CBD5E1"), ("Moderado", "#D99894"), ("Alto", "#A6322D")])
+    val = "—" if fvc is None or fvc != fvc else f"{fvc:.0f} %"
+    return (f'<div class="pg-kpi-value" style="font-size:1.8rem">{esc(level)}</div>'
+            f'<div class="pg-kpi-sub" style="margin-bottom:10px">FVC actual {esc(val)}</div>'
+            f'<div style="display:flex;gap:4px;margin-bottom:10px">{scale}</div>'
+            f'<div class="pg-note">{esc(text)}</div>')
