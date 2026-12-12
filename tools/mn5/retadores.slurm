@@ -5,9 +5,8 @@
 #   tail -f runs/slurm_ret_<job>.out
 #   sbatch code/tools/mn5/retadores.slurm --spec L --pen 0.005 --boot 50
 #
-# tools/experiments.py reparte ~250 ajustes de Cox entre los núcleos del nodo (joblib),
-# decide con validación cruzada, evalúa una vez en prueba con bootstrap y guarda el modelo.
-# Resultados: runs/def_<job>/reports/experimentos_raw.{md,json} y runs/def_<job>/models/.
+# tools/challengers.py reparte la rejilla de los retadores y los Cox bootstrap entre los núcleos.
+# Resultados: runs/ret_<job>/reports/retadores_proact.{md,json} y runs/ret_<job>/models/incertidumbre_raw.joblib
 #SBATCH --job-name=pegasus-ret
 #SBATCH --account=nct_404
 #SBATCH --qos=gp_debug
