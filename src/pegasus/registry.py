@@ -51,7 +51,8 @@ def save_version(model, metrics: dict, meta: dict) -> str:
     version = f"v{n}"
     d = _dir() / version
     d.mkdir()
-    joblib.dump(model, d / "model.joblib")
+    from .models import strip_training_rows
+    joblib.dump(strip_training_rows(model), d / "model.joblib")   # nunca datos por visita
     _write(d / "metrics.json", metrics)
     _write(d / "meta.json", {"version": version, "created_at": datetime.now().isoformat(timespec="seconds"),
                              "status": "candidate", **meta})
