@@ -4,12 +4,12 @@ Maquetación al estilo de los artículos de Interspeech: A4, dos columnas, Times
 
 - `atempo_paper.tex`: el texto (en inglés). Lo pendiente está marcado como `[TODO: …]`.
 - `atempo_paper.pdf`: la versión compilada.
-- Las figuras se leen de `../reports/figures/`, así que se actualizan cuando se regeneran los informes.
+- Las figuras se generan con `make_figures.py` desde los informes de `../reports/`.
 
 Compilar desde esta carpeta: `pdflatex atempo_paper.tex` (dos veces).
-En Overleaf: sube esta carpeta y las dos figuras de `reports/figures/` (`final_calibracion_proact.png`, `aviso_temprano_proact.png`).
+En Overleaf: sube esta carpeta tal cual (las figuras están dentro).
 
-`make_figures.py` dibuja en inglés la figura de umbrales (`fig_timely_thresholds.png`) a partir de `reports/umbrales_a_tiempo_proact.json`, sin datos de pacientes. La figura 1 (calibración y aviso temprano) aún está en castellano: hay que regenerarla con los datos reales.
+`make_figures.py` dibuja las dos figuras en inglés a partir de los informes agregados (`reports/umbrales_a_tiempo_proact.json` y `reports/efectos_clinicos_proact.json`), sin datos de pacientes.
 
 **PRO-ACT:** sus condiciones piden enviar el manuscrito al NCRI (mghproact@mgb.org) antes de mandarlo a una revista o congreso.
 

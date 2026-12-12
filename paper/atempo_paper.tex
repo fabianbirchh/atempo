@@ -173,16 +173,7 @@ $\Delta$FS + bulbar onset & NIV & 0.695 (0.667--0.723) & 0.721 & 0.047 \\
 
 As shown in Table~\ref{tab:main}, Atempo outperforms the published model on the same visits (C-index difference $+0.023$; 95\% CI 0.014--0.032). The negative IPA of Lizio et al. indicates that its uncalibrated probabilities are worse than assigning everyone the mean risk. Gradient boosting and random survival forests reached 0.884 and 0.889 for the feeding tube and 0.767 and 0.786 for NIV, gains that do not justify losing interpretability.
 
-The mean 6-month feeding-tube risk was 10.3\% predicted versus 10.2\% observed (Figure~\ref{fig:calib}). For NIV it was 18.3\% versus 15.1\%; the test set had fewer NIV events than the training set (17\%).
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.49\textwidth]{final_calibracion_proact.png}\hfill
-\includegraphics[width=0.49\textwidth]{aviso_temprano_proact.png}
-\caption{Left: 6-month calibration on the test set, by deciles of predicted risk. Right: FVC at the Atempo alert versus FVC when the feeding tube was needed, and months of lead time (334 test patients, 20\% threshold). \pend{regenerate with English labels from the original scripts; requires the patient-level data.}}
-\label{fig:calib}
-\label{fig:alert}
-\end{figure*}
+The mean 6-month feeding-tube risk was 10.3\% predicted versus 10.2\% observed. For NIV it was 18.3\% versus 15.1\%; the test set had fewer NIV events than the training set (17\%).
 
 \subsection{Additional predictors}
 \begin{table}[t]
@@ -219,7 +210,7 @@ Only vital signs passed the criterion, through the respiratory rate (hazard rati
 \subsection{Alert levels and early warning}
 Per visit, with the 20\% and 10\% thresholds, the red level flagged 67 out of 100 patients who needed a feeding tube within the next 6 months, and red or amber flagged 91. Of the visits shown in green, 98\% did not need a tube. The respiratory alert detected 86\% and was raised at 47\% of visits.
 
-We simulated the model visit by visit in the 334 test patients who reached the feeding-tube event (Figure~\ref{fig:alert}). The red light would have been raised at least one month earlier in 76\% of them (95\% CI 72--80\%), with a median lead time of 4.4 months and an FVC of 68\%, compared with 47\% at the time of the event. Of the patients who reached the event late (55\%), 49\% would have been alerted while FVC was still $\geq 50$\%. With the 71 actual gastrostomies in the test set, the useful-alert rate dropped to 46\%.
+We simulated the model visit by visit in the 334 test patients who reached the feeding-tube event. The red light would have been raised at least one month earlier in 76\% of them (95\% CI 72--80\%), with a median lead time of 4.4 months and an FVC of 68\%, compared with 47\% at the time of the event. Of the patients who reached the event late (55\%), 49\% would have been alerted while FVC was still $\geq 50$\%. With the 71 actual gastrostomies in the test set, the useful-alert rate dropped to 46\%.
 
 \textbf{Timely alerts per patient.} Among the 334 test patients who needed a tube, red alone warned 57\% in time (median lead 4.7 months), and red or amber warned 78\% in time (6.3 months) and 94\% at least one month ahead (Figure~\ref{fig:timely}). The ceiling, alerting at any risk, was 84\%: the remaining patients already had FVC $<50$\% or no margin at their first visit. In spinal-onset patients, red alone was timely in only 40\%, because respiration declines before the feeding-tube risk rises; the amber level, through the safe window, covered them. The data-optimal red threshold under a 4:1 harm ratio was 6\% (95\% CI 4--8\%), which would alert 64\% of all patients; lowering amber from 10\% to 6\% would add 4.5 points of timely alerts for 5 more alerted patients per 100. We kept 20\% and 10\%: amber already achieves 93\% of the attainable timely alerts, and red should keep meaning \emph{act now}.
 
@@ -244,7 +235,14 @@ Spinal onset & 1,393 & 0.894 & 6.2 / 6.3\% & 0.804 \\
 \end{tabular}
 \end{table}
 
-Bulbar onset is the hardest subgroup (Table~\ref{tab:sub}). When trained on trials from one era and evaluated on the other, the model ranked patients equally well (C-index 0.886 and 0.860), but the baseline risk shifted: it predicted 12\% while 8\% occurred. The three factors shown by the tool explained 89\% of the variation in feeding-tube risk and 79\% for NIV, and the top factor was the same in 94\% and 84\% of 50 bootstrap-refitted models.
+Bulbar onset is the hardest subgroup (Table~\ref{tab:sub}). When trained on trials from one era and evaluated on the other, the model ranked patients equally well (C-index 0.886 and 0.860), but the baseline risk shifted: it predicted 12\% while 8\% occurred. The three factors shown by the tool explained 89\% of the variation in feeding-tube risk and 79\% for NIV, and the top factor was the same in 94\% and 84\% of 50 bootstrap-refitted models. All effects with a clear clinical expectation point in the expected direction (Figure~\ref{fig:effects}): lower bulbar and swallowing scores dominate the feeding-tube model, and lower FVC, lower creatinine (less muscle mass) and worse dyspnoea the NIV model.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_clinical_effects.png}
+\caption{The eight most influential predictors of each submodel, expressed as hazard ratios for a clinically meaningful change (95\% CI; LASSO shrinks coefficients towards 1, so intervals are approximate). The adjustment for the scale version of each trial is not shown.}
+\label{fig:effects}
+\end{figure*}
 
 \section{Clinical tool}
 The model is embedded in a local web application with one interface for the clinical team and another for patients and their families. At each visit, the clinician enters the ALSFRS-R, respiratory function and weight, and the patient record immediately shows the risk with its uncertainty band, which event will come first, the three most influential factors, what has changed since the last visit and the projected FVC. A language model drafts the explanatory texts from the model output, without adding figures of its own. The model can be recalibrated with the hospital's own patients and retrained with the same recipe; a new version only replaces the current one if it passes a double quality gate (PRO-ACT test patients and held-out hospital patients) and a person approves it. To avoid a self-fulfilling prophecy, outcomes for learning are defined only by clinical criteria: a gastrostomy performed earlier, possibly because of an alert, censors the patient instead of counting as an event.
