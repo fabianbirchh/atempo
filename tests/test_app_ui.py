@@ -44,6 +44,7 @@ def db_copy(tmp_path, monkeypatch):
 
 def fresh(page, **state):
     at = AppTest.from_file(APP, default_timeout=180)
+    at.session_state["auth"] = {"user": "doctor", "role": "clinico", "name": "Equipo"}
     at.session_state["page"] = page
     for k, v in state.items():
         at.session_state[k] = v
@@ -127,3 +128,47 @@ def test_ficha_boton_vista_del_paciente():
     btn(at, "Vista del paciente").click().run()
     ok(at)
     assert at.session_state["iface"] == "paciente"
+
+
+# ── Entrada: pantalla de carga, «¿Quién eres?» e inicio de sesión ────────
+def test_entrada_pide_perfil_y_login():
+    at = AppTest.from_file(APP, default_timeout=180)
+    at.run()
+    ok(at)
+    assert "auth" not in at.session_state
+    btn(at, "Soy del equipo clínico").click().run()
+    at.text_input(key="gate_user").input("doctor")
+    at.text_input(key="gate_pwd").input("mal")
+    btn(at, "Entrar").click().run()
+    assert "auth" not in at.session_state
+    at.text_input(key="gate_pwd").input("123")
+    btn(at, "Entrar").click().run()
+    ok(at)
+    assert at.session_state["auth"]["role"] == "clinico"
+
+
+def test_cerrar_sesion_vuelve_a_la_entrada():
+    at = fresh("Agenda")
+    at.run()
+    btn(at, "Cerrar sesión").click().run()
+    ok(at)
+    btn(at, "Soy del equipo clínico")   # vuelve a «¿Quién eres?»
+
+
+def test_login_paciente_ve_solo_su_vista():
+    at = AppTest.from_file(APP, default_timeout=180)
+    at.run()
+    btn(at, "Soy paciente").click().run()
+    at.text_input(key="gate_user").input("paciente@hospital.cat")
+    at.text_input(key="gate_pwd").input("123")
+    btn(at, "Entrar").click().run()
+    ok(at)
+    assert at.session_state["auth"]["role"] == "paciente"
+    assert not any(s.label == "Paciente" for s in at.selectbox)   # no puede elegir otros pacientes
+    assert not any(r.label == "Navegación" for r in at.radio)      # ni entrar en la parte clínica
+
+
+def test_credenciales_de_otro_perfil_no_valen():
+    import acceso
+    assert acceso.check("doctor", "123", "paciente") is None
+    assert acceso.check("Doctor@x.cat", "123", "clinico")["role"] == "clinico"

@@ -20,6 +20,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import acceso  # noqa: E402
 import agenda  # noqa: E402
 import ui  # noqa: E402
 import vista_paciente  # noqa: E402
@@ -28,7 +29,7 @@ from pegasus import config, db, explain, features, narrator, predict, registry, 
 # Streamlit no recarga los módulos importados: así los cambios de la interfaz se ven sin reiniciar
 import importlib  # noqa: E402
 from pegasus import events as _events  # noqa: E402
-for _m in (config, _events, predict, ui, agenda, viz, vista_paciente):
+for _m in (config, _events, predict, ui, agenda, viz, vista_paciente, acceso):
     importlib.reload(_m)
 
 DPM = config.DAYS_PER_MONTH
@@ -39,6 +40,7 @@ PAGE_ICON = {"Agenda": "▦", "Unidad": "◔", "Pacientes": "◫", "Ficha": "◉
 
 st.set_page_config(page_title="PEGasus", page_icon="🐴", layout="wide", initial_sidebar_state="expanded")
 ui.inject_css()
+auth = acceso.gate()  # pantalla de carga, «¿Quién eres?» e inicio de sesión (demo)
 
 
 # ── Estado, BD y modelo ───────────────────────────────────────────────
@@ -92,26 +94,32 @@ if "d" in _qp:
     except ValueError:
         pass
     st.session_state["page"] = "Agenda"
-    st.query_params.clear()
+    del st.query_params["d"]
 if "pid" in _qp:
     st.session_state.update(patient_id=int(_qp["pid"]), page="Ficha")
-    st.query_params.clear()
+    del st.query_params["pid"]
 
 # ── Barra lateral ─────────────────────────────────────────────────────
 ui.brand()
 patients = db.list_patients(conn)
 if "patient_id" not in st.session_state and len(patients):
     st.session_state["patient_id"] = int(patients["patient_id"].iloc[0])
-st.session_state.setdefault("iface", "clinico")
-iface = st.sidebar.segmented_control(
-    "Interfaz", ["clinico", "paciente"], key="iface", label_visibility="collapsed",
-    format_func=lambda x: {"clinico": "Equipo clínico", "paciente": "Paciente"}[x]) or "clinico"
+IS_PATIENT = auth["role"] == "paciente"
+if IS_PATIENT:
+    iface = "paciente"
+else:
+    st.session_state.setdefault("iface", "clinico")
+    iface = st.sidebar.segmented_control(
+        "Interfaz", ["clinico", "paciente"], key="iface", label_visibility="collapsed",
+        format_func=lambda x: {"clinico": "Equipo clínico", "paciente": "Vista paciente"}[x]) or "clinico"
 
 # ── Interfaz del PACIENTE (se enseña en la consulta) ──────────────────
 if iface == "paciente":
-    st.sidebar.markdown("<div class='pg-note' style='margin-top:14px'>Vista para enseñar o entregar al paciente "
-                        "y a su familia en la consulta: lenguaje claro y sin cifras por defecto.</div>",
-                        unsafe_allow_html=True)
+    if not IS_PATIENT:
+        st.sidebar.markdown("<div class='pg-note' style='margin-top:14px'>Vista para enseñar o entregar al paciente "
+                            "y a su familia en la consulta: lenguaje claro y sin cifras por defecto.</div>",
+                            unsafe_allow_html=True)
+    acceso.sidebar_user(auth)
     opts = patients.set_index("patient_id")["alias"].to_dict()
     if not opts:
         st.info("No hay pacientes todavía.")
@@ -119,7 +127,10 @@ if iface == "paciente":
     h1, h2, h3 = st.columns([3, 1.4, 1.3])
     ids = list(opts)
     cur = st.session_state.get("patient_id")
-    pid_p = h2.selectbox("Paciente", ids, index=ids.index(cur) if cur in ids else 0, format_func=lambda i: opts[i])
+    if IS_PATIENT:  # la persona solo ve lo suyo (demo: el primer paciente de la lista)
+        pid_p = st.session_state.setdefault("my_patient_id", ids[0])
+    else:
+        pid_p = h2.selectbox("Paciente", ids, index=ids.index(cur) if cur in ids else 0, format_func=lambda i: opts[i])
     st.session_state["patient_id"] = int(pid_p)
     lang_p = h3.segmented_control("Idioma", config.LANGUAGES, default="es", key="pm_lang",
                                   format_func=lambda x: {"es": "Castellano", "ca": "Català"}[x]) or "es"
@@ -160,6 +171,7 @@ with st.sidebar.expander("Ajustes clínicos"):
         "de la ficha; la lista de pacientes usa el valor por defecto.")
 st.sidebar.markdown("<div class='pg-note' style='margin-top:12px'>Prototipo de investigación. "
                     "Apoyo a la decisión: decide el equipo médico.</div>", unsafe_allow_html=True)
+acceso.sidebar_user(auth)
 
 
 def patient_selector(label="Paciente"):
@@ -258,7 +270,7 @@ if page == "Agenda":
                 items.append(f'<div class="more">{len(de) - 3} más</div>')
             cls = " ".join(c for c in ["today" if d == today else "", "sel" if d == sel else "",
                                        "out" if d.month != first.month else ""] if c)
-            cells.append(f'<td class="{cls}"><a class="cell" href="?d={d.isoformat()}" target="_self">'
+            cells.append(f'<td class="{cls}"><a class="cell" href="?d={d.isoformat()}&s=clinico" target="_self">'
                          f'<div class="num">{d.day}</div>{"".join(items)}</a></td>')
         rows_html.append("<tr>" + "".join(cells) + "</tr>")
     head = "".join(f"<th>{x}</th>" for x in ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"])
@@ -302,7 +314,7 @@ if page == "Agenda":
                             info += " · ya con VNI" if w == 0 else f" · ventana ≈ {w:.0f} m"
                     bar = "#E2E8F0" if past else ui.LIGHT_COLOR.get(r["traffic_light"], "#E2E8F0")
                     html_rows.append(
-                        f'<a class="row-link" href="?pid={int(r["patient_id"])}" target="_self">'
+                        f'<a class="row-link" href="?pid={int(r["patient_id"])}&s=clinico" target="_self">'
                         f'<span style="width:4px;height:34px;border-radius:2px;background:{bar};flex:none"></span>'
                         f'<span class="row-time">{r["time"] or "—"}</span>'
                         f'<span class="row-main"><div class="row-name">{ui.esc(r["alias"])}</div>'
@@ -480,7 +492,7 @@ elif page == "Unidad":
                 for _, r in closing.iterrows():
                     nv = r["next_visit"] if pd.notna(r["next_visit"]) else "sin cita"
                     rows.append(
-                        f'<a class="row-link" href="?pid={int(r["patient_id"])}" target="_self">'
+                        f'<a class="row-link" href="?pid={int(r["patient_id"])}&s=clinico" target="_self">'
                         f'<span style="width:4px;height:34px;border-radius:2px;background:{ui.LIGHT_COLOR.get(r["traffic_light"])};flex:none"></span>'
                         f'<span class="row-main"><div class="row-name">{ui.esc(r["alias"])}</div>'
                         f'<div class="row-sub">Ventana ≈ {r["safe_window_months"]:.0f} meses · próxima visita: {ui.esc(nv)} '
