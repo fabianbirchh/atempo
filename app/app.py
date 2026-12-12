@@ -1188,174 +1188,367 @@ elif page == "Nuevo paciente":
         st.success(f"Paciente {alias} creado. Ahora registra su primera visita.")
         go("Nueva visita", pid)
 
-# ── Modelo (fuera del menú: ?vista=modelo) ─────────────────────────
+# ── Modelo (botón «Modelo» arriba a la derecha: ?vista=modelo) ─────
 elif page == "Modelo":
-    ui.page_header("Transparencia", "Modelo", "El modelo es la parte que predice. El narrador (LLM) no sabe nada de medicina: solo redacta lo que sale de aquí.")
+    import json as _json
+    REPORTS = Path(__file__).resolve().parents[1] / "reports"
 
-    st.subheader("Versión vigente e historial")
-    vers = pd.DataFrame(registry.list_versions())
-    st.dataframe(vers[["version", "status", "created_at", "data_source", "origin", "c_index_N", "c_index_R",
-                       "brier_N_6m", "brier_R_6m"]].round(3), hide_index=True)
+    def _rep(name):
+        p_ = REPORTS / name
+        return _json.loads(p_.read_text()) if p_.exists() else None
 
-    st.subheader("Métricas clínicas en pacientes que el modelo no vio (no accuracy)")
-    st.dataframe(retrain.results_table(metrics).round(3), hide_index=True)
-    fv = metrics["models"]["first_visit"]
-    st.caption(f"Solo primera visita (comparación justa con un modelo «de una vez») · C-index nutrición: "
-               f"Atempo {fv['main_N_c']:.3f} · Lizio 2026 {fv['lizio_N_c']:.3f} · línea base {fv['baseline_N_c']:.3f}. "
-               f"Entrenamiento: {metrics['n_train_patients']} pacientes · prueba: {metrics['n_test_patients']}.")
-    if metrics.get("data_source") == "synthetic":
-        st.warning("Métricas con datos SINTÉTICOS: son optimistas. Las reales salen de entrenar con PRO-ACT en local.")
+    def n2(x):
+        return f"{x:.2f}".replace(".", ",")
 
-    hr = metrics.get("harm_ratio", config.HARM_RATIO)
-    thr_y = predict.yellow_threshold(metrics, config.threshold_from_harm(hr))
-    thr_r = predict.threshold_r(metrics)
-    st.markdown(
-        "**Umbrales: de dónde sale cada número.** Avisar compensa si `p × beneficio ≥ (1 − p) × daño`, es decir, "
-        "si **p ≥ 1 / (1 + N)**, donde N = cuántas veces peor es llegar tarde que actuar antes de tiempo "
-        "(Pauker y Kassirer 1980; Vickers y Elkin 2006).  \n"
-        f"🔴 **Sonda, rojo = plantearla**: {hr:g}:1 → **{config.threshold_from_harm(hr):.0%}** "
-        f"(o ventana segura ≤ {config.RED_WINDOW_MONTHS} meses).  \n"
-        f"🟡 **Sonda, amarillo = vigilar de cerca**: {1 / thr_y - 1:.0f}:1 → **{thr_y:.0%}** "
-        f"(o ventana ≤ {config.YELLOW_WINDOW_MONTHS} meses); coincide con el equilibrio de Youden en entrenamiento.  \n"
-        f"🫁 **VNI = adelantar la evaluación respiratoria**: {1 / thr_r - 1:.0f}:1 → **{thr_r:.0%}**; "
-        "la acción es poco invasiva y llegar tarde resta supervivencia (Bourke 2006).")
-    if metrics.get("umbrales"):
-        with st.expander("Comparar con otras reglas (Youden, sensibilidad ≥ 90 %, otras relaciones de daños)"):
-            for ev, name in [("N", "Sonda"), ("R", "VNI")]:
-                st.caption(f"{name} a 6 meses · pacientes de prueba")
-                st.dataframe(pd.DataFrame(metrics["umbrales"][ev]["reglas"]).round(3), hide_index=True)
-    if metrics.get("semaforo", {}).get("test"):
-        from pegasus import semaforo as S
-        tab = S.table(metrics["semaforo"]["test"])
-        st.caption("Semáforo completo en los pacientes de prueba (visitas sin sonda todavía):")
-        st.dataframe(tab.round(3), hide_index=True)
-    st.markdown("Solo el umbral rojo, medido en prueba:")
-    st.dataframe(pd.DataFrame(metrics["at_threshold"]).T.round(3))
-    if metrics.get("harm_ratio_table"):
-        st.caption("Sonda (N) a 6 meses con otras relaciones de daños (más alta = avisa antes, más falsas alarmas):")
-        st.dataframe(pd.DataFrame(metrics["harm_ratio_table"]["N"]).round(3), hide_index=True)
+    def pct(x, d=0):
+        return f"{100 * x:.{d}f} %".replace(".", ",")
 
-    if metrics.get("subgroups"):
-        st.subheader("¿Funciona igual en todos? (equidad, #30)")
-        st.dataframe(E.subgroup_table(metrics["subgroups"]).round(3), hide_index=True)
-        st.caption("Pacientes de prueba por sexo, edad e inicio. Sin cifra si hay menos de "
-                   f"{E.MIN_SUBGROUP_EVENTS} eventos. Si un subgrupo va peor, baja el nivel de confianza de la ficha.")
+    synth = metrics.get("data_source") == "synthetic"
+    mm = metrics["models"]
+    cN, cR = mm["main"]["N"]["c_index"], mm["main"]["R"]["c_index"]
 
-    ev_sel = st.radio("Evento", ["N", "R"], horizontal=True,
-                                  format_func=lambda x: {"N": "Nutrición (sonda)", "R": "Respiración (VNI)"}[x]) or "N"
-    h_sel = st.radio("Horizonte", config.HORIZONS_MONTHS, index=1, horizontal=True, format_func=lambda x: f"{x} meses")
-    g1, g2 = st.columns(2)
-    g1.plotly_chart(ui.style_fig(viz.plot_calibration(pd.DataFrame(metrics["calibration"][f"{ev_sel}_{h_sel}m"]),
-                                         f"Calibración a {h_sel} meses")), config={"displayModeBar": False})
-    g2.plotly_chart(ui.style_fig(viz.plot_decision_curve(pd.DataFrame(metrics["decision_curve"][f"{ev_sel}_6m"]),
-                                            "Curva de decisión a 6 meses")), config={"displayModeBar": False})
+    h1, h2 = st.columns([3, 1.3], gap="medium", vertical_alignment="bottom")
+    with h1:
+        ui.page_header("Transparencia", "El modelo",
+                       "Qué predice Atempo, cómo de bien lo hace y de dónde sale cada número. "
+                       "El narrador (LLM) no sabe medicina: solo redacta lo que sale de aquí.")
+    h2.markdown(
+        f"<div class='md-ver'><span class='md-ver-dot'></span><div><b>Versión {ui.esc(meta['version'])} · vigente</b>"
+        f"<span>{'Datos sintéticos (demo)' if synth else 'Entrenado con PRO-ACT'} · "
+        f"{metrics['n_train_patients']:,} pacientes</span></div></div>".replace(",", "."), unsafe_allow_html=True)
+    if synth:
+        st.markdown("<div class='md-warn'><b>Modelo de demostración.</b> Está entrenado con datos sintéticos, así que "
+                    "sus cifras son optimistas. Las comparaciones marcadas «PRO-ACT» son las del modelo real.</div>",
+                    unsafe_allow_html=True)
 
-    st.subheader("Variables que eligió el modelo (LASSO) y su efecto")
-    summ = pd.DataFrame(metrics["summary"])
-    st.plotly_chart(ui.style_fig(viz.plot_forest(summ, ev_sel)), config={"displayModeBar": False})
-    st.dataframe(summ[summ["evento"] == ev_sel][["descripcion", "HR", "HR_IC95_inf", "HR_IC95_sup", "p", "HR_por_DE"]]
-                 .round(3), hide_index=True)
+    t = st.columns(4, gap="medium")
+    t[0].markdown(ui.md_tile("Sonda · ordena el riesgo", n2(cN),
+                             f"Acierta quién la necesitará antes en {round(100 * cN)} de cada 100 parejas de pacientes.",
+                             "C-index (concordancia), en pacientes que el modelo no vio. 0,5 = azar; 1 = perfecto."),
+                  unsafe_allow_html=True)
+    t[1].markdown(ui.md_tile("VNI · ordena el riesgo", n2(cR),
+                             f"Acierta quién cumplirá antes criterios de VNI en {round(100 * cR)} de cada 100 parejas.",
+                             "C-index para la ventilación no invasiva. La respiración es más difícil de anticipar."),
+                  unsafe_allow_html=True)
+    sl = mm["main"]["N"]["calib_slope_6m"]
+    t[2].markdown(ui.md_tile("¿Los % son de fiar?", n2(sl),
+                             "Pendiente de calibración a 6 meses (sonda): 1 = cuando dice 20 %, pasa en 20 de cada 100.",
+                             "Mayor que 1: el modelo se queda corto en los extremos; menor que 1: exagera. "
+                             "Cada hospital puede recalibrarlo con sus pacientes (pestaña «Cómo aprende»)."),
+                  unsafe_allow_html=True)
+    t[3].markdown(ui.md_tile("Pacientes de prueba", f"{metrics['n_test_patients']:,}".replace(",", "."),
+                             f"Apartados desde el principio; el modelo se entrenó con otros "
+                             f"{metrics['n_train_patients']:,}.".replace(",", "."),
+                             "Ningún paciente está a la vez en entrenamiento y en prueba: así las cifras no se inflan."),
+                  unsafe_allow_html=True)
+    st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
 
-    st.subheader("🔄 Cómo aprende Atempo con los pacientes de este hospital")
-    st.markdown(
-        "1. **En cada visita** el pronóstico se recalcula con toda la historia (automático).  \n"
-        "2. **Recalibrar** (no necesita PRO-ACT): con los resultados de aquí, se ajustan los números para que "
-        "«20 %» sea 20 de cada 100 *en este hospital*. No cambia el orden de los pacientes ni las explicaciones.  \n"
-        "3. **Reentrenar** (necesita PRO-ACT en este ordenador): un modelo candidato con la **misma receta** que el "
-        "vigente, con los datos base + los de aquí.  \n"
-        "Nada cambia solo: cada cambio pasa una **puerta de calidad** y necesita **aprobación humana**; siempre se "
-        "puede volver atrás.")
-    st.info("**Sin profecía autocumplida.** Si Atempo avisa y por eso se adelanta la gastrostomía, esa fecha refleja "
-            "nuestra decisión, no cuándo la necesitaba el paciente. Para aprender, la sonda y la VNI se definen solo por "
-            "**criterios clínicos** (escala de deglución, FVC, disnea); si la intervención llegó antes de cumplirlos, "
-            "el paciente cuenta como «seguido hasta ese día», no como evento.")
+    tab_cmp, tab_thr, tab_cal, tab_var, tab_eq, tab_learn = st.tabs(
+        ["Comparaciones", "Umbrales", "Calibración", "Variables", "Equidad", "Cómo aprende"])
 
-    local = retrain.collect_training_data(conn)
-    info = retrain.local_summary(local)
-    early = info["decisiones_tempranas"]
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Pacientes con seguimiento", info["pacientes"])
-    k2.metric("Con criterios de sonda", info["eventos_N"])
-    k3.metric("Con criterios de VNI", info["eventos_R"])
-    k4.metric("Intervenciones antes de criterios", sum(early.values()) if early else 0,
-              help="Se censuran en esa fecha (no cuentan como evento).")
-    drift = retrain.detect_drift(metrics.get("train_feature_stats", {}), retrain.app_landmarks(conn))
-    if len(drift):
-        with st.expander("¿Se parecen mis pacientes a los de entrenamiento?"):
-            st.dataframe(drift.round(2), hide_index=True)
-            st.caption("Diferencia de medias estandarizada; |d| > 0,5 = se parecen poco → recalibrar cobra importancia.")
+    # ── Comparaciones: ¿mejor que lo publicado? ¿gana la IA compleja? ¿y elastic net?
+    with tab_cmp:
+        c1, c2 = st.columns(2, gap="medium")
+        liz, base = mm["lizio"]["N"]["c_index"], mm["baseline"]["N"]["c_index"]
+        fv = mm.get("first_visit", {})
+        c1.markdown(ui.md_card(
+            "¿Mejor que lo publicado?",
+            "<div class='md-sub'>Sonda · C-index en los mismos pacientes de prueba</div>"
+            + ui.md_bars([("Atempo", cN, True), ("Lizio 2026 (publicado)", liz, False),
+                          ("Línea base: ΔFS + inicio bulbar", base, False)])
+            + "<div class='md-sub' style='margin-top:12px'>VNI · C-index</div>"
+            + ui.md_bars([("Atempo", cR, True), ("Línea base", mm["baseline"]["R"]["c_index"], False)]),
+            tip="Lizio 2026 (AF-PM) es el modelo publicado más reciente para la gastrostomía en ELA y solo predice "
+                "la sonda. La línea base usa lo que se haría a mano: velocidad de progresión (ΔFS) e inicio bulbar. "
+                "Todos se miden igual, en pacientes que ninguno vio.",
+            concl=(f"Atempo ordena mejor que el modelo publicado (<b>+{n2(cN - liz)}</b>) y que la regla a mano. "
+                   + (f"Con solo la primera visita también: {n2(fv['main_N_c'])} frente a {n2(fv['lizio_N_c'])}."
+                      if fv else "")),
+            src="Modelo vigente" + (" · datos sintéticos" if synth else " · PRO-ACT")), unsafe_allow_html=True)
 
-    def _cal_table(rep):
-        rows = []
-        for ev, r in rep.items():
-            if not isinstance(r, dict):
-                continue
-            row = {"evento": {"N": "Sonda", "R": "VNI"}.get(ev, ev), "¿se corrige?": r.get("aplicado"),
-                   "motivo": r.get("motivo", "")}
-            for when, key in [("antes", "antes"), ("después", "después (validación cruzada)")]:
-                if key in r:
-                    row[f"riesgo medio {when}"] = f"{100 * r[key]['predicho_6m']:.1f} %"
-                    row[f"pendiente {when}"] = round(r[key]["pendiente"], 2)
-                    row["observado"] = f"{100 * r[key]['observado_6m']:.1f} %"
-            rows.append(row)
-        return pd.DataFrame(rows)
+        ret = _rep("retadores_proact.json")
+        if ret:
+            rows = {r_["modelo"]: r_ for r_ in ret["test"]}
+            short = {"Atempo (Cox por causa + LASSO)": "Atempo (explicable)",
+                     "Gradient boosting (estilo XGBoost, evento a 6 m)": "Gradient boosting",
+                     "Bosque aleatorio de supervivencia": "Bosque aleatorio"}
+            items = [(short.get(k_, k_), r_) for k_, r_ in rows.items()]
+            best_other = max(r_["C_N"] for k_, r_ in rows.items() if not k_.startswith("Atempo"))
+            atc = next(r_["C_N"] for k_, r_ in rows.items() if k_.startswith("Atempo"))
+            c2.markdown(ui.md_card(
+                "¿Gana la IA compleja?",
+                "<div class='md-sub'>Sonda · C-index</div>"
+                + ui.md_bars([(n_, r_["C_N"], n_.startswith("Atempo")) for n_, r_ in items])
+                + "<div class='md-sub' style='margin-top:12px'>VNI · C-index</div>"
+                + ui.md_bars([(n_, r_["C_R"], n_.startswith("Atempo")) for n_, r_ in items]),
+                tip="Dos modelos «caja negra» con cientos de árboles, con las mismas variables, la misma partición y las "
+                    "mismas métricas. Si ganaran por mucho, a Atempo le faltaría algo; si empatan, mejor el que se "
+                    "puede explicar variable a variable.",
+                concl=(f"Prácticamente empate (diferencia {n2(abs(best_other - atc))} en sonda). Las cajas negras no "
+                       "aportan lo bastante para renunciar a poder explicar cada pronóstico."),
+                src=f"PRO-ACT · {_rep('experimentos_proact.json')['n']['test_patients']:,} pacientes de prueba".replace(",", ".")
+                if _rep("experimentos_proact.json") else "PRO-ACT"), unsafe_allow_html=True)
 
-    st.markdown("##### Paso 2 · Recalibrar con los resultados de aquí")
-    c1, c2 = st.columns(2)
-    if c1.button("📏 Calcular recalibración", disabled=info["pacientes"] < config.RECALIBRATION_MIN_OUTCOMES,
-                 help=f"Hacen falta {config.RECALIBRATION_MIN_OUTCOMES} pacientes con seguimiento y 10 con el evento."):
-        new_model, rep = retrain.recalibrate(model, local)
-        st.session_state["recal"] = (new_model, rep)
-    if "recal" in st.session_state:
-        new_model, rep = st.session_state["recal"]
-        if "motivo" in rep:
-            st.warning(rep["motivo"])
+        c3, c4 = st.columns(2, gap="medium")
+        en = _rep("experimentos_extra_proact.json")
+        if en:
+            lab = {"ref": "LASSO (el elegido)", "EN70": "Elastic net 70 %", "EN50": "Elastic net 50 %"}
+            c3.markdown(ui.md_card(
+                "¿Mejora con elastic net?",
+                "<div class='md-sub'>Sonda · C-index (validación cruzada)</div>"
+                + ui.md_bars([(lab.get(e_["candidato"], e_["candidato"]), e_["C_N"], e_["candidato"] == "ref")
+                              for e_ in en], lo=0.8, hi=0.9, fmt="{:.3f}")
+                + "<div class='md-sub' style='margin-top:12px'>Variables que usa (sonda)</div>"
+                + ui.md_bars([(lab.get(e_["candidato"], e_["candidato"]), e_["variables_N"], e_["candidato"] == "ref")
+                              for e_ in en], lo=0, hi=25, fmt="{:.0f}"),
+                tip="Elastic net mezcla LASSO con otra penalización que conserva más variables parecidas entre sí. "
+                    "Solo se cambiaría si mejorase de forma clara (umbral fijado antes de mirar).",
+                concl="No mejora: misma precisión con más variables. Nos quedamos con el modelo más simple.",
+                src="PRO-ACT · validación cruzada"), unsafe_allow_html=True)
+        thr_tab = metrics.get("harm_ratio_table", {}).get("N")
+        if thr_tab:
+            th = pd.DataFrame(thr_tab)
+            c4.markdown(ui.md_card(
+                "¿Avisar antes o avisar menos?",
+                "<div class='md-sub'>Sonda a 6 meses · según cuánto peor es llegar tarde</div>"
+                + ui.md_bars([(f"{int(r_['relacion_danos'])}:1 → umbral {pct(r_['umbral'])}", r_["sensibilidad"],
+                               int(r_["relacion_danos"]) == int(metrics.get("harm_ratio", config.HARM_RATIO)))
+                              for _, r_ in th.iterrows()], lo=0, hi=1, fmt="{:.0%}", label_w=170),
+                tip="Cada fila es una forma de poner el umbral: cuanto peor es llegar tarde, más bajo el umbral, más "
+                    "pacientes se detectan a tiempo y más falsas alarmas. La barra es la sensibilidad (a cuántos de "
+                    "los que la necesitarán se avisa).",
+                concl=f"Por defecto {metrics.get('harm_ratio', config.HARM_RATIO):g}:1: llegar tarde a la gastrostomía "
+                      "es 4 veces peor que plantearla antes de tiempo. Detalle en «Umbrales».",
+                src="Modelo vigente" + (" · datos sintéticos" if synth else " · PRO-ACT")), unsafe_allow_html=True)
+
+    # ── Umbrales
+    with tab_thr:
+        hr = metrics.get("harm_ratio", config.HARM_RATIO)
+        thr_red = config.threshold_from_harm(hr)
+        thr_y = predict.yellow_threshold(metrics, thr_red)
+        thr_r = predict.threshold_r(metrics)
+        st.markdown(
+            "<div class='md-lead'>Avisar compensa si el riesgo <b>p ≥ 1 / (1 + N)</b>, donde <b>N</b> es cuántas veces "
+            "peor es llegar tarde que actuar antes de tiempo. "
+            + ui.info_tip("Pauker y Kassirer 1980; Vickers y Elkin 2006. Sale de comparar el beneficio de avisar a "
+                          "quien lo necesitará con el daño de avisar a quien no.") + "</div>", unsafe_allow_html=True)
+        u = st.columns(3, gap="medium")
+        u[0].markdown(ui.md_thr("#A6322D", "Sonda · plantearla", pct(thr_red),
+                                f"Llegar tarde es {hr:g} veces peor → {hr:g}:1. O ventana segura ≤ "
+                                f"{config.RED_WINDOW_MONTHS} meses."), unsafe_allow_html=True)
+        u[1].markdown(ui.md_thr("#D9A5A1", "Sonda · vigilar de cerca", pct(thr_y),
+                                f"{1 / thr_y - 1:.0f}:1, el equilibrio de Youden. O ventana ≤ "
+                                f"{config.YELLOW_WINDOW_MONTHS} meses: que no se escape nadie."), unsafe_allow_html=True)
+        u[2].markdown(ui.md_thr("#2F5D8A", "VNI · adelantar la evaluación", pct(thr_r),
+                                f"{1 / thr_r - 1:.0f}:1. Es poco invasivo y llegar tarde resta supervivencia "
+                                "(Bourke 2006)."), unsafe_allow_html=True)
+        st.markdown("<div class='md-h'>Con el umbral rojo, en los pacientes de prueba</div>", unsafe_allow_html=True)
+        a = st.columns(2, gap="medium")
+        for col, ev, name in [(a[0], "N", "Sonda a 6 meses"), (a[1], "R", "VNI a 6 meses")]:
+            r_ = metrics["at_threshold"][ev]
+            col.markdown(ui.md_stats(name, [
+                ("Detecta", pct(r_["sensibilidad"]), "de los que la necesitarán reciben aviso a tiempo"),
+                ("Aciertan", pct(r_["VPP"]), "de los avisos son de pacientes que la necesitarán"),
+                ("Tranquilidad", pct(r_["VPN"]), "de los sin aviso, de verdad no la necesitarán"),
+                ("Visitas con aviso", pct(r_["positivos_%"] / 100), "del total de visitas")]), unsafe_allow_html=True)
+        with st.expander("Ver todas las reglas comparadas"):
+            if metrics.get("umbrales"):
+                for ev, name in [("N", "Sonda"), ("R", "VNI")]:
+                    st.caption(f"{name} a 6 meses · pacientes de prueba")
+                    st.dataframe(pd.DataFrame(metrics["umbrales"][ev]["reglas"]).round(3), hide_index=True)
+            elif thr_tab:
+                st.dataframe(pd.DataFrame(thr_tab).rename(columns={
+                    "relacion_danos": "N (daños)", "umbral": "Umbral", "sensibilidad": "Detecta",
+                    "especificidad": "Especificidad", "VPP": "Aciertan", "VPN": "Tranquilidad",
+                    "positivos_%": "% visitas con aviso"}).round(3), hide_index=True)
+            if metrics.get("semaforo", {}).get("test"):
+                from pegasus import semaforo as S
+                st.caption("Semáforo completo en los pacientes de prueba (visitas sin sonda todavía)")
+                st.dataframe(S.table(metrics["semaforo"]["test"]).round(3), hide_index=True)
+
+    # ── Calibración y utilidad clínica
+    with tab_cal:
+        s1, s2 = st.columns([1, 1], gap="medium")
+        ev_sel = s1.segmented_control("Evento", ["N", "R"], default="N", key="md_ev",
+                                      format_func=lambda x: {"N": "Sonda", "R": "VNI"}[x]) or "N"
+        h_sel = s2.segmented_control("Horizonte", config.HORIZONS_MONTHS, default=6, key="md_h",
+                                     format_func=lambda x: f"{x} meses") or 6
+        g1, g2 = st.columns(2, gap="medium")
+        with g1.container(key="md_g1"):
+            st.markdown(ui.md_card_head("¿Los % se cumplen?", "Cada punto: lo que predijo frente a lo que pasó. "
+                                        "Sobre la diagonal = bien calibrado."), unsafe_allow_html=True)
+            st.plotly_chart(ui.style_fig(viz.plot_calibration(pd.DataFrame(metrics["calibration"][f"{ev_sel}_{h_sel}m"]),
+                                                              "")), config={"displayModeBar": False})
+        with g2.container(key="md_g2"):
+            st.markdown(ui.md_card_head("¿Sirve para decidir?", "Beneficio neto de usar Atempo frente a avisar a "
+                                        "todos o a nadie (curva de decisión, 6 meses)."), unsafe_allow_html=True)
+            st.plotly_chart(ui.style_fig(viz.plot_decision_curve(pd.DataFrame(metrics["decision_curve"][f"{ev_sel}_6m"]),
+                                                                 "")), config={"displayModeBar": False})
+
+    # ── Variables
+    with tab_var:
+        ev_v = st.segmented_control("Evento", ["N", "R"], default="N", key="md_ev_v",
+                                    format_func=lambda x: {"N": "Sonda", "R": "VNI"}[x]) or "N"
+        summ = pd.DataFrame(metrics["summary"])
+        with st.container(key="md_g3"):
+            st.markdown(ui.md_card_head("Qué variables usa y cuánto pesan",
+                                        "Las eligió LASSO. A la derecha de 1 suben el riesgo; a la izquierda, lo bajan."),
+                        unsafe_allow_html=True)
+            st.plotly_chart(ui.style_fig(viz.plot_forest(summ, ev_v)), config={"displayModeBar": False})
+        with st.expander("Ver la tabla (HR, intervalos y p)"):
+            st.dataframe(summ[summ["evento"] == ev_v][["descripcion", "HR", "HR_IC95_inf", "HR_IC95_sup", "p",
+                                                         "HR_por_DE"]].round(3), hide_index=True)
+
+    # ── Equidad
+    with tab_eq:
+        if metrics.get("subgroups"):
+            st.markdown("<div class='md-lead'>¿Funciona igual en todos? Mismas métricas por sexo, edad e inicio, en los "
+                        f"pacientes de prueba. Sin cifra si hay menos de {E.MIN_SUBGROUP_EVENTS} eventos; si un "
+                        "subgrupo va peor, baja el nivel de confianza de su ficha.</div>", unsafe_allow_html=True)
+            sg = E.subgroup_table(metrics["subgroups"])
+            q1, q2 = st.columns(2, gap="medium")
+            for col, ev, name, overall in [(q1, "N", "Sonda", cN), (q2, "R", "VNI", cR)]:
+                rows_ = [(r_["Subgrupo"], r_[f"C-index {ev}"], False) for _, r_ in sg.iterrows()
+                         if pd.notna(r_[f"C-index {ev}"])]
+                worst = min(rows_, key=lambda x: x[1]) if rows_ else None
+                col.markdown(ui.md_card(
+                    f"{name} · C-index por subgrupo",
+                    ui.md_bars([("Todos", overall, True)] + rows_),
+                    tip="Mismo C-index que arriba, calculado solo dentro de cada grupo. Lo importante es que ningún "
+                        "grupo quede muy por debajo del total.",
+                    concl=(f"El más bajo: <b>{ui.esc(worst[0])}</b> ({n2(worst[1])}). "
+                           + ("Diferencia pequeña con el total." if overall - worst[1] < 0.05 else
+                              "Se nota: en ese grupo la ficha muestra menos confianza.")) if worst else None,
+                    src="Pacientes de prueba"), unsafe_allow_html=True)
+            with st.expander("Ver la tabla completa (pacientes, eventos y calibración)"):
+                st.dataframe(sg, hide_index=True, width="stretch", column_config={
+                    c_: st.column_config.NumberColumn(c_, format="%.2f") for c_ in sg.columns
+                    if c_.startswith(("C-index", "Pendiente"))})
         else:
-            st.dataframe(_cal_table(rep), hide_index=True)
-            st.caption("«Después» medido con validación cruzada por paciente: cada uno, recalibrado sin sus datos.")
-        if new_model is not None and c2.button("✅ Aplicar recalibración (aprobación humana)"):
-            m2 = {**metrics, "local_recalibration": {k: {kk: vv for kk, vv in v.items() if kk != "corrección"}
-                                                    for k, v in rep.items() if isinstance(v, dict)}}
-            v = registry.save_version(new_model, m2, {**meta, "origin": "app (recalibración local)",
-                                                      "app_patients": info["pacientes"]})
-            registry.promote(v)
-            n = predict.predict_all(conn, get_bundle(v))
-            del st.session_state["recal"]
-            st.success(f"{v} es el modelo vigente (recalibrado). Recalculados {n} pacientes.")
-            st.rerun()
+            st.info("Este modelo no trae el análisis por subgrupos.")
 
-    st.markdown("##### Paso 3 · Reentrenar un candidato")
-    b1, b2, b3 = st.columns(3)
-    if b1.button("🧪 Entrenar candidato con los datos nuevos"):
-        with st.spinner("Reentrenando con la misma receta que el modelo vigente (puede tardar unos minutos)…"):
-            src = metrics.get("data_source", "synthetic")
-            base_lm = retrain.landmarks_for_source(src)
-            cand, cm = retrain.train_candidate(base_lm, local, src, active_model=model, active_metrics=metrics,
-                                               active_meta=meta, n_jobs=4)
-            v = registry.save_version(cand, cm, {**meta, "data_source": src, "origin": "app (reentreno)",
-                                                 "app_patients": info["pacientes"]})
-        ok, msg = retrain.passes_quality_gate(cm, metrics)
-        st.session_state["candidate"] = (v, ok, msg, cm.get("local", {}))
-    if "candidate" in st.session_state:
-        v, ok, msg, loc = st.session_state["candidate"]
-        (st.success if ok else st.error)(f"Candidato {v}: {msg}")
-        if "candidato" in loc:
-            st.dataframe(pd.DataFrame([{"modelo": name, "pacientes del hospital apartados": loc["pacientes_prueba"],
-                                        "C sonda": r["N"]["C"], "C VNI": r["R"]["C"],
-                                        "IPA sonda": r["N"]["IPA"], "IPA VNI": r["R"]["IPA"]}
-                                       for name, r in [("vigente", loc["vigente"]), ("candidato", loc["candidato"])]]).round(3),
-                         hide_index=True)
-        st.caption("La banda de incertidumbre (50 modelos) del candidato se recalcula fuera de la app.")
-        if ok and b2.button(f"✅ Promover {v} (aprobación humana)"):
-            registry.promote(v)
-            n = predict.predict_all(conn, get_bundle(v))
-            del st.session_state["candidate"]
-            st.success(f"{v} es el modelo vigente. Recalculados {n} pacientes.")
-            st.rerun()
-    if b3.button("↩️ Volver a la versión anterior"):
-        r = registry.rollback()
-        if r:
-            predict.predict_all(conn, get_bundle(r))
-            st.rerun()
-        else:
-            st.info("No hay ninguna versión anterior.")
+    # ── Cómo aprende
+    with tab_learn:
+        l = st.columns(3, gap="medium")
+        l[0].markdown(ui.md_step("1", "En cada visita", "Automático",
+                                 "El pronóstico se recalcula con toda la historia del paciente."), unsafe_allow_html=True)
+        l[1].markdown(ui.md_step("2", "Recalibrar", "Con los resultados de aquí",
+                                 "Ajusta los números para que «20 %» sea 20 de cada 100 en este hospital. No cambia el "
+                                 "orden de los pacientes ni las explicaciones."), unsafe_allow_html=True)
+        l[2].markdown(ui.md_step("3", "Reentrenar", "Necesita PRO-ACT en este ordenador",
+                                 "Un candidato con la misma receta que el vigente, con los datos base y los de aquí."),
+                      unsafe_allow_html=True)
+        st.markdown("<div class='md-note'><b>Nada cambia solo.</b> Cada cambio pasa una puerta de calidad y necesita "
+                    "aprobación humana; siempre se puede volver atrás. <b>Sin profecía autocumplida:</b> si Atempo avisa "
+                    "y por eso se adelanta la gastrostomía, esa fecha refleja nuestra decisión, no cuándo la necesitaba "
+                    "el paciente. Para aprender, la sonda y la VNI se definen por criterios clínicos; si la intervención "
+                    "llegó antes, el paciente cuenta como «seguido hasta ese día».</div>", unsafe_allow_html=True)
+
+        local = retrain.collect_training_data(conn)
+        info = retrain.local_summary(local)
+        early = info["decisiones_tempranas"]
+        st.markdown("<div class='md-h'>Pacientes de este hospital</div>", unsafe_allow_html=True)
+        k = st.columns(4, gap="medium")
+        k[0].markdown(ui.md_tile("Con seguimiento", str(info["pacientes"]), None, None), unsafe_allow_html=True)
+        k[1].markdown(ui.md_tile("Con criterios de sonda", str(info["eventos_N"]), None, None), unsafe_allow_html=True)
+        k[2].markdown(ui.md_tile("Con criterios de VNI", str(info["eventos_R"]), None, None), unsafe_allow_html=True)
+        k[3].markdown(ui.md_tile("Intervenciones tempranas", str(sum(early.values()) if early else 0), None,
+                                 "Sonda o VNI puestas antes de cumplir criterios clínicos. Se censuran en esa fecha: "
+                                 "no cuentan como evento."), unsafe_allow_html=True)
+        drift = retrain.detect_drift(metrics.get("train_feature_stats", {}), retrain.app_landmarks(conn))
+        if len(drift):
+            with st.expander("¿Se parecen mis pacientes a los de entrenamiento?"):
+                st.dataframe(drift.round(2), hide_index=True)
+                st.caption("Diferencia de medias estandarizada; |d| > 0,5 = se parecen poco → recalibrar cobra importancia.")
+
+        def _cal_table(rep):
+            rows = []
+            for ev, r in rep.items():
+                if not isinstance(r, dict):
+                    continue
+                row = {"evento": {"N": "Sonda", "R": "VNI"}.get(ev, ev), "¿se corrige?": r.get("aplicado"),
+                       "motivo": r.get("motivo", "")}
+                for when, key in [("antes", "antes"), ("después", "después (validación cruzada)")]:
+                    if key in r:
+                        row[f"riesgo medio {when}"] = f"{100 * r[key]['predicho_6m']:.1f} %"
+                        row[f"pendiente {when}"] = round(r[key]["pendiente"], 2)
+                        row["observado"] = f"{100 * r[key]['observado_6m']:.1f} %"
+                rows.append(row)
+            return pd.DataFrame(rows)
+
+        p1, p2 = st.columns(2, gap="medium")
+        with p1.container(key="md_recal"):
+            st.markdown(ui.md_card_head("Recalibrar", f"Con {config.RECALIBRATION_MIN_OUTCOMES} pacientes seguidos y 10 "
+                                        "con el evento."), unsafe_allow_html=True)
+            c1, c2 = st.columns(2)
+            if c1.button("Calcular recalibración", icon=":material/tune:", width="stretch",
+                         disabled=info["pacientes"] < config.RECALIBRATION_MIN_OUTCOMES):
+                new_model, rep = retrain.recalibrate(model, local)
+                st.session_state["recal"] = (new_model, rep)
+            if "recal" in st.session_state:
+                new_model, rep = st.session_state["recal"]
+                if "motivo" in rep:
+                    st.warning(rep["motivo"])
+                else:
+                    st.dataframe(_cal_table(rep), hide_index=True)
+                    st.caption("«Después» medido con validación cruzada por paciente: cada uno, recalibrado sin sus datos.")
+                if new_model is not None and c2.button("Aplicar (aprobación humana)", icon=":material/check:",
+                                                       type="primary", width="stretch"):
+                    m2 = {**metrics, "local_recalibration": {k_: {kk: vv for kk, vv in v_.items() if kk != "corrección"}
+                                                            for k_, v_ in rep.items() if isinstance(v_, dict)}}
+                    v = registry.save_version(new_model, m2, {**meta, "origin": "app (recalibración local)",
+                                                              "app_patients": info["pacientes"]})
+                    registry.promote(v)
+                    n = predict.predict_all(conn, get_bundle(v))
+                    del st.session_state["recal"]
+                    st.success(f"{v} es el modelo vigente (recalibrado). Recalculados {n} pacientes.")
+                    st.rerun()
+        with p2.container(key="md_retrain"):
+            st.markdown(ui.md_card_head("Reentrenar", "Tarda unos minutos; se compara con el vigente."),
+                        unsafe_allow_html=True)
+            b1, b2 = st.columns(2)
+            if b1.button("Entrenar candidato", icon=":material/model_training:", width="stretch"):
+                with st.spinner("Reentrenando con la misma receta que el modelo vigente…"):
+                    src = metrics.get("data_source", "synthetic")
+                    base_lm = retrain.landmarks_for_source(src)
+                    cand, cm = retrain.train_candidate(base_lm, local, src, active_model=model, active_metrics=metrics,
+                                                       active_meta=meta, n_jobs=4)
+                    v = registry.save_version(cand, cm, {**meta, "data_source": src, "origin": "app (reentreno)",
+                                                         "app_patients": info["pacientes"]})
+                ok, msg = retrain.passes_quality_gate(cm, metrics)
+                st.session_state["candidate"] = (v, ok, msg, cm.get("local", {}))
+            if "candidate" in st.session_state:
+                v, ok, msg, loc = st.session_state["candidate"]
+                (st.success if ok else st.error)(f"Candidato {v}: {msg}")
+                if "candidato" in loc:
+                    st.dataframe(pd.DataFrame([{"modelo": name, "pacientes del hospital apartados": loc["pacientes_prueba"],
+                                                "C sonda": r["N"]["C"], "C VNI": r["R"]["C"],
+                                                "IPA sonda": r["N"]["IPA"], "IPA VNI": r["R"]["IPA"]}
+                                               for name, r in [("vigente", loc["vigente"]), ("candidato", loc["candidato"])]]
+                                              ).round(3), hide_index=True)
+                st.caption("La banda de incertidumbre (50 modelos) del candidato se recalcula fuera de la app.")
+                if ok and b2.button(f"Promover {v}", icon=":material/check:", type="primary", width="stretch"):
+                    registry.promote(v)
+                    n = predict.predict_all(conn, get_bundle(v))
+                    del st.session_state["candidate"]
+                    st.success(f"{v} es el modelo vigente. Recalculados {n} pacientes.")
+                    st.rerun()
+
+        st.markdown("<div class='md-h'>Versiones</div>", unsafe_allow_html=True)
+        vers = pd.DataFrame(registry.list_versions())
+        vt = vers[["version", "status", "created_at", "data_source", "origin", "c_index_N", "c_index_R"]].rename(columns={
+            "version": "Versión", "status": "Estado", "created_at": "Creada", "data_source": "Datos", "origin": "Origen",
+            "c_index_N": "C-index sonda", "c_index_R": "C-index VNI"})
+        vt["Estado"] = vt["Estado"].map({"active": "Vigente", "candidate": "Candidata", "retired": "Retirada"}).fillna(vt["Estado"])
+        vt["Creada"] = vt["Creada"].astype(str).str.replace("T", " ").str[:16]
+        vt["Datos"] = vt["Datos"].map({"synthetic": "Sintéticos", "proact": "PRO-ACT", "raw": "PRO-ACT"}).fillna(vt["Datos"])
+        st.dataframe(vt, hide_index=True, width="stretch", column_config={
+            "C-index sonda": st.column_config.NumberColumn(format="%.3f"),
+            "C-index VNI": st.column_config.NumberColumn(format="%.3f")})
+        if st.button("Volver a la versión anterior", icon=":material/undo:", type="tertiary", key="md_rollback"):
+            r = registry.rollback()
+            if r:
+                predict.predict_all(conn, get_bundle(r))
+                st.rerun()
+            else:
+                st.info("No hay ninguna versión anterior.")

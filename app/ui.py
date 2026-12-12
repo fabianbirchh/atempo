@@ -551,6 +551,71 @@ div.dl-row:not(.pl-head):hover { background:#F8FAFC; }
   margin-right:3px; vertical-align:1px; }
 .mc-leg { font-size:.7rem; color:#94A3B8; margin-top:6px; }
 /* Nueva visita */
+/* Página «Modelo» */
+.md-ver { display:flex; gap:10px; align-items:flex-start; background:#fff; border:1px solid #E8EBF0; border-radius:14px;
+  padding:12px 16px; margin-bottom:6px; }
+.md-ver-dot { width:8px; height:8px; border-radius:50%; background:#2E9E6B; margin-top:6px; flex:none;
+  box-shadow:0 0 0 4px rgba(46,158,107,.15); }
+.md-ver b { display:block; font-size:.88rem; color:#0F172A; }
+.md-ver span { font-size:.78rem; color:#64748B; }
+.md-warn { background:#FBF6EC; border-radius:14px; padding:11px 16px; font-size:.86rem; color:#7A5A1E; margin:4px 0 14px; }
+.md-warn b { color:#5C4313; }
+.md-tile { background:#fff; border:1px solid #E8EBF0; border-radius:18px; padding:18px 20px; height:100%; }
+.md-tl { display:flex; align-items:center; gap:6px; font-size:.8rem; font-weight:600; color:#475569; }
+.md-tv { font:700 2rem/1.1 'Plus Jakarta Sans',Inter,sans-serif; color:#0F172A; letter-spacing:-.02em; margin:8px 0 6px; }
+.md-ts { font-size:.82rem; color:#64748B; line-height:1.45; }
+.md-card { background:#fff; border:1px solid #E8EBF0; border-radius:18px; padding:20px 22px; margin-bottom:16px;
+  display:flex; flex-direction:column; height:calc(100% - 16px); box-sizing:border-box; }
+.md-card .md-concl { margin-top:auto; }
+.md-card .md-sub + .md-bar, .md-card .md-ch + .md-sub { margin-top:0; }
+/* tarjetas de una misma fila, igual de altas */
+[data-testid="stColumn"]:has(.md-card, .md-tile) > [data-testid="stVerticalBlock"],
+[data-testid="stColumn"]:has(.md-card, .md-tile) [data-testid="stElementContainer"]:has(.md-card, .md-tile),
+[data-testid="stColumn"]:has(.md-card, .md-tile) [data-testid="stMarkdown"]:has(.md-card, .md-tile),
+[data-testid="stColumn"]:has(.md-card, .md-tile) [data-testid="stMarkdownContainer"]:has(.md-card, .md-tile) { height:100%; }
+.md-tile { box-sizing:border-box; }
+.md-ch { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 10px; margin-bottom:10px; }
+.md-ch .md-t { display:flex; align-items:center; gap:6px; margin:0; padding:0;
+  font:650 1.02rem/1.3 'Plus Jakarta Sans',Inter,sans-serif; color:#0F172A; letter-spacing:-.01em; }
+.md-src { font-size:.72rem; color:#94A3B8; white-space:nowrap; }
+.md-sub { font-size:.74rem; font-weight:600; color:#94A3B8; text-transform:uppercase; letter-spacing:.05em; margin-bottom:6px; }
+.md-bar { display:grid; grid-template-columns:minmax(120px, 42%) 1fr 52px; gap:12px; align-items:center; padding:5px 0;
+  font-size:.86rem; color:#475569; }
+.md-bar i { display:block; height:8px; border-radius:999px; background:#F1F5F9; overflow:hidden; }
+.md-bar i b { display:block; height:100%; border-radius:999px; background:#CBD5E1; }
+.md-bar em { font-style:normal; font-variant-numeric:tabular-nums; text-align:right; font-weight:600; color:#475569; }
+.md-bar.hl span, .md-bar.hl em { color:#0F172A; font-weight:650; }
+.md-bar.hl i b { background:#A6322D; }
+.md-concl { font-size:.86rem; color:#334155; line-height:1.5; padding-top:12px; border-top:1px solid #F1F5F9; }
+.md-card .md-concl { margin-top:auto; } .md-card > .md-bar:last-of-type { margin-bottom:14px; }
+.md-desc { font-size:.84rem; color:#64748B; line-height:1.45; margin:-4px 0 8px; }
+.md-lead { font-size:.92rem; color:#475569; line-height:1.55; margin:4px 0 14px; }
+.md-h { font:650 1rem/1.3 'Plus Jakarta Sans',Inter,sans-serif; color:#0F172A; margin:22px 0 10px; }
+.md-stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; }
+.md-stats b { display:block; font:700 1.35rem/1.1 'Plus Jakarta Sans',Inter,sans-serif; color:#0F172A; }
+.md-stats span { display:block; font-size:.8rem; font-weight:600; color:#475569; margin-top:4px; }
+.md-stats small { display:block; font-size:.74rem; color:#94A3B8; line-height:1.35; margin-top:2px; }
+.md-step { position:relative; }
+.md-stn { width:26px; height:26px; border-radius:8px; background:#FBEFEE; color:#A6322D; font-weight:700; font-size:.82rem;
+  display:flex; align-items:center; justify-content:center; margin-bottom:10px; }
+.md-tag { margin-left:auto; font-size:.68rem; font-weight:600; color:#2F5D8A; background:#EEF3F8; border-radius:999px; padding:2px 8px; }
+.md-step .md-tl { font-size:.95rem; color:#0F172A; margin-bottom:6px; }
+.md-note { background:#F3F6FA; border-radius:14px; padding:13px 18px; font-size:.86rem; color:#475569; line-height:1.55; margin:16px 0 4px; }
+.md-note b { color:#0F172A; }
+.st-key-md_g1, .st-key-md_g2, .st-key-md_g3, .st-key-md_recal, .st-key-md_retrain { background:#fff; border:1px solid #E8EBF0;
+  border-radius:18px; padding:20px 22px; }
+/* la «i» con su explicación */
+.mi { position:relative; display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px;
+  border-radius:50%; border:1px solid #CBD5E1; color:#94A3B8; font:italic 600 .62rem/1 Georgia,serif; cursor:help;
+  flex:none; vertical-align:middle; }
+.mi:hover, .mi:focus { border-color:#A6322D; color:#A6322D; outline:none; }
+.mi-t { visibility:hidden; opacity:0; position:absolute; z-index:50; left:50%; bottom:calc(100% + 8px); transform:translateX(-50%);
+  width:260px; background:#0F172A; color:#F8FAFC; font:400 .78rem/1.45 Inter,sans-serif; font-style:normal; text-transform:none;
+  letter-spacing:0; border-radius:10px; padding:10px 12px; box-shadow:0 12px 30px -12px rgba(15,23,42,.5);
+  transition:opacity .15s ease; pointer-events:none; text-align:left; }
+.mi:hover .mi-t, .mi:focus .mi-t { visibility:visible; opacity:1; }
+[data-testid="stMarkdownContainer"]:has(.mi) { overflow:visible !important; }
+
 /* Nueva visita: el formulario (una columna centrada, tarjetas limpias, barra fija abajo) */
 .st-key-nv_form { max-width:860px; width:100%; margin:0 auto; }
 .st-key-nv_pac, .st-key-nv_datos, .st-key-nv_als { background:#fff; border:1px solid #E8EBF0; border-radius:18px;
@@ -837,3 +902,52 @@ def fvc_risk_card(fvc) -> str:
             f'<div class="pg-kpi-sub" style="margin-bottom:10px">FVC actual {esc(val)}</div>'
             f'<div style="display:flex;gap:4px;margin-bottom:10px">{scale}</div>'
             f'<div class="pg-note">{esc(text)}</div>')
+
+
+# ── Página «Modelo»: tarjetas, barras de comparación y la «i» con su explicación ──
+def info_tip(text: str) -> str:
+    """Una «i» pequeña: al pasar el ratón (o tocarla) explica el dato en una frase."""
+    return f'<span class="mi" tabindex="0">i<span class="mi-t">{esc(text)}</span></span>'
+
+
+def md_tile(label: str, value: str, sub: str | None, tip: str | None) -> str:
+    return (f'<div class="md-tile"><div class="md-tl">{esc(label)}{info_tip(tip) if tip else ""}</div>'
+            f'<div class="md-tv">{esc(value)}</div>' + (f'<div class="md-ts">{esc(sub)}</div>' if sub else "") + "</div>")
+
+
+def md_bars(rows, lo=0.5, hi=1.0, fmt="{:.2f}", label_w=None) -> str:
+    """Barras horizontales: (nombre, valor, destacado). La escala va de lo a hi."""
+    out = []
+    for name, val, hl in rows:
+        w = max(0.0, min(1.0, (val - lo) / (hi - lo))) * 100
+        txt = fmt.format(val).replace(".", ",") if "%" not in fmt else fmt.format(val).replace(".", ",").replace("%", " %")
+        style = f' style="grid-template-columns:{label_w}px 1fr 52px"' if label_w else ""
+        out.append(f'<div class="md-bar{" hl" if hl else ""}"{style}><span>{esc(name)}</span>'
+                   f'<i><b style="width:{w:.1f}%"></b></i><em>{txt}</em></div>')
+    return "".join(out)
+
+
+def md_card(title: str, body: str, tip: str | None = None, concl: str | None = None, src: str | None = None) -> str:
+    return (f'<div class="md-card"><div class="md-ch"><div class="md-t">{esc(title)}{info_tip(tip) if tip else ""}</div>'
+            + (f'<span class="md-src">{esc(src)}</span>' if src else "") + f'</div>{body}'
+            + (f'<div class="md-concl">{concl}</div>' if concl else "") + "</div>")
+
+
+def md_card_head(title: str, sub: str) -> str:
+    return f'<div class="md-ch"><div class="md-t">{esc(title)}</div></div><div class="md-desc">{esc(sub)}</div>'
+
+
+def md_thr(color: str, title: str, value: str, sub: str) -> str:
+    return (f'<div class="md-tile md-thr"><div class="md-tl">'
+            f'<span class="pg-dot" style="background:{color}"></span>{esc(title)}</div>'
+            f'<div class="md-tv">{esc(value)}</div><div class="md-ts">{esc(sub)}</div></div>')
+
+
+def md_stats(title: str, items) -> str:
+    cells = "".join(f'<div><b>{esc(v)}</b><span>{esc(k)}</span><small>{esc(s)}</small></div>' for k, v, s in items)
+    return f'<div class="md-card"><div class="md-ch"><div class="md-t">{esc(title)}</div></div><div class="md-stats">{cells}</div></div>'
+
+
+def md_step(n: str, title: str, tag: str, text: str) -> str:
+    return (f'<div class="md-tile md-step"><div class="md-stn">{esc(n)}</div><div class="md-tl">{esc(title)}'
+            f'<span class="md-tag">{esc(tag)}</span></div><div class="md-ts">{esc(text)}</div></div>')

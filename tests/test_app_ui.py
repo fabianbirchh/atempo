@@ -215,3 +215,13 @@ def test_nueva_visita_paciente_nuevo_muestra_sus_datos():
     btn(at, "Crear paciente").click().run()
     ok(at)
     assert at.session_state["page"] == "Ficha"                     # alta + primera visita y abre su ficha
+
+
+def test_pagina_modelo_y_su_boton():
+    at = fresh("Pacientes")
+    at.run()
+    btn(at, "Modelo").click().run()                                 # botón arriba a la derecha
+    ok(at)
+    txt = " ".join(m.value for m in at.markdown)
+    assert "El modelo" in txt and "¿Mejor que lo publicado?" in txt  # comparaciones con su «i»
+    assert "Pacientes de este hospital" in txt                       # «Cómo aprende»
