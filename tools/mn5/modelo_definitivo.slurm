@@ -3,6 +3,7 @@
 #
 #   cd ~/pegasus && sbatch code/tools/mn5/modelo_definitivo.slurm
 #   tail -f runs/slurm_def_<job>.out
+#   sbatch code/tools/mn5/modelo_definitivo.slurm --resume $HOME/pegasus/runs/def_<job>/reports/experimentos_raw_parcial.json
 #
 # tools/experiments.py reparte ~250 ajustes de Cox entre los núcleos del nodo (joblib),
 # decide con validación cruzada, evalúa una vez en prueba con bootstrap y guarda el modelo.
@@ -26,6 +27,6 @@ mkdir -p "$WORK/reports"
 cd "$WORK"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONUNBUFFERED=1
 echo "▶ Modelo definitivo · $(hostname) · $(date)"
-"$BASE/.venv/bin/python" tools/experiments.py --data raw --jobs $((SLURM_CPUS_PER_TASK - 4)) 2>&1 \
+"$BASE/.venv/bin/python" tools/experiments.py --data raw --jobs $((SLURM_CPUS_PER_TASK - 4)) "$@" 2>&1 \
   | grep --line-buffered -v "Parallel(n_jobs\|Done .* tasks"
 echo "✔ $(date)"

@@ -70,9 +70,12 @@ def _censoring_km(time: np.ndarray, status: np.ndarray):
 
 # ── Discriminación ────────────────────────────────────────────────────
 def c_index(df_test: pd.DataFrame, risk: pd.Series, event: str) -> float:
-    """C-index de Harrell para la causa `event` (la muerte cuenta como censura)."""
+    """C-index de Harrell para la causa `event` (la muerte cuenta como censura).
+    Las filas sin predicción (p. ej. Lizio cuando faltan sus variables) no cuentan."""
     m, t, s = _ts(df_test, event)
-    return float(concordance_index(t, -np.asarray(risk)[m.to_numpy()], s == 1))
+    r = np.asarray(risk, float)[m.to_numpy()]
+    ok = ~np.isnan(r)
+    return float(concordance_index(t[ok], -r[ok], s[ok] == 1))
 
 
 def auc_at_horizon(df_test: pd.DataFrame, p: pd.Series, event: str, horizon_months: int,

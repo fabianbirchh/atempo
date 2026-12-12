@@ -204,6 +204,8 @@ def main() -> None:
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--boot", type=int, default=200)
     ap.add_argument("--quick", action="store_true", help="rejilla y bootstrap reducidos (prueba)")
+    ap.add_argument("--resume", default=None,
+                    help="experimentos_<data>_parcial.json de un trabajo cortado: no repite las fases 1 y 2")
     args = ap.parse_args()
     grid = (0.005, 0.05) if args.quick else M.PENALIZER_GRID
     folds = 3 if args.quick else args.folds
@@ -228,29 +230,49 @@ def main() -> None:
                    "test_patients": int(test["subject_id"].nunique()),
                    "train_rows": int(len(train)), "test_rows": int(len(test))}
 
+    prev = json.loads(Path(args.resume).read_text()) if args.resume else None
+    if prev:
+        log(f"Retomando las fases 1 y 2 de {args.resume}")
+
     # 1 · Fase 1: cada cambio por separado
     stage1 = [""] + list(COMPONENTS)
-    log(f"Fase 1 · {len(stage1)} variantes × {len(grid)} penalizaciones × {folds} pliegues…")
-    cv1 = cv_table(run_cv(main_path, stage1, grid, folds, args.jobs))
-    ref = cv1[cv1["spec"] == ""].iloc[0]
-    kept, decisions = [], []
-    for _, r in cv1[cv1["spec"] != ""].iterrows():
-        ok, why = improves(r, ref)
-        decisions.append({"cambio": r["spec"], "decision_docs15": COMPONENTS[r["spec"]][2],
-                          "descripcion": COMPONENTS[r["spec"]][1], "se_queda": ok, "motivo": why})
-        if ok:
-            kept.append(r["spec"])
-    log("Fase 1 · se quedan:", kept or "ninguno")
-    result["stage1"] = cv1.to_dict("records")
-    result["stage1_decisions"] = decisions
-    _dump(result, out_dir / f"experimentos_{args.data}_parcial.json")   # por si se corta el trabajo
-    log("\n" + cv1[["nombre", "c_N", "c_R", "ipa_N", "ipa_R", "n_vars", "pen_best", "fit_seconds"]]
-        .round(3).to_string(index=False))
+    if prev:
+        cv1 = pd.DataFrame(prev["stage1"])
+        decisions = prev["stage1_decisions"]
+        kept = [d["cambio"] for d in decisions if d["se_queda"]]
+        result.update(stage1=prev["stage1"], stage1_decisions=decisions)
+    else:
+        cv1, kept, decisions = None, None, None
+    if cv1 is None:
+        log(f"Fase 1 · {len(stage1)} variantes × {len(grid)} penalizaciones × {folds} pliegues…")
+        cv1 = cv_table(run_cv(main_path, stage1, grid, folds, args.jobs))
+        ref = cv1[cv1["spec"] == ""].iloc[0]
+        kept, decisions = [], []
+        for _, r in cv1[cv1["spec"] != ""].iterrows():
+            ok, why = improves(r, ref)
+            decisions.append({"cambio": r["spec"], "decision_docs15": COMPONENTS[r["spec"]][2],
+                              "descripcion": COMPONENTS[r["spec"]][1], "se_queda": ok, "motivo": why})
+            if ok:
+                kept.append(r["spec"])
+        log("Fase 1 · se quedan:", kept or "ninguno")
+        result["stage1"] = cv1.to_dict("records")
+        result["stage1_decisions"] = decisions
+        _dump(result, out_dir / f"experimentos_{args.data}_parcial.json")   # por si se corta el trabajo
+        log("\n" + cv1[["nombre", "c_N", "c_R", "ipa_N", "ipa_R", "n_vars", "pen_best", "fit_seconds"]]
+            .round(3).to_string(index=False))
 
     # 2 · Fase 2: combinar lo que se queda y comprobar que cada pieza sigue sumando
     final_codes = "".join(kept)
     cv2 = pd.DataFrame()
-    if len(kept) >= 2:
+    if prev and prev.get("stage2"):
+        cv2 = pd.DataFrame(prev["stage2"])
+        result["stage2"] = prev["stage2"]
+        cmb = cv2.iloc[0]
+        simpler = cv2[(cv2["spec"] != cmb["spec"]) & (cv2["c_mean"] >= cmb["c_mean"] - 0.001)
+                      & ((cv2["ipa_N"] + cv2["ipa_R"]) / 2 >= (cmb["ipa_N"] + cmb["ipa_R"]) / 2 - 0.002)]
+        final_codes = (simpler.loc[simpler["c_mean"].idxmax(), "spec"] if len(simpler)
+                       else cv2.loc[cv2["c_mean"].idxmax(), "spec"])
+    elif len(kept) >= 2:
         combo = "".join(kept)
         loo = ["".join(k for k in kept if k != drop) for drop in kept]
         log(f"Fase 2 · combinación {name_of(combo)} y {len(loo)} variantes quitando una pieza…")
@@ -274,6 +296,7 @@ def main() -> None:
     tests = Parallel(n_jobs=min(args.jobs, len(allcv)))(
         delayed(test_task)(main_path, r["spec"], r["pen_best"]) for _, r in allcv.iterrows())
     result["test_all"] = tests
+    _dump(result, out_dir / f"experimentos_{args.data}_parcial.json")
 
     # 4 · Modelo final: penalización 1 EE, todo el entrenamiento, prueba una vez
     fin = allcv[allcv["spec"] == final_codes].iloc[0]
