@@ -1,4 +1,4 @@
-"""¿Dónde poner el rojo y el amarillo para que el aviso llegue A TIEMPO? (docs/15 · M34)
+"""¿Dónde poner el rojo y el amarillo para que el aviso llegue A TIEMPO? (docs/15 · M36)
 
 Hasta ahora los umbrales se medían con «¿necesitará sonda en 6 meses?» y por VISITA. Pero el
 objetivo de Atempo es que el aviso llegue **mientras la gastrostomía aún es segura (FVC ≥ 50 %)**, y
@@ -10,7 +10,7 @@ la decisión se toma por PACIENTE. Aquí se recorre cada umbral posible y, por p
   · coste        : % de pacientes que reciben algún aviso, y de esos avisos cuántos acaban en sonda en
                    12 meses (avisos por cada sonda = 1 / VPP)
 
-Las reglas son las MISMAS que el semáforo de la app (`semaforo.lights`): rojo = riesgo de sonda a 6 m ≥
+Las reglas son las MISMAS que el nivel de alerta de la app (`semaforo.lights`): rojo = riesgo de sonda a 6 m ≥
 umbral rojo o ventana segura ≤ 3 meses; amarillo = riesgo ≥ umbral amarillo o ventana ≤ 6 meses.
 
 Cómo se elige (siempre con predicciones FUERA DE PLIEGUE del entrenamiento, recalibradas como el
@@ -18,7 +18,7 @@ modelo; la prueba solo se usa para medir una vez):
 
   1. Rojo «óptimo» para cada relación de daños N:1 (N = cuánto peor es llegar tarde que avisar de más):
      el umbral que maximiza el beneficio neto POR PACIENTE
-        BN = (avisos a tiempo − avisos que no acaban en sonda en 12 m × 1/N) / pacientes
+        BN = (avisos a tiempo − avisos a quien no llega a necesitar sonda × 1/N) / pacientes
      y se compara con el de la fórmula 1/(1+N), que hoy usa la app.
   2. Amarillo: el umbral más alto (y nunca por encima del rojo 4:1) con el que rojo + amarillo avisa
      a tiempo al ≥ 90 % de los que se pueden avisar a tiempo (el techo es lo que se consigue
@@ -96,7 +96,11 @@ def patient_matrix(df: pd.DataFrame, comp: pd.DataFrame, wcut: float) -> dict:
     alert_day = np.full((n, k), np.nan)
     fvc_alert = np.full((n, k), np.nan)
     for i, (_, g) in enumerate(pats):
-        um, day, fvc = g["umax"].to_numpy(), g["day"].to_numpy(float), g["fvc_last"].to_numpy(float)
+        # FVC en el aviso: la última conocida; si no hay, la SIGUIENTE medida (la FVC en ELA no sube: si
+        # después era ≥ 50 %, en el aviso también). Sin esto, avisar antes podía contar como «no a tiempo»
+        # solo porque esa visita no tenía espirometría. Sin ninguna FVC posterior: desconocida (no cuenta).
+        fvc_s = g["fvc_last"].astype(float)
+        um, day, fvc = g["umax"].to_numpy(), g["day"].to_numpy(float), fvc_s.fillna(fvc_s.bfill()).to_numpy(float)
         # primera visita con umax ≥ u, para cada u (umax acumulado → búsqueda)
         cm = np.maximum.accumulate(um)
         j = np.searchsorted(cm, GRID, side="left")
@@ -117,9 +121,15 @@ def patient_matrix(df: pd.DataFrame, comp: pd.DataFrame, wcut: float) -> dict:
     ev12 = alerted & ~np.isnan(nday)[:, None] & (nday[:, None] - alert_day <= HORIZON_PPV_DAYS)
     died = alerted & ~ev12 & ~np.isnan(dd)[:, None] & (dd[:, None] - alert_day <= HORIZON_PPV_DAYS)
     known = ev12 | died | (alerted & (ld[:, None] - alert_day >= HORIZON_PPV_DAYS))
+    # Falsa alarma (para el beneficio neto) = aviso a quien NO llega a necesitar la sonda en todo el
+    # seguimiento conocido. Quien la necesita más de 12 meses después NO cuenta como falsa alarma: si no,
+    # se contaría como acierto y fallo a la vez y se castigaría avisar pronto (el umbral óptimo no bajaría
+    # al subir la relación de daños).
+    never = np.isnan(nday)[:, None]
+    fp = alerted & never & (died | (ld[:, None] - alert_day >= HORIZON_PPV_DAYS))
     return {"ids": ids, "event": event, "alerted": alerted, "useful": useful, "timely": timely,
             "lead": np.where(useful, lead, np.nan), "fvc_alert": fvc_alert, "ev12": ev12, "died": died,
-            "fp": known & ~ev12, "known": known, "bulbar": info["bulbar"].to_numpy(float)}
+            "fp": fp, "known": known, "bulbar": info["bulbar"].to_numpy(float)}
 
 
 def curve(M: dict, w: np.ndarray | None = None) -> pd.DataFrame:
@@ -270,12 +280,13 @@ def main() -> None:
     L = [f"# ¿Dónde poner el rojo y el amarillo para avisar A TIEMPO? · modelo {label} · {tag}", "",
          f"![Umbrales a tiempo](figures/{fig_path.name})", "",
          "Por **paciente** (no por visita). **A tiempo** = primer aviso ≥ 1 mes antes de la sonda y con la FVC ≥ 50 % "
-         "(guías). Mismas reglas que el semáforo de la app (rojo: riesgo ≥ umbral o ventana ≤ 3 m; amarillo: riesgo ≥ "
+         "(guías; si esa visita no tiene FVC, la siguiente medida). Mismas reglas que el nivel de alerta de la app (rojo: riesgo ≥ umbral o ventana ≤ 3 m; amarillo: riesgo ≥ "
          "umbral o ventana ≤ 6 m). Umbrales **elegidos con predicciones fuera de pliegue del entrenamiento** "
          f"({len(Mr_tr['ids'])} pacientes, {n_tr} con sonda); cifras de la tabla, en **prueba** "
          f"({len(Mr_te['ids'])} pacientes, {n_te} con sonda). IC 95 %: bootstrap de pacientes ({BOOT}).", "",
-         "**Beneficio neto por paciente** con relación de daños N:1: `(avisados a tiempo − avisos que no acaban en "
-         "sonda en 12 m / N) / pacientes`. El óptimo con datos es el umbral que lo maximiza.", "",
+         "**Beneficio neto por paciente** con relación de daños N:1: `(avisados a tiempo − falsas alarmas / N) / "
+         "pacientes`. Falsa alarma = aviso a quien no llega a necesitar la sonda (fallece sin ella o sigue ≥ 12 m sin "
+         "ella); quien la necesita más tarde no cuenta como falsa alarma. El óptimo con datos es el umbral que lo maximiza.", "",
          "## 🔴 Rojo: fórmula frente a óptimo con datos", "", summ.to_markdown(index=False), "",
          "## 🟡 Amarillo", "",
          f"Techo: avisando con cualquier riesgo, rojo + amarillo llega a tiempo al **{ch['techo_a_tiempo_%']:.0f} %** "
@@ -292,8 +303,11 @@ def main() -> None:
          "## Cómo leerlo", "",
          "- La relación de daños es un **supuesto clínico** (cuánto peor es llegar tarde que plantearla antes); los datos "
          "dicen qué umbral la cumple mejor, no cuál debe ser. Mejor si la fija el equipo clínico (IDIBELL).",
-         "- «Avisos que no acaban en sonda» incluye a quien fallece antes (riesgo competitivo) y a quien la necesita "
-         "después de 12 meses: no todos son falsas alarmas.",
+         "- «Falsa alarma» incluye a quien fallece sin sonda (riesgo competitivo): avisar no le hace daño en sí, pero "
+         "cuesta conversaciones y pruebas. Quien la necesita más tarde no cuenta como falsa alarma.",
+         "- El óptimo por paciente sale más bajo que la fórmula 1/(1+N) porque cada paciente tiene muchas visitas: "
+         "con un umbral alto el aviso acaba llegando, pero tarde (FVC < 50 %). La fórmula decide visita a visita; "
+         "aquí lo que cuenta es el primer aviso.",
          "- Es una simulación retrospectiva con datos de ensayos: dice que la información estaba, no que el equipo "
          "habría actuado.", "", f"Tiempo: {time.time() - t0:.0f} s"]
     md = ROOT / "reports" / f"umbrales_a_tiempo_{tag}.md"

@@ -1,19 +1,19 @@
 """
-Ideas nuevas para el modelo (docs/15 · M27-M33): variables candidatas que aún no se habían probado.
+Ideas nuevas para el modelo (docs/15 · M29-M35): variables candidatas que aún no se habían probado.
 
 Se AÑADEN al dataset de landmarks ya construido (no cambian `features.py` ni la app). Cada fila
 (paciente, visita t) usa solo datos con día <= t, como el resto de variables (landmarking).
 Si una tabla o columna no existe en los datos, ese grupo se marca como «no disponible» y se salta.
 
-  M27 · VIT  constantes vitales: frecuencia respiratoria y pulso (última en 120 días)
-  M28 · SVC  capacidad vital lenta en % del teórico (última en 120 días)
-  M29 · ACC  aceleración: pendiente de los últimos ~3 meses menos la pendiente media desde el
+  M29 · VIT  constantes vitales: frecuencia respiratoria y pulso (última en 120 días)
+  M30 · SVC  capacidad vital lenta en % del teórico (última en 120 días)
+  M31 · ACC  aceleración: pendiente de los últimos ~3 meses menos la pendiente media desde el
              inicio (negativa = está empeorando más rápido que hasta ahora), total y bulbar
-  M30 · MAN  manos: escritura (ítem 4) y cortar la comida (ítem 5a). Si no puede comer solo,
+  M32 · MAN  manos: escritura (ítem 4) y cortar la comida (ítem 5a). Si no puede comer solo,
              la decisión nutricional puede adelantarse
-  M31 · PES  pérdida de peso en los últimos ~3 meses (criterio ESPEN: > 5 % en 3 meses)
-  M32 · ESC  El Escorial (certeza diagnóstica: 0 sospechosa … 3 definitiva)
-  M33 · AE   antecedente, antes de la visita, de aspiración, atragantamiento o neumonía en la
+  M33 · PES  pérdida de peso en los últimos ~3 meses (criterio ESPEN: > 5 % en 3 meses)
+  M34 · ESC  El Escorial (certeza diagnóstica: 0 sospechosa … 3 definitiva)
+  M35 · AE   antecedente, antes de la visita, de aspiración, atragantamiento o neumonía en la
              tabla de acontecimientos adversos (un solo indicador: por separado son tan raros que
              el recorte de extremos del preprocesado los dejaría a 0)
 
@@ -35,13 +35,13 @@ MAX_AGE_DAYS = 120
 RECENT_DAYS = 92          # «últimos ~3 meses»
 
 GROUPS = {   # código → (variables, descripción, decisión)
-    "VIT": (["resp_rate", "pulse"], "Frecuencia respiratoria y pulso", "M27"),
-    "SVC": (["svc_pct"], "Capacidad vital lenta (% del teórico)", "M28"),
-    "ACC": (["accel_total", "accel_bulbar"], "Aceleración (pendiente reciente − pendiente media)", "M29"),
-    "MAN": (["q4", "q5a"], "Escritura (ítem 4) y cortar la comida (ítem 5a)", "M30"),
-    "PES": (["weight_loss_3m_pct"], "Peso perdido en los últimos 3 meses (%)", "M31"),
-    "ESC": (["el_escorial"], "El Escorial (0 sospechosa … 3 definitiva)", "M32"),
-    "AE": (["ae_aspiration"], "Antecedente de aspiración, atragantamiento o neumonía", "M33"),
+    "VIT": (["resp_rate", "pulse"], "Frecuencia respiratoria y pulso", "M29"),
+    "SVC": (["svc_pct"], "Capacidad vital lenta (% del teórico)", "M30"),
+    "ACC": (["accel_total", "accel_bulbar"], "Aceleración (pendiente reciente − pendiente media)", "M31"),
+    "MAN": (["q4", "q5a"], "Escritura (ítem 4) y cortar la comida (ítem 5a)", "M32"),
+    "PES": (["weight_loss_3m_pct"], "Peso perdido en los últimos 3 meses (%)", "M33"),
+    "ESC": (["el_escorial"], "El Escorial (0 sospechosa … 3 definitiva)", "M34"),
+    "AE": (["ae_aspiration"], "Antecedente de aspiración, atragantamiento o neumonía", "M35"),
 }
 
 LABELS = {
@@ -197,8 +197,13 @@ def _escorial(lm, data_dir, out, status):
     for word, v in ESCORIAL_MAP:
         val = val.where(val.notna() | ~txt.str.contains(word), v)
     val = val.fillna(load._num(e[c]).where(lambda s: s.between(0, 3)))
-    per_patient = val.groupby(e["subject_id"]).max()
-    out["el_escorial"] = lm["subject_id"].map(per_patient)
+    dc = load._col(e, "delta_days", "Delta", "El_Escorial_Delta")
+    obs = pd.DataFrame({"subject_id": e["subject_id"], "el_escorial": val,
+                        "day": load._num(e[dc]).fillna(0) if dc else 0.0}).dropna(subset=["el_escorial"])
+    # solo lo registrado hasta la visita (sin fecha = criterio diagnóstico de entrada, día 0)
+    obs = obs.groupby(["subject_id", "day"], as_index=False)["el_escorial"].max()
+    obs["el_escorial"] = obs.groupby("subject_id")["el_escorial"].cummax()
+    out["el_escorial"] = _asof(lm, obs, "el_escorial", max_age=np.inf)
     status["ESC"] = "ok"
 
 

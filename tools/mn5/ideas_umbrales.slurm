@@ -1,5 +1,5 @@
 #!/bin/bash
-# Atempo · ideas nuevas para el modelo (M27-M33) y umbrales «a tiempo» (M34), en UN nodo de CPU.
+# Atempo · ideas nuevas para el modelo (M29-M35) y umbrales «a tiempo» (M36), en UN nodo de CPU.
 #
 #   cd ~/pegasus && (cd code && git pull) && sbatch code/tools/mn5/ideas_umbrales.slurm
 #   tail -f runs/slurm_ideas_<job>.out

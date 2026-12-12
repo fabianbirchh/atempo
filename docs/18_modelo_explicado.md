@@ -131,6 +131,19 @@ validación cruzada en el entrenamiento; el examen solo mide. Las alternativas (
 ≥ 90 %…) y lo que daría cada una están en [umbrales_proact.md](../reports/umbrales_proact.md), y en
 la app se puede cambiar la relación de daños con un número.
 
+**¿Llega el aviso a tiempo?** La pregunta que de verdad importa no es «¿acierta en esta visita?», sino «¿avisa a
+cada paciente **mientras la gastrostomía aún es segura** (FVC ≥ 50 %)?». Paciente a paciente, en el examen:
+
+| | Rojo solo (20 %) | **Rojo + amarillo (20 % y 10 %)** |
+|---|---|---|
+| Avisados **a tiempo** (≥ 1 mes antes y con FVC ≥ 50 %) | 57 de cada 100 | **78 de cada 100** (el máximo posible es 84) |
+| Detectados con ≥ 1 mes de margen | 79 | **94** |
+| Antelación mediana | 4,7 meses | **6,3 meses** |
+
+Los 16 que nunca se pueden avisar a tiempo ya llegan a la primera visita con la FVC < 50 % o sin margen. En **inicio
+espinal** el rojo solo llega a tiempo a 40 de cada 100: la respiración cae antes de que suba el riesgo de sonda, y
+quien los avisa es el amarillo con la ventana segura. Detalle en [umbrales_a_tiempo_proact.md](../reports/umbrales_a_tiempo_proact.md).
+
 ## 7 · Comprobaciones de que lo que enseña es verdad
 
 | Qué enseña la ficha | Comprobación | Resultado |
@@ -181,5 +194,5 @@ intervención llegó antes, el paciente cuenta como «seguido hasta ese día», 
 
 ## 9 · Lo que haríamos después
 
-Validación externa con los datos del IDIBELL; horizontes más largos (18 meses); criterios de El
-Escorial; recalibración local automática con los primeros 50-100 pacientes del hospital.
+Validación externa con los datos del IDIBELL; horizontes más largos (18 meses); añadir la frecuencia
+respiratoria y el pulso (mejoran algo la VNI en validación cruzada, M29); recalibración local automática con los primeros 50-100 pacientes del hospital.

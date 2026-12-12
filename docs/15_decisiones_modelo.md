@@ -106,6 +106,32 @@ Efectos en unidades clínicas (×riesgo por 10 puntos de FVC, 1 punto de degluci
 
 Recalibrar **no necesita PRO-ACT** (solo los datos del hospital) y no cambia ni el orden de los pacientes ni las explicaciones: es el primer paso realista en un hospital. Reentrenar sí necesita PRO-ACT en ese ordenador (licencia personal).
 
+### 💡 Ideas de Pau (M29-M36): variables nuevas y umbrales «a tiempo» · [variables](../reports/ideas_nuevas_proact.md) · [umbrales](../reports/umbrales_a_tiempo_proact.md)
+
+Siete variables que aún no se habían probado, con **la misma regla** de siempre (validación cruzada por paciente solo en
+entrenamiento; ganar ≥ 0,003 de C o ≥ 0,005 de IPA sin perder en el otro evento), y los umbrales medidos **por paciente**
+con lo que pide el reto: que el aviso llegue **con la FVC ≥ 50 %**.
+
+| # | Idea | Resultado | Decisión |
+|---|---|---|---|
+| **M29** | Constantes vitales (frecuencia respiratoria, pulso) | VNI +0,004 de C (EE 0,001) y +0,003 de IPA; sonda igual. Frecuencia respiratoria en el sentido esperado (HR 1,03 por rpm) | **Pasa el criterio, pero no se incorpora ahora**: la ganancia es diez veces menor que el intervalo del examen (±0,02), obligaría a pedir dos datos más en cada visita y a rehacer el modelo, las validaciones y la app la víspera de entregar. Primera candidata para la siguiente versión |
+| **M30** | Capacidad vital lenta (SVC) | Solo el 30 % de las visitas la tienen; LASSO no la elige nunca | No |
+| **M31** | Aceleración (pendiente reciente − media) | LASSO no la elige: la progresión ya está en el modelo | No |
+| **M32** | Manos: escritura (4) y cortar la comida (5a) | Cortar la comida protege de la sonda (HR 0,94) como se esperaba, pero no mejora | No |
+| **M33** | Peso perdido en 3 meses | Sentido correcto (HR 1,02 por punto), sin ganancia | No |
+| **M34** | El Escorial (solo lo registrado hasta la visita) | +0,0005 en sonda, −0,0004 en VNI | No |
+| **M35** | Antecedente de aspiración o neumonía | HR 1,5 en sonda (esperado), pero es raro: sin ganancia | No |
+| **M36** | **Umbrales «a tiempo»** por paciente (aviso ≥ 1 mes antes y con FVC ≥ 50 %) | Con los umbrales actuales, rojo + amarillo avisa **a tiempo al 78 %** de los que necesitarán sonda (techo posible: 84 %), con **6,3 meses** de antelación mediana; detecta al 94 %. El amarillo al 6 % ganaría 4,5 puntos a cambio de avisar a 5 de cada 100 pacientes más | **Se mantienen 20 % y 10 %**. El amarillo actual ya consigue el 93 % de lo que se puede conseguir. El «óptimo por paciente» del rojo (4-7 %) lo pondría casi a la altura del amarillo y pediría hablar de la gastrostomía al 64 % de los pacientes: el rojo debe seguir significando «ahora» |
+
+Correcciones antes de ejecutar (revisión de Fabian):
+- **Falsa alarma** = aviso a quien **no llega a necesitar** la sonda. Antes también contaba a quien la necesitaba más de 12 meses después: era a la vez acierto y fallo, y castigaba avisar pronto.
+- Si la visita del aviso **no tiene FVC**, se usa la **siguiente** medida (la FVC en ELA no sube). Antes, avisar antes podía salir «peor» solo por no tener espirometría ese día: la curva no era monótona.
+- **El Escorial** solo con lo registrado hasta la visita (antes, el máximo de todo el seguimiento).
+
+**Hallazgo para contar:** en **inicio espinal** el rojo solo llega a tiempo al 40 % (en bulbar, al 71 %). La FVC cae por
+debajo del 50 % antes de que suba el riesgo de sonda a 6 meses: en estos pacientes el aviso útil es el **amarillo y la
+ventana segura** (que miran la respiración), no el rojo. Por eso el nivel de alerta tiene las dos piezas.
+
 ### 🥊 Retadores (M7): ¿gana la IA compleja?
 
 Misma prueba, IC 95 % bootstrap por paciente de la diferencia con el Cox ([informe](../reports/retadores_proact.md)):

@@ -1,4 +1,4 @@
-"""Ideas nuevas para el modelo (docs/15 · M27-M33), con la MISMA regla que M1-M6 y M24:
+"""Ideas nuevas para el modelo (docs/15 · M29-M35), con la MISMA regla que M1-M6 y M24:
 validación cruzada por paciente SOLO en el entrenamiento; la prueba no se toca.
 
   ref        : modelo actual (E0 + analíticas, l1_ratio 0,9, penalización del modelo activo)
@@ -187,7 +187,7 @@ def main() -> None:
         t2["decision"] = [decide(r) for _, r in t2.iterrows()]
 
     vt = variable_table(lm, res)
-    L = [f"# Ideas nuevas para el modelo (M27-M33) · validación cruzada en el entrenamiento · {tag}", "",
+    L = [f"# Ideas nuevas para el modelo (M29-M35) · validación cruzada en el entrenamiento · {tag}", "",
          f"Referencia: el modelo actual (analíticas, l1_ratio 0,9, penalización {pen}). Cada idea se añade "
          f"por separado; {FOLDS} pliegues por paciente, solo con pacientes de entrenamiento (la prueba no se toca).",
          f"Criterio para quedarse (el mismo de M1-M6 y M24): ganar ≥ {MIN_GAIN_C} de C o ≥ {MIN_GAIN_IPA} de IPA "
