@@ -74,7 +74,7 @@ def plot_risk_curves(months: np.ndarray, cif_n: np.ndarray, cif_r: np.ndarray,
     for h in config.HORIZONS_MONTHS:
         fig.add_vline(x=h, line=dict(color="#e5e7eb", width=1))
     fig.update_layout(height=360, yaxis=dict(title="Probabilidad (%)", range=[0, 100]),
-                      xaxis=dict(title="Meses desde hoy", range=[0, 12]),
+                      xaxis=dict(title="Meses desde la visita", range=[0, 12]),
                       margin=dict(l=10, r=10, t=10, b=10), legend=dict(orientation="h", y=-0.25))
     return fig
 

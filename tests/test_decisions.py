@@ -1,3 +1,4 @@
+import pytest
 """#25 · La decisión sobre la gastrostomía se guarda y se respeta."""
 import sys
 from datetime import date
@@ -56,3 +57,15 @@ def test_se_guarda_con_historial_y_colocada_registra_el_evento(tmp_path):
     assert list(h["outcomes"]["event_type"]) == ["PEG"]
     last = db.last_decisions(c)
     assert last.set_index("patient_id").loc[pid, "status"] == "realizada"
+
+
+def test_ventana_segura_se_cuenta_desde_hoy():
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1] / "app"))
+    import ui
+    hoy = date(2026, 12, 12)
+    assert ui.window_left(9.2, "2026-09-09", hoy) == pytest.approx(9.2 - 94 / 30.44)   # pasan 3 meses: quedan ~6
+    assert ui.window_text(ui.window_left(9.2, "2026-09-09", hoy)) == "≈ 6 meses"
+    assert ui.window_text(ui.window_left(6.0, "2025-12-14", hoy)) == "Cerrada"          # la visita es de hace un año
+    assert ui.window_text(ui.window_left(0.0, "2025-12-14", hoy)) == "Ya usa VNI"
+    assert ui.window_text(ui.window_left(None, "2026-12-01", hoy)) == "> 12 meses"

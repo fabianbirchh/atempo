@@ -127,6 +127,9 @@ if "visita" in _qp:   # pulsar una cita de hoy en la agenda: empezar la visita (
 
 # ── Barra superior (sustituye a la barra lateral) ─────────────────────
 patients = db.list_patients(conn)
+# la ventana segura de la última visita, contada desde HOY (si la visita fue hace 2 meses, quedan 2 meses menos)
+patients["safe_window_months"] = [ui.window_left(w_, v_) for w_, v_ in
+                                  zip(patients["safe_window_months"], patients["last_visit"])]
 if "patient_id" not in st.session_state and len(patients):
     st.session_state["patient_id"] = int(patients["patient_id"].iloc[0])
 IS_PATIENT = auth["role"] == "paciente"
@@ -228,11 +231,7 @@ def fdate(iso, year=True):
 
 
 def fmt_window(w, has_r=False):
-    if has_r:
-        return "ya usa VNI"
-    if w is None or pd.isna(w):
-        return "> 12 meses"
-    return f"≈ {w:.0f} meses"
+    return ui.window_text(0.0 if has_r else w)
 
 
 # ── Pacientes: la lista de trabajo del médico ─────────────────────────
@@ -269,12 +268,13 @@ def planning_data() -> dict:
     """Lo que antes era «Unidad» (#27): a quién adelantar la visita y qué habrá que preparar."""
     today = date.today()
     lp = pd.read_sql_query("""
-        SELECT v.patient_id, p.p_n_3m, p.p_n_6m, p.p_n_12m, p.p_r_3m, p.p_r_6m, p.p_r_12m,
+        SELECT v.patient_id, v.visit_date AS _vd, p.p_n_3m, p.p_n_6m, p.p_n_12m, p.p_r_3m, p.p_r_6m, p.p_r_12m,
                p.safe_window_months, p.traffic_light,
                ROW_NUMBER() OVER (PARTITION BY v.patient_id ORDER BY v.visit_date DESC, p.pred_id DESC) AS rn
         FROM predictions p JOIN visits v USING (visit_id)""", conn)
     lp = lp[lp["rn"] == 1].merge(patients.loc[patients["origen"] != "proact", ["patient_id", "alias", "last_visit"]],
                                  on="patient_id")      # sin los de seguimiento cerrado (PRO-ACT)
+    lp["safe_window_months"] = [ui.window_left(w_, v_, today) for w_, v_ in zip(lp["safe_window_months"], lp["_vd"])]
     cand = lp[lp["traffic_light"] != "gris"]          # quien ya lleva sonda no cuenta
 
     def expected(col, df):
@@ -300,7 +300,7 @@ def planning_data() -> dict:
 
     if len(w):
         w["m_next"] = w.apply(months_to_next, axis=1)
-        closing = w[w["safe_window_months"].notna() & (w["safe_window_months"] > 0)
+        closing = w[w["safe_window_months"].notna() & (w["safe_window_months"] != 0)      # 0 = ya usa VNI
                     & (w["safe_window_months"] <= w["m_next"])].sort_values("safe_window_months")
     else:
         closing = w
@@ -325,7 +325,7 @@ def unit_card(pl: dict) -> None:
         out = []
         for _, r in df.head(4).iterrows():
             w = r["safe_window_months"]
-            win = "ya con VNI" if w == 0 else ("ventana > 12 m" if pd.isna(w) else f"ventana ≈ {w:.0f} m")
+            win = "ventana: " + ui.window_text(w).lower()
             out.append(f'<a class="u-who" href="?pid={int(r["patient_id"])}&s=clinico" target="_self">'
                        f'<b>{ui.esc(r["alias"])}</b><span>{ui.esc(why(r) or win)}</span><i>›</i></a>')
         more = f'<div class="u-more">y {len(df) - 4} más</div>' if len(df) > 4 else ""
@@ -337,7 +337,9 @@ def unit_card(pl: dict) -> None:
                  + who(pl["no_appt"], lambda r: None))
     if len(pl["closing"]):
         todo += (f'<div class="u-t">Adelantar la cita <em>{len(pl["closing"])}</em></div>'
-                 + who(pl["closing"], lambda r: f'la ventana se cierra en ≈ {r["safe_window_months"]:.0f} m, antes de su cita'))
+                 + who(pl["closing"], lambda r: ("la ventana ya se habrá cerrado" if r["safe_window_months"] < 0 else
+                                                 f'la ventana se cierra en {ui.window_text(r["safe_window_months"]).lower()}, '
+                                                 'antes de su cita')))
     if not todo:
         todo = ('<div class="u-ok">Todo al día: quien debe hablar de la gastrostomía ya tiene cita '
                 'antes de que se le cierre la ventana.</div>')
@@ -440,7 +442,7 @@ if page == "Agenda":
                 meta_ = " · ".join(x for x in bits if x)
                 w = r["safe_window_months"]
                 no_pred = tlc is None or (isinstance(tlc, float) and pd.isna(tlc))   # aún sin visitas
-                vent = "" if past or no_pred else ("> 12 meses" if w is None or pd.isna(w) else "Ya con VNI" if w == 0 else f"≈ {w:.0f} meses")
+                vent = "" if past or no_pred or tlc == "gris" else ui.window_text(w)
                 if past:
                     what = ('<span class="pl-s">Hecha · pronóstico actualizado</span>' if r.get("done") == True  # noqa: E712
                             else '<span class="pl-s">Visita realizada</span>')
@@ -549,9 +551,7 @@ elif page == "Pacientes":
               ("sin", "Sin pronóstico", None, "Aún no tienen visitas.")]
 
     def ventana(w):
-        if w is None or pd.isna(w):
-            return "> 12 meses"
-        return "Ya con VNI" if w == 0 else f"≈ {w:.0f} meses"
+        return ui.window_text(w)
 
     def minibar(v, col):
         if v is None or pd.isna(v):
@@ -575,7 +575,7 @@ elif page == "Pacientes":
         return (f'<a class="px-row{" px-muted" if muted else ""}" href="?pid={int(r["patient_id"])}&s=clinico" '
                 f'target="_self"><span class="px-bar" style="background:{"#E2E8F0" if muted else ui.LIGHT_COLOR.get(tlc, "#E2E8F0")}"></span>'
                 f'<span class="px-who"><b>{ui.esc(r["alias"])}</b>{tag_html}<small>{ui.esc(meta)}</small></span>'
-                f'<span class="px-v">{ui.esc("—" if tlc is None or muted else ventana(r["safe_window_months"]))}</span>'
+                f'<span class="px-v">{ui.esc("—" if tlc is None or tlc == "gris" or muted else ventana(r["safe_window_months"]))}</span>'
                 f'<span>{minibar(r["p_n_6m"], ui.C_N)}</span><span>{minibar(r["p_r_6m"], ui.C_R)}</span>'
                 f'<span class="px-v">{als}{dtxt}</span><span class="px-v">{fvc}</span>'
                 f'<span class="px-s">{fdate(r["last_visit"]) if r["last_visit"] else "—"}</span>'
@@ -722,14 +722,26 @@ elif page == "Ficha":
         d = round(100 * pr[key]) - round(100 * prev["prediction"][key])
         return "" if d == 0 else f" <span class='dc-d'>({d:+d} {'punto' if abs(d) == 1 else 'puntos'} desde la anterior)</span>"
 
-    win = pr.get("safe_window_months")
+    win = pr.get("safe_window_months")                   # contada desde la visita que se mira
+    v_day = date.fromisoformat(str(dates[idx])[:10])
+    from_today = is_last and pt.get("origen") != "proact"     # seguimiento cerrado: se queda en su última visita
+    left = ui.window_left(win, dates[idx]) if from_today else win   # la última visita: contada desde hoy
     why = []
-    if win == 0:
-        why.append(("resp", "<b>Ya cumple criterios de VNI</b>: la respiración ya está afectada; cuanto antes, más "
-                            "segura es la gastrostomía."))
+    if light == "gris":
+        pass                                              # ya lleva sonda: la ventana no aplica
+    elif win == 0:
+        why.append(("resp", "<b>Ya usa VNI</b>: la respiración ya está afectada; si la gastrostomía está indicada, "
+                            "cuanto antes, más segura."))
+    elif left is not None and left < 0:
+        why.append(("resp", f"<b>La ventana segura ya se habrá cerrado</b>: en la visita del {fdate(dates[idx])} "
+                            f"quedaban ≈ {win:.0f} meses. Conviene verle pronto."))
     elif win is not None and win == win:
-        why.append(("resp", f"<b>Ventana segura ≈ {win:.0f} meses</b>: después, la respiración hará el procedimiento "
-                            "más arriesgado."))
+        end = v_day + timedelta(days=round(win * 30.44))
+        why.append(("resp", f"<b>Ventana segura: {ui.window_text(left)}</b> "
+                            f"(hasta {ui.month_year(end)}): después, la respiración hará el procedimiento más "
+                            "arriesgado."))
+    else:
+        why.append(("resp", "<b>Ventana segura de más de 12 meses</b>: el riesgo de necesitar VNI es bajo durante el próximo año."))
     why.append(("n", f"<b>{100 * pr['p_n_6m']:.0f} %</b> de probabilidad de necesitar sonda en 6 meses{pp('p_n_6m')}"))
     for tf in res["top_factors"]["N"][:2]:
         txt = explain.factor_text(tf)
@@ -897,9 +909,12 @@ elif page == "Ficha":
                             f"distintas. Sonda a 6 meses entre {lo6:.0%} y {hi6:.0%}.</div>", unsafe_allow_html=True)
         with st.container(key="fc_window"):
             st.markdown("<div class='fc-h'>Ventana segura para la gastrostomía</div>"
-                        f"<div class='fc-sub'>Meses hasta que el riesgo de necesitar VNI llega al {safe_risk:.0%}: antes "
-                        "de ese punto el procedimiento es más seguro.</div>", unsafe_allow_html=True)
-            st.plotly_chart(ui.window_bar(pr["safe_window_months"], light, has_niv=pr["has_r"]),
+                        f"<div class='fc-sub'>Tiempo, desde la visita, hasta que el riesgo de necesitar VNI llega al "
+                        f"{safe_risk:.0%}. En el tramo azul la gastrostomía es más segura; después, la respiración la "
+                        "hace más arriesgada.</div>", unsafe_allow_html=True)
+            st.plotly_chart(ui.window_bar(pr["safe_window_months"], light, has_niv=pr["has_r"],
+                                          start=date.fromisoformat(str(dates[idx])[:10]),
+                                          today=date.today() if from_today else date.fromisoformat(str(dates[idx])[:10])),
                             config={"displayModeBar": False})
 
     elif sec == "Evolución":

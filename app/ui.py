@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import html
 import re
+from datetime import date
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -319,30 +320,83 @@ def style_fig(fig: go.Figure, height: int | None = None) -> go.Figure:
     return fig
 
 
-def window_bar(months_left, light, has_niv: bool = False) -> go.Figure:
-    """Ventana segura como línea de tiempo de 12 meses: hoy → punto donde se cierra."""
-    fig = go.Figure()
-    c = LIGHT_COLOR.get(light, LIGHT_COLOR["verde"])
-    fig.add_shape(type="line", x0=0, x1=12, y0=0, y1=0, line=dict(color="#E8EBF0", width=14), layer="below")
+DPM_ = 30.44
+_MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+
+def window_left(w, visit_date, today: date | None = None):
+    """Ventana segura contada desde HOY: la que dio la visita menos el tiempo que ha pasado desde entonces.
+
+    0 = ya usa VNI · None = más de 12 meses · negativa = según esa visita, ya se habrá cerrado."""
+    if w is None or w != w:
+        return None
+    if w == 0:
+        return 0.0
+    if visit_date is None or (not isinstance(visit_date, str) and visit_date != visit_date):
+        return float(w)
+    left = float(w) - ((today or date.today()) - date.fromisoformat(str(visit_date)[:10])).days / DPM_
+    return left if left != 0 else -0.01
+
+
+def window_text(left) -> str:
+    """Texto corto de la ventana (ya contada desde hoy) para listas y tarjetas."""
+    if left is None or left != left:
+        return "> 12 meses"
+    if left == 0:
+        return "Ya usa VNI"
+    if left < 0:
+        return "Cerrada"
+    if left < 1:
+        return "< 1 mes"
+    return f"≈ {left:.0f} meses"
+
+
+def month_year(d) -> str:
+    return f"{_MES[d.month - 1]} {d.year}"
+
+
+def window_bar(w, light, has_niv: bool = False, start: date | None = None, today: date | None = None) -> go.Figure:
+    """Ventana segura en una línea de 12 meses desde la visita: tramo seguro (azul, el riesgo de VNI aún bajo)
+    hasta el punto donde se cierra y, después, tramo más arriesgado. Si la visita no es de hoy, marca «hoy»."""
+    import pandas as pd
+    today = today or date.today()
+    start = start or today
+    el = max(0.0, (today - start).days / DPM_)
+    show_today = el >= 0.5
+    fig = style_fig(go.Figure())     # primero el tema: style_fig apaga el color de las anotaciones
+    track = dict(type="line", y0=0, y1=0, layer="below")
     if has_niv:
-        fig.add_annotation(x=6, y=0, text="Ventana cerrada · ya usa VNI", showarrow=False,
-                           font=dict(size=13, color=MUTED))
+        fig.add_shape(**track, x0=0, x1=12, line=dict(color="#F1E4E3", width=10))
+        fig.add_annotation(x=6, y=0, yshift=22, text="Ventana cerrada: ya usa VNI", showarrow=False,
+                           font=dict(size=12, color=MUTED))
     else:
-        m = 12.0 if months_left is None or months_left != months_left else min(float(months_left), 12.0)
-        fig.add_shape(type="line", x0=0, x1=m, y0=0, y1=0, line=dict(color=c, width=14))
-        label = "> 12 meses" if months_left is None or months_left != months_left else f"≈ {m:.0f} meses"
-        fig.add_trace(go.Scatter(x=[m], y=[0], mode="markers", marker=dict(size=22, color="white",
-                                 line=dict(color=c, width=4)), hoverinfo="skip", showlegend=False))
-        fig.add_annotation(x=m, y=0, yshift=26, text=f"<b>{label}</b>", showarrow=False,
-                           font=dict(size=14, color=INK))
-    fig.add_trace(go.Scatter(x=[0], y=[0], mode="markers", marker=dict(size=12, color=INK),
+        none = w is None or w != w
+        m = 12.0 if none else min(float(w), 12.0)
+        fig.add_shape(**track, x0=0, x1=m, line=dict(color="#2F5D8A", width=10))
+        if m < 12:
+            fig.add_shape(**track, x0=m, x1=12, line=dict(color="#F1E4E3", width=10))
+            fig.add_annotation(x=(m + 12) / 2, y=0, yshift=-20, text="más arriesgada", showarrow=False,
+                               font=dict(size=11, color="#A6322D"))
+        end = (pd.Timestamp(start) + pd.Timedelta(days=round(m * DPM_))).date()
+        label = ("Más de 12 meses" if none else
+                 f"Se cierra hacia {month_year(end)}" if end >= today else f"Se cerró hacia {month_year(end)}")
+        fig.add_trace(go.Scatter(x=[m], y=[0], mode="markers", marker=dict(size=16, color="white",
+                                 line=dict(color="#2F5D8A", width=3)), hoverinfo="skip", showlegend=False))
+        fig.add_annotation(x=m, y=0, yshift=22, text=f"<b>{label}</b>", showarrow=False, font=dict(size=12, color=INK),
+                           xanchor="right" if m > 9 else "left" if m < 3 else "center")
+    fig.add_trace(go.Scatter(x=[0], y=[0], mode="markers", marker=dict(size=9, color=INK),
                              hoverinfo="skip", showlegend=False))
-    fig.add_annotation(x=0, y=0, yshift=-24, text="Hoy", showarrow=False, font=dict(size=11, color=MUTED))
-    fig.update_layout(height=110, margin=dict(l=12, r=12, t=30, b=20), showlegend=False,
-                      xaxis=dict(range=[-0.4, 12.4], tickvals=[3, 6, 9, 12], ticktext=["3 m", "6 m", "9 m", "12 m"],
-                                 showgrid=False, zeroline=False, showline=False, tickfont=dict(color=MUTED, size=11)),
-                      yaxis=dict(visible=False, range=[-1, 1]))
-    return style_fig(fig)
+    fig.add_annotation(x=0, y=0, yshift=-20, text="Hoy" if not show_today else f"Visita {start.day} {_MES[start.month - 1]}" + (f" {start.year}" if start.year != today.year else ""),
+                       showarrow=False, font=dict(size=11, color=MUTED), xanchor="left")
+    if show_today and el <= 12:
+        fig.add_shape(type="line", x0=el, x1=el, y0=-0.35, y1=0.35, line=dict(color=INK, width=2))
+        fig.add_annotation(x=el, y=0, yshift=-20, text="<b>hoy</b>", showarrow=False, font=dict(size=11, color=INK))
+    fig.update_layout(height=92, margin=dict(l=8, r=8, t=26, b=8), showlegend=False,
+                      xaxis=dict(range=[-0.2, 12.2], tickvals=[3, 6, 9, 12], ticktext=["3 m", "6 m", "9 m", "12 m"],
+                                 showgrid=False, zeroline=False, showline=False, ticks="", side="top",
+                                 tickfont=dict(color="#94A3B8", size=10)),
+                      yaxis=dict(visible=False, range=[-0.9, 0.9]))
+    return fig
 
 
 # ── Modo paciente ─────────────────────────────────────────────────────
@@ -1070,7 +1124,7 @@ def next_review_weeks(light, window) -> int:
         return int(guidelines.next_review_weeks(light, window))
     except Exception:  # noqa: BLE001
         pass
-    if light == "rojo" or (window is not None and window == window and 0 < window <= 3):
+    if light == "rojo" or (window is not None and window == window and window != 0 and window <= 3):
         return 4
     if light == "amarillo":
         return 6
