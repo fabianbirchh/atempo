@@ -101,6 +101,9 @@ def threshold_from_harm(harm_ratio: float) -> float:
 
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "templates")   # templates | gemini | ollama
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
+# Si el modelo principal agota la cuota gratuita (429: 20 peticiones/día) o deja de existir (404),
+# se prueba el siguiente. «Lite» tiene más cuota y basta para redactar 150 palabras.
+GEMINI_FALLBACK_MODELS = [m for m in os.getenv("GEMINI_FALLBACK_MODELS", "gemini-flash-lite-latest").split(",") if m]
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 AUDIENCES = ["medico", "paciente", "familia"]
