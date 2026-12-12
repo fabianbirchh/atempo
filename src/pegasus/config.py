@@ -92,7 +92,7 @@ def threshold_from_harm(harm_ratio: float) -> float:
 # ── Narrador LLM (ver .env.example) ───────────────────────────────────
 
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "templates")   # templates | gemini | ollama
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 AUDIENCES = ["medico", "paciente", "familia"]

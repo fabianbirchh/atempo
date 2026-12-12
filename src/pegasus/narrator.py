@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 
 from . import config, explain
 
@@ -38,10 +39,22 @@ def _gemini(payload: dict) -> str:
     from google import genai
     from google.genai import types
     client = genai.Client(api_key=key)
-    resp = client.models.generate_content(
-        model=config.GEMINI_MODEL, contents=_user_prompt(payload),
-        config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, temperature=0.2,
-                                           max_output_tokens=600))
+    # Los Gemini actuales "piensan" antes de responder y ese razonamiento cuenta en
+    # max_output_tokens: con un límite bajo el texto sale cortado. La longitud ya la
+    # limita el prompt (máx. 150 palabras).
+    cfg = types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, temperature=0.2,
+                                      max_output_tokens=4096)
+    for attempt in range(2):  # el nivel gratuito a veces da 503 (saturado): un reintento
+        try:
+            resp = client.models.generate_content(model=config.GEMINI_MODEL,
+                                                  contents=_user_prompt(payload), config=cfg)
+            break
+        except Exception as e:  # noqa: BLE001
+            if attempt or "503" not in str(e):
+                raise
+            time.sleep(2)
+    if resp.candidates and str(resp.candidates[0].finish_reason).endswith("MAX_TOKENS"):
+        raise RuntimeError("Respuesta de Gemini cortada")
     return (resp.text or "").strip()
 
 
