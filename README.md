@@ -80,7 +80,8 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 │   ├── 10_paso_a_paso.md    ← 👣 HOJA DE RUTA: lo recorremos paso a paso
 │   ├── 11_datos_reales.md   ← 📊 PRO-ACT: qué contiene, problemas resueltos, pacientes y eventos
 │   ├── 12_voz_voc_als.md    ← 🎙️ VOC-ALS: ¿la voz avisa antes de que falle la deglución?
-│   └── 13_producto_explicabilidad.md ← 🧭 revisión de la app: decisiones, propuestas P0/P1/P2
+│   ├── 13_producto_explicabilidad.md ← 🧭 revisión de la app: decisiones, propuestas P0/P1/P2
+│   └── 14_plan_sabado.md    ← 📅 sábado: quién hace qué, horario y contratos entre partes
 ├── data/                    ← ⚠ los datos reales NUNCA se suben (ver data/README.md)
 │   └── synthetic/           ← 3.000 pacientes sintéticos con formato PRO-ACT
 ├── src/pegasus/             ← código: datos → eventos → modelo → evaluación · BD · versiones/reentreno · predicción · explicación · narrador
@@ -103,7 +104,7 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 | Decisiones sobre los datos | ✅ Tomadas y justificadas, con sensibilidad ([docs/11 §6](docs/11_datos_reales.md#6-decisiones-tomadas-1112)) |
 | Revisión de pacientes | ✅ Hecha: dataset entero + 8 casos a mano; corregidos los eventos falsos por valores aislados ([docs/11 §7](docs/11_datos_reales.md#7-revisión-de-pacientes-paso-16-1112)) |
 | Revisión de producto y explicabilidad | ✅ Hecha: 13 hallazgos, 12 decisiones, propuestas priorizadas en las issues #20-#31 ([docs/13](docs/13_producto_explicabilidad.md)) |
-| **Siguiente** | Sábado: entrenar con datos reales y evaluar (5.5) → mejoras P0 (#20-#26) → congelar → demo |
+| **Hoy (sábado)** | Reparto en [docs/14](docs/14_plan_sabado.md): Fabian modelo · Marc interfaz · Pau flujo clínico · Guillem demo. Congelar a las 17:00, ensayo a las 17:00-18:00 |
 
 ## Cómo ejecutarlo
 
@@ -168,9 +169,11 @@ Prototipo de investigación hecho en 40 horas. **No es un producto sanitario ni 
 
 | Nombre | Rol |
 |---|---|
-| | Datos y eventos |
-| | Modelado y evaluación |
-| | Interfaz y producto |
-| | Clínica, comunicación y demo |
+| **Fabian** | 🧠 Datos, modelo, evaluación y explicabilidad |
+| **Marc** | 🖥️ Interfaz y producto |
+| **Pau** | 🩺 Flujo clínico: criterios de las guías y registro de decisiones |
+| **Guillem** | 🎤 Clínica, comunicación, demo y Devpost |
+
+Reparto del sábado: [docs/14_plan_sabado.md](docs/14_plan_sabado.md).
 
 Hecho con ❤️ para **La Marató de 3Cat**. [Haz tu donativo](https://www.migranodearena.org/ca/repte/bitsxlamarato-2026)
