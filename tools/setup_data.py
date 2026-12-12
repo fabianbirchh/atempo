@@ -63,7 +63,8 @@ def main() -> int:
         print("ℹ️  No encuentro VOC-ALS.xlsx (opcional).")
 
     tracked = subprocess.run(["git", "ls-files", "data/raw", "data/voc"], cwd=ROOT,
-                             capture_output=True, text=True).stdout.strip()
+                             capture_output=True, text=True).stdout.split()
+    tracked = "\n".join(t for t in tracked if not t.endswith(".gitkeep"))
     if tracked:
         print("⚠️  ¡Hay datos reales seguidos por git! No hagas commit y avisa al equipo:\n" + tracked)
         return 1
