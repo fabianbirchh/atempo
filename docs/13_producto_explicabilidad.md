@@ -84,24 +84,24 @@ Lo que **funciona bien** y se mantiene: el semáforo con un mensaje accionable, 
 
 ### P0 · Imprescindibles (sábado)
 
-- **P0-0 ([#20](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/20)) · Panel "Criterios de las guías" (doble llave).** Cuatro casillas calculadas con los datos de la visita:
+- **P0-0 ([#20](https://github.com/fabianbirchh/atempo/issues/20)) · Panel "Criterios de las guías" (doble llave).** Cuatro casillas calculadas con los datos de la visita:
   - disfagia (ítem 3 ≤ 2);
   - pérdida de peso ≥ 10 % desde la primera visita;
   - IMC < 18,5;
   - FVC > 50 % ("aún es seguro hacerla por endoscopia").
 
   Debajo, una frase que cruza guías y modelo, por ejemplo: *"Las guías aún no lo indican, pero el modelo prevé que la FVC baje del 50 % en ~7 meses"*. **Hecho cuando** el panel sale en la ficha y en el informe del médico, y los umbrales están en `config.py`, citando la fuente.
-- **P0-1 ([#21](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/21)) · Arreglar "Respiración antes" (H1, D4).** Etiqueta nueva: *"Si aparece uno de los dos, ¿cuál antes?"*, con texto ("probablemente la respiración, 94 de cada 100") y oculta si el riesgo es bajo.
-- **P0-2 ([#22](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/22)) · Explicaciones clínicas (H2, H3, D5).**
+- **P0-1 ([#21](https://github.com/fabianbirchh/atempo/issues/21)) · Arreglar "Respiración antes" (H1, D4).** Etiqueta nueva: *"Si aparece uno de los dos, ¿cuál antes?"*, con texto ("probablemente la respiración, 94 de cada 100") y oculta si el riesgo es bajo.
+- **P0-2 ([#22](https://github.com/fabianbirchh/atempo/issues/22)) · Explicaciones clínicas (H2, H3, D5).**
   - Cada factor con su valor y la referencia: *"Subescala bulbar 10/12 · lo típico a los 24 meses: 11"*.
   - Agrupadas por dominio (deglución, respiración, nutrición, velocidad).
   - Sin duplicados: FVC y FVC mínima se unen.
   - Una barra con la fuerza de cada factor.
-- **P0-3 ([#23](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/23)) · "¿Qué ha cambiado desde la última visita?" (H6).** Los 2-3 cambios que más han movido el riesgo, por ejemplo *"FVC 78 → 65 (−13)"* o *"Deglución 4 → 3"*, junto a los deltas.
-- **P0-4 ([#24](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/24)) · Datos que faltan y confianza (H4, D6).**
+- **P0-3 ([#23](https://github.com/fabianbirchh/atempo/issues/23)) · "¿Qué ha cambiado desde la última visita?" (H6).** Los 2-3 cambios que más han movido el riesgo, por ejemplo *"FVC 78 → 65 (−13)"* o *"Deglución 4 → 3"*, junto a los deltas.
+- **P0-4 ([#24](https://github.com/fabianbirchh/atempo/issues/24)) · Datos que faltan y confianza (H4, D6).**
   - Una etiqueta "⚠️ Sin FVC en esta visita: se ha usado un valor típico".
   - Un indicador de confianza (alta, media o baja): datos completos + parecido con los pacientes de entrenamiento + C-index de su subgrupo.
-- **P0-5 ([#25](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/25)) · Registrar la decisión (H9, D7).** Opciones:
+- **P0-5 ([#25](https://github.com/fabianbirchh/atempo/issues/25)) · Registrar la decisión (H9, D7).** Opciones:
   - no planteada;
   - planteada (en conversación);
   - aceptada (pendiente de fecha);
@@ -110,7 +110,7 @@ Lo que **funciona bien** y se mantiene: el semáforo con un mensaje accionable, 
   - realizada.
 
   Se muestra en la lista y en la ficha. Si fue rechazada, semáforo ⚪ con el texto *"Decisión registrada: la persona prefiere no hacerla (fecha). Revisar si cambia la situación"*.
-- **P0-6 ([#26](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/26)) · Pulido de la ficha (H7, H8, H10, H11, D8).**
+- **P0-6 ([#26](https://github.com/fabianbirchh/atempo/issues/26)) · Pulido de la ficha (H7, H8, H10, H11, D8).**
   - Pestañas: **Resumen · Evolución · Por qué · Explicar · Simular**.
   - Rotular 3, 6 y 12 meses en el gráfico.
   - El umbral de la ventana también recalcula la lista.
@@ -122,22 +122,22 @@ Lo que **funciona bien** y se mantiene: el semáforo con un mensaje accionable, 
 
 ### P1 · Si hay tiempo (sábado noche como muy tarde)
 
-- **P1-1 ([#27](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/27)) · Vista de unidad: "La semana que viene".**
+- **P1-1 ([#27](https://github.com/fabianbirchh/atempo/issues/27)) · Vista de unidad: "La semana que viene".**
   - Carga esperada de gastrostomías a 3 meses (suma de probabilidades, con intervalo).
   - Lista de *"ventana que se cierra antes de su próxima visita"*.
   - Cambios de color desde la última reunión.
 
   Sirve para reservar endoscopia o radiología a tiempo.
-- **P1-2 ([#28](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/28)) · "Pacientes como este".** Los 50 pacientes de entrenamiento más parecidos en esa visita: qué les pasó en 12 meses (banda de trayectorias de FVC y deglución). Es una explicación basada en casos, muy natural para un clínico. La demo usa pacientes sintéticos.
-- **P1-3 ([#29](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/29)) · Hoja para llevarse a casa (PDF de una página, en castellano o catalán, en lectura fácil).**
+- **P1-2 ([#28](https://github.com/fabianbirchh/atempo/issues/28)) · "Pacientes como este".** Los 50 pacientes de entrenamiento más parecidos en esa visita: qué les pasó en 12 meses (banda de trayectorias de FVC y deglución). Es una explicación basada en casos, muy natural para un clínico. La demo usa pacientes sintéticos.
+- **P1-3 ([#29](https://github.com/fabianbirchh/atempo/issues/29)) · Hoja para llevarse a casa (PDF de una página, en castellano o catalán, en lectura fácil).**
   - Qué es la gastrostomía y por qué se habla ahora.
   - *"Lo que me importa"* (comer por boca, evitar ingresos, mantener el peso…).
   - Preguntas para la próxima visita.
   - Señales a vigilar.
   - Pictograma opcional si la persona quiere números (D3).
-- **P1-4 ([#30](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/30)) · Subgrupos y equidad.** C-index y calibración por sexo, edad (< 65 / ≥ 65) e inicio bulbar o espinal, en la pantalla 🧠 Modelo. Si un subgrupo va peor, se dice. También alimenta la "confianza" de P0-4.
+- **P1-4 ([#30](https://github.com/fabianbirchh/atempo/issues/30)) · Subgrupos y equidad.** C-index y calibración por sexo, edad (< 65 / ≥ 65) e inicio bulbar o espinal, en la pantalla 🧠 Modelo. Si un subgrupo va peor, se dice. También alimenta la "confianza" de P0-4.
 
-### P2 · Líneas futuras (se cuentan en la demo y en Devpost) · [#31](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/31)
+### P2 · Líneas futuras (se cuentan en la demo y en Devpost) · [#31](https://github.com/fabianbirchh/atempo/issues/31)
 
 - **P2-1 · Cono de la FVC:** proyectar la FVC de cada paciente con su incertidumbre (modelo mixto) y marcar cuándo cruza el 50 %. Es una ventana segura alternativa, muy intuitiva. Hay que validarla en PRO-ACT frente a la definición actual (P(VNI) ≥ 25 %).
 - **P2-2 · Seguimiento en casa entre visitas:** EAT-10 (10 preguntas, validado en ELA para cribar disfagia), peso semanal y, en el futuro, la voz. Si empeora, **avisa a enfermería, no al paciente**, para adelantar la visita. Lo apoya nuestro análisis de VOC-ALS: el cuestionario de voz detecta la deglución afectada (AUC 0,84).

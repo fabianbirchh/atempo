@@ -1,5 +1,5 @@
 #!/bin/bash
-# PEGasus · todos los experimentos de docs/15 y el modelo definitivo, en UN nodo de CPU.
+# Atempo · todos los experimentos de docs/15 y el modelo definitivo, en UN nodo de CPU.
 #
 #   cd ~/pegasus && sbatch code/tools/mn5/modelo_definitivo.slurm
 #   tail -f runs/slurm_def_<job>.out

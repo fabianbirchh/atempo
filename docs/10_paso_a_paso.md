@@ -90,14 +90,14 @@ Hecho cuando: cada pantalla se entiende y la hemos probado nosotros. Apuntad lo 
 
 Detalle y porqués en [13_producto_explicabilidad.md](13_producto_explicabilidad.md). Orden recomendado para el sábado por la tarde, después de entrenar con datos reales:
 
-- [ ] **6.4 Doble llave: criterios de las guías junto al modelo** ([#20](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/20)).
-- [ ] **6.5 «Respiración antes» sin malentendidos** ([#21](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/21)).
-- [ ] **6.6 Explicaciones clínicas** con referencia, por dominios y sin duplicados ([#22](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/22)).
-- [ ] **6.7 «¿Qué ha cambiado?»** ([#23](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/23)).
-- [ ] **6.8 Datos que faltan y confianza** ([#24](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/24)).
-- [ ] **6.9 Registrar la decisión y respetarla** ([#25](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/25)).
-- [ ] **6.10 Pestañas en la ficha y próxima revisión recomendada** ([#26](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/26)).
-- [ ] *Si sobra tiempo:* vista de unidad ([#27](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/27)), pacientes como este ([#28](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/28)), hoja para casa ([#29](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/29)), subgrupos ([#30](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/30)).
+- [ ] **6.4 Doble llave: criterios de las guías junto al modelo** ([#20](https://github.com/fabianbirchh/atempo/issues/20)).
+- [ ] **6.5 «Respiración antes» sin malentendidos** ([#21](https://github.com/fabianbirchh/atempo/issues/21)).
+- [ ] **6.6 Explicaciones clínicas** con referencia, por dominios y sin duplicados ([#22](https://github.com/fabianbirchh/atempo/issues/22)).
+- [ ] **6.7 «¿Qué ha cambiado?»** ([#23](https://github.com/fabianbirchh/atempo/issues/23)).
+- [ ] **6.8 Datos que faltan y confianza** ([#24](https://github.com/fabianbirchh/atempo/issues/24)).
+- [ ] **6.9 Registrar la decisión y respetarla** ([#25](https://github.com/fabianbirchh/atempo/issues/25)).
+- [ ] **6.10 Pestañas en la ficha y próxima revisión recomendada** ([#26](https://github.com/fabianbirchh/atempo/issues/26)).
+- [ ] *Si sobra tiempo:* vista de unidad ([#27](https://github.com/fabianbirchh/atempo/issues/27)), pacientes como este ([#28](https://github.com/fabianbirchh/atempo/issues/28)), hoja para casa ([#29](https://github.com/fabianbirchh/atempo/issues/29)), subgrupos ([#30](https://github.com/fabianbirchh/atempo/issues/30)).
 
 ## Paso 7 · Explicar el resultado
 

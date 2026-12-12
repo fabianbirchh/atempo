@@ -3,7 +3,7 @@
 > "Más inteligente" no es más complejo: es que el modelo aprenda **lo que importa clínicamente**, **sin hacer trampas** y **sin dejar de ser explicable**. Este documento fija qué cambiamos antes del primer entrenamiento con PRO-ACT, por qué, y cómo medimos si cada cambio ayuda.
 >
 > Estado: **implementado y lanzado en MareNostrum 5** (12/12). Todo se ejecuta de una vez con `tools/experiments.py` (ver [§ Cómo se ejecuta](#cómo-se-ejecuta)). Responsables: Fabian + Pau ([docs/14](14_plan_sabado.md)).
-> Tareas: M1-M5 [#35](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/35) · M6 [#36](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/36) · M7-M8 [#37](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/37) · M9 [#38](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/38) · M10 [#33](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/33) · M11 [#32](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/32) · M12 [#30](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/30)
+> Tareas: M1-M5 [#35](https://github.com/fabianbirchh/atempo/issues/35) · M6 [#36](https://github.com/fabianbirchh/atempo/issues/36) · M7-M8 [#37](https://github.com/fabianbirchh/atempo/issues/37) · M9 [#38](https://github.com/fabianbirchh/atempo/issues/38) · M10 [#33](https://github.com/fabianbirchh/atempo/issues/33) · M11 [#32](https://github.com/fabianbirchh/atempo/issues/32) · M12 [#30](https://github.com/fabianbirchh/atempo/issues/30)
 
 ## Punto de partida (lo que hay ahora)
 
@@ -56,9 +56,9 @@
 
 | # | Decisión | Tarea |
 |---|---|---|
-| **M10** | ✅ Implementado (Fabian, para lanzarlo todo de una vez; Pau lo revisa). Analíticas: **bicarbonato** y **cloro** (la hipoventilación retiene CO₂; el riñón compensa subiendo el bicarbonato y bajando el cloro), **albúmina** (nutrición), **creatinina** (masa muscular). Último valor en los 6 meses previos a la visita + indicador de "sin analítica". Unidades unificadas (creatinina mg/dL → µmol/L, CO₂ total = bicarbonato) y valores imposibles fuera. El Escorial queda para Pau | [#33](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/33) |
-| **M11** | ✅ Hecho: fechas reales de gastrostomía y de fallo respiratorio para **validar** los eventos (no para entrenar). Resultado en [reports/validacion_eventos.md](../reports/validacion_eventos.md): de 278 gastrostomías reales durante el seguimiento, nuestra regla detecta el **84 %**, el **70 % en la misma visita**; el **95 %** se hicieron cuando el paciente aún comía por boca (ítem 3 ≥ 2) y el **51 % con FVC < 50 %** (tarde según las guías). `tools/validate_events.py` | [#32](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/32) |
-| **M12** | Rendimiento por subgrupos (sexo, edad, inicio) | [#30](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/30) |
+| **M10** | ✅ Implementado (Fabian, para lanzarlo todo de una vez; Pau lo revisa). Analíticas: **bicarbonato** y **cloro** (la hipoventilación retiene CO₂; el riñón compensa subiendo el bicarbonato y bajando el cloro), **albúmina** (nutrición), **creatinina** (masa muscular). Último valor en los 6 meses previos a la visita + indicador de "sin analítica". Unidades unificadas (creatinina mg/dL → µmol/L, CO₂ total = bicarbonato) y valores imposibles fuera. El Escorial queda para Pau | [#33](https://github.com/fabianbirchh/atempo/issues/33) |
+| **M11** | ✅ Hecho: fechas reales de gastrostomía y de fallo respiratorio para **validar** los eventos (no para entrenar). Resultado en [reports/validacion_eventos.md](../reports/validacion_eventos.md): de 278 gastrostomías reales durante el seguimiento, nuestra regla detecta el **84 %**, el **70 % en la misma visita**; el **95 %** se hicieron cuando el paciente aún comía por boca (ítem 3 ≥ 2) y el **51 % con FVC < 50 %** (tarde según las guías). `tools/validate_events.py` | [#32](https://github.com/fabianbirchh/atempo/issues/32) |
+| **M12** | Rendimiento por subgrupos (sexo, edad, inicio) | [#30](https://github.com/fabianbirchh/atempo/issues/30) |
 
 ## Lo que NO hacemos (y por qué)
 

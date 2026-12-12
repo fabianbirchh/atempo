@@ -154,7 +154,7 @@ def main() -> None:
               "- **Decisión frente a necesidad:** casi todas las gastrostomías se hicieron con el ítem 3 ≥ 2, así que el "
               "evento N refleja la decisión clínica real (que suele llegar antes de la incapacidad total para tragar). "
               "Es lo que queremos predecir: cuándo se va a plantear de verdad, para planificarlo a tiempo.",
-              "- **Llegar tarde:** el porcentaje de gastrostomías con FVC < 50 % es justo el problema que PEGasus quiere reducir.",
+              "- **Llegar tarde:** el porcentaje de gastrostomías con FVC < 50 % es justo el problema que Atempo quiere reducir.",
               "- **Limitaciones:** los acontecimientos adversos solo se registran durante el ensayo y no todos los ensayos "
               "los codifican igual; una gastrostomía no registrada no significa que no ocurriera.", ""]
     out = ROOT / "reports" / "validacion_eventos.md"

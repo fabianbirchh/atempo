@@ -53,7 +53,7 @@ def fig_calibration(test, p, path):
         cal = E.calibration_table(test, p[f"p_{ev}_6m"], ev, 6)
         lim = max(cal["predicho"].max(), cal["observado"].max()) * 1.08
         ax.plot([0, lim], [0, lim], ls="--", c=COL["base"], lw=1, label="Calibración perfecta")
-        ax.plot(cal["predicho"], cal["observado"], "o-", c=COL[ev], label="PEGasus (deciles)")
+        ax.plot(cal["predicho"], cal["observado"], "o-", c=COL[ev], label="Atempo (deciles)")
         ax.set(xlim=(0, lim), ylim=(0, lim), xlabel="Riesgo predicho a 6 meses",
                ylabel="Riesgo observado (Aalen-Johansen)", title=EV_NAME[ev])
         ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
@@ -69,7 +69,7 @@ def fig_decision(test, p, harm, path):
     fig, axes = plt.subplots(1, 2, figsize=(9, 4.2))
     for ax, ev in zip(axes, ["N", "R"]):
         dc = E.decision_curve(test, p[f"p_{ev}_6m"], ev, 6, np.arange(0.05, 0.51, 0.01))
-        ax.plot(dc["umbral"], dc["modelo"], c=COL[ev], lw=2, label="Usar PEGasus")
+        ax.plot(dc["umbral"], dc["modelo"], c=COL[ev], lw=2, label="Usar Atempo")
         ax.plot(dc["umbral"], dc["todos"], c=COL["all"], lw=1.2, label="Plantearla a todos")
         ax.axhline(0, c=COL["base"], lw=1.2, label="A nadie")
         u = config.threshold_from_harm(harm)
@@ -174,7 +174,7 @@ def main() -> None:
     exp = ROOT / "reports" / f"experimentos_{args.data}.json"
     ci = pd.DataFrame(json.loads(exp.read_text()).get("final_ci", [])) if exp.exists() else pd.DataFrame()
     rel = lambda f: f.relative_to(ROOT / "reports").as_posix()
-    L = [f"# Modelo final PEGasus · {version} · datos: {'PRO-ACT' if args.data == 'raw' else args.data}", "",
+    L = [f"# Modelo final Atempo · {version} · datos: {'PRO-ACT' if args.data == 'raw' else args.data}", "",
          f"Opciones del modelo: {', '.join(k for k, v in getattr(model, 'spec', {}).items() if v) or 'E0'} · "
          f"penalización {model.penalizer} · pacientes de prueba: {test['subject_id'].nunique()}.", "",
          "## Discriminación y calibración (prueba)", "", retrain.results_table(metrics).round(3).to_markdown(index=False), ""]

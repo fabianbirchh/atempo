@@ -56,7 +56,7 @@ Correlación de Spearman con el ítem 3 (deglución), la subescala bulbar y la F
 | Cuestionario Cantagallo + edad y sexo | 0.84 ± 0.08 |
 | Voz + Cantagallo + edad y sexo | 0.78 ± 0.09 |
 
-## 4. Qué significa para PEGasus
+## 4. Qué significa para Atempo
 
 - VOC-ALS es **transversal** (una visita) y no está enlazado con PRO-ACT: **no entra en el modelo de tiempo**.
 - Sirve como **prueba de concepto**: si la voz detecta la afectación bulbar, una grabación de 1 minuto en casa o en la consulta podría avisar antes de que caiga el ítem 3 → línea futura.

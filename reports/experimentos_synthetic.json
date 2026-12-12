@@ -422,7 +422,7 @@
    "Pendiente calib. 6m": 0.9615994623880282
   },
   {
-   "modelo": "PEGasus (Cox por causa + LASSO, din\u00e1mico)",
+   "modelo": "Atempo (Cox por causa + LASSO, din\u00e1mico)",
    "evento": "N",
    "C-index": 0.9658343132752713,
    "AUC 6m": 0.9812518836240542,
@@ -431,7 +431,7 @@
    "Pendiente calib. 6m": 1.4359541593897804
   },
   {
-   "modelo": "PEGasus (Cox por causa + LASSO, din\u00e1mico)",
+   "modelo": "Atempo (Cox por causa + LASSO, din\u00e1mico)",
    "evento": "R",
    "C-index": 0.8934552088683445,
    "AUC 6m": 0.9245730338570982,
