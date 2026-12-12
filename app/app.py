@@ -912,10 +912,10 @@ elif page == "Ficha":
                         f"<div class='fc-sub'>Tiempo, desde la visita, hasta que el riesgo de necesitar VNI llega al "
                         f"{safe_risk:.0%}. En el tramo azul la gastrostomía es más segura; después, la respiración la "
                         "hace más arriesgada.</div>", unsafe_allow_html=True)
-            st.plotly_chart(ui.window_bar(pr["safe_window_months"], light, has_niv=pr["has_r"],
-                                          start=date.fromisoformat(str(dates[idx])[:10]),
-                                          today=date.today() if from_today else date.fromisoformat(str(dates[idx])[:10])),
-                            config={"displayModeBar": False})
+            st.markdown(ui.window_bar(pr["safe_window_months"], light, has_niv=pr["has_r"],
+                                      start=date.fromisoformat(str(dates[idx])[:10]),
+                                      today=date.today() if from_today else date.fromisoformat(str(dates[idx])[:10])),
+                        unsafe_allow_html=True)
 
     elif sec == "Evolución":
         with st.container(key="fc_evo"):

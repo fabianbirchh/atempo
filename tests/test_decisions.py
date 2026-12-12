@@ -69,3 +69,13 @@ def test_ventana_segura_se_cuenta_desde_hoy():
     assert ui.window_text(ui.window_left(6.0, "2025-12-14", hoy)) == "Cerrada"          # la visita es de hace un año
     assert ui.window_text(ui.window_left(0.0, "2025-12-14", hoy)) == "Ya usa VNI"
     assert ui.window_text(ui.window_left(None, "2026-12-01", hoy)) == "> 12 meses"
+
+
+def test_ventana_segura_en_html_siempre_dice_algo():
+    import re
+    import ui
+    hoy = date.today()
+    txt = lambda *a: " ".join(re.sub("<[^>]+>", " ", ui.window_bar(*a)).split())
+    assert "Ventana cerrada" in txt(0.0, None, True, hoy, hoy)        # ya usa VNI: antes salía la barra vacía
+    assert "Más de 12 meses" in txt(None, None, False, hoy, hoy)
+    assert "Se cierra hacia" in txt(10.0, None, False, hoy, hoy)

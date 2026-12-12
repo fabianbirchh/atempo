@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import html
 import re
-from datetime import date
+from datetime import date, timedelta
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -355,48 +355,39 @@ def month_year(d) -> str:
     return f"{_MES[d.month - 1]} {d.year}"
 
 
-def window_bar(w, light, has_niv: bool = False, start: date | None = None, today: date | None = None) -> go.Figure:
-    """Ventana segura en una línea de 12 meses desde la visita: tramo seguro (azul, el riesgo de VNI aún bajo)
-    hasta el punto donde se cierra y, después, tramo más arriesgado. Si la visita no es de hoy, marca «hoy»."""
-    import pandas as pd
+def window_bar(w, light=None, has_niv: bool = False, start: date | None = None, today: date | None = None) -> str:
+    """Ventana segura en HTML (no se corta a ningún ancho): una frase arriba y una línea de 12 meses desde la
+    visita: tramo azul (más segura) hasta donde se cierra, después «más arriesgada» y la marca de hoy."""
     today = today or date.today()
     start = start or today
     el = max(0.0, (today - start).days / DPM_)
-    show_today = el >= 0.5
-    fig = style_fig(go.Figure())     # primero el tema: style_fig apaga el color de las anotaciones
-    track = dict(type="line", y0=0, y1=0, layer="below")
+    show_today = 0.5 <= el <= 12
+    pct = lambda m: f"{100 * max(0.0, min(m, 12.0)) / 12:.1f}%"
+    start_lab = "Hoy" if (date.today() - start).days < 15 else (
+        f"Visita {start.day} {_MES[start.month - 1]}" + (f" {start.year}" if start.year != date.today().year else ""))
     if has_niv:
-        fig.add_shape(**track, x0=0, x1=12, line=dict(color="#F1E4E3", width=10))
-        fig.add_annotation(x=6, y=0, yshift=22, text="Ventana cerrada: ya usa VNI", showarrow=False,
-                           font=dict(size=12, color=MUTED))
+        head, sub, m = "Ventana cerrada", "ya usa VNI: si la gastrostomía está indicada, cuanto antes", 0.0
+    elif w is None or w != w:
+        head, sub, m = "Más de 12 meses", "el riesgo de necesitar VNI es bajo durante el próximo año", 12.0
     else:
-        none = w is None or w != w
-        m = 12.0 if none else min(float(w), 12.0)
-        fig.add_shape(**track, x0=0, x1=m, line=dict(color="#2F5D8A", width=10))
-        if m < 12:
-            fig.add_shape(**track, x0=m, x1=12, line=dict(color="#F1E4E3", width=10))
-            fig.add_annotation(x=(m + 12) / 2, y=0, yshift=-20, text="más arriesgada", showarrow=False,
-                               font=dict(size=11, color="#A6322D"))
-        end = (pd.Timestamp(start) + pd.Timedelta(days=round(m * DPM_))).date()
-        label = ("Más de 12 meses" if none else
-                 f"Se cierra hacia {month_year(end)}" if end >= today else f"Se cerró hacia {month_year(end)}")
-        fig.add_trace(go.Scatter(x=[m], y=[0], mode="markers", marker=dict(size=16, color="white",
-                                 line=dict(color="#2F5D8A", width=3)), hoverinfo="skip", showlegend=False))
-        fig.add_annotation(x=m, y=0, yshift=22, text=f"<b>{label}</b>", showarrow=False, font=dict(size=12, color=INK),
-                           xanchor="right" if m > 9 else "left" if m < 3 else "center")
-    fig.add_trace(go.Scatter(x=[0], y=[0], mode="markers", marker=dict(size=9, color=INK),
-                             hoverinfo="skip", showlegend=False))
-    fig.add_annotation(x=0, y=0, yshift=-20, text="Hoy" if not show_today else f"Visita {start.day} {_MES[start.month - 1]}" + (f" {start.year}" if start.year != today.year else ""),
-                       showarrow=False, font=dict(size=11, color=MUTED), xanchor="left")
-    if show_today and el <= 12:
-        fig.add_shape(type="line", x0=el, x1=el, y0=-0.35, y1=0.35, line=dict(color=INK, width=2))
-        fig.add_annotation(x=el, y=0, yshift=-20, text="<b>hoy</b>", showarrow=False, font=dict(size=11, color=INK))
-    fig.update_layout(height=92, margin=dict(l=8, r=8, t=26, b=8), showlegend=False,
-                      xaxis=dict(range=[-0.2, 12.2], tickvals=[3, 6, 9, 12], ticktext=["3 m", "6 m", "9 m", "12 m"],
-                                 showgrid=False, zeroline=False, showline=False, ticks="", side="top",
-                                 tickfont=dict(color="#94A3B8", size=10)),
-                      yaxis=dict(visible=False, range=[-0.9, 0.9]))
-    return fig
+        m = min(float(w), 12.0)
+        end = start + timedelta(days=round(m * DPM_))
+        left = m - el
+        if today != date.today():           # se mira tal como estaba en una visita pasada
+            head, sub = f"Se cierra hacia {month_year(end)}", f"{window_text(m)} desde la visita"
+        elif end >= today:
+            head = f"Se cierra hacia {month_year(end)}"
+            sub = window_text(left if show_today else m).replace("≈", "quedan ≈") if left >= 1 else "queda menos de un mes"
+        else:
+            head, sub = f"Se cerró hacia {month_year(end)}", f"{window_text(m).replace('≈ ', '')} después de la visita"
+    ticks = "".join(f'<span class="ws-tk" style="left:{pct(t)}">{t} m</span>' for t in (3, 6, 9, 12))
+    dot = "" if has_niv or m >= 12 else f'<i class="ws-dot" style="left:{pct(m)}"></i>'
+    risk_lab = "" if m > 8.5 else f'<span class="ws-rl" style="left:{pct((m + 12) / 2)}">más arriesgada</span>'
+    now = (f'<i class="ws-now" style="left:{pct(el)}"></i><span class="ws-nl" style="left:{pct(el)}">hoy</span>'
+           if show_today else "")
+    return (f'<div class="ws"><div class="ws-h"><b>{esc(head)}</b><span>{esc(sub)}</span></div>'
+            f'<div class="ws-tr"><span class="ws-safe" style="width:{pct(m)}"></span>{dot}{now}</div>'
+            f'<div class="ws-ax"><span class="ws-st">{esc(start_lab)}</span>{risk_lab}{ticks}</div></div>')
 
 
 # ── Modo paciente ─────────────────────────────────────────────────────
@@ -883,6 +874,23 @@ a.px-row:hover .px-chev { color:#A6322D; transform:translateX(2px); }
 .st-key-fi_tl button:hover::before { transform:translateX(-50%) scale(1.15); }
 .st-key-fi_tl [data-testid="stBaseButton-segmented_controlActive"] { color:#0F172A !important; font-weight:700; }
 .st-key-fi_tl [data-testid="stBaseButton-segmented_controlActive"]::before { box-shadow:0 0 0 2px #0F172A; }
+/* Ventana segura (HTML) */
+.ws { padding:6px 2px 2px; }
+.ws-h { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px; margin-bottom:12px; }
+.ws-h b { font:650 1.05rem/1.3 'Plus Jakarta Sans',Inter,sans-serif; color:#0F172A; }
+.ws-h span { font-size:.84rem; color:#64748B; }
+.ws-tr { position:relative; height:10px; border-radius:99px; background:#F1E4E3; }
+.ws-safe { position:absolute; left:0; top:0; bottom:0; border-radius:99px; background:#2F5D8A; }
+.ws-dot { position:absolute; top:50%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff;
+  border:3px solid #2F5D8A; box-sizing:border-box; }
+.ws-now { position:absolute; top:-5px; bottom:-5px; width:2px; margin-left:-1px; background:#0F172A; border-radius:2px; }
+.ws-ax { position:relative; height:22px; margin-top:6px; font-size:.74rem; color:#94A3B8; }
+.ws-ax > span { position:absolute; top:0; white-space:nowrap; transform:translateX(-50%); }
+.ws-ax .ws-st { left:0; transform:none; color:#64748B; }
+.ws-ax .ws-tk:last-child { transform:translateX(-100%); }
+.ws-rl { color:#A6322D; }
+@media (max-width: 640px) { .ws-ax .ws-tk { display:none; } }
+.ws-nl { position:absolute; top:-30px; font-size:.72rem; font-weight:700; color:#0F172A; transform:translateX(-50%); }
 /* Ficha: tira de cifras y tarjetas */
 .fs-strip { display:grid; grid-template-columns:repeat(4, 1fr); background:#fff; border:1px solid #E8EBF0; border-radius:18px;
   margin:16px 0; }
