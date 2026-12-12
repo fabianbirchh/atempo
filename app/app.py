@@ -846,8 +846,14 @@ elif page == "Ficha":
     show_rf, rf_text = ui.r_first(pr)
     tot = a["total48"].iloc[idx]
     first_word = ("Respiración" if (pr.get("p_r_before_n") or 0) >= 0.5 else "Deglución") if show_rf else "—"
-    stats = [("Necesitar sonda · 6 meses", f"{100 * pr['p_n_6m']:.0f} %", dpp("p_n_6m"), ui.C_N),
-             ("Criterios de VNI · 6 meses", f"{100 * pr['p_r_6m']:.0f} %", dpp("p_r_6m"), ui.C_R),
+    has_n, has_r = bool(pr.get("has_n")), bool(pr.get("has_r"))   # un evento que ya ha llegado no se predice
+    if has_n or has_r:
+        first_word, rf_text, show_rf = ("Ya han llegado los dos" if has_n and has_r else
+                                        "Ya llegó la deglución" if has_n else "Ya llegó la respiración"), "", True
+    stats = [("Necesitar sonda · 6 meses", "Ya cumple" if has_n else f"{100 * pr['p_n_6m']:.0f} %",
+              "deglución ítem 3 ≤ 1 o ya con sonda" if has_n else dpp("p_n_6m"), ui.C_N),
+             ("Criterios de VNI · 6 meses", "Ya usa VNI" if has_r else f"{100 * pr['p_r_6m']:.0f} %",
+              "ítem 12 ≤ 3" if has_r else dpp("p_r_6m"), ui.C_R),
              ("Si llega uno, ¿cuál antes?", first_word, rf_text if show_rf else "riesgo bajo a 12 meses", None),
              ("ALSFRS-R", f"{tot:.0f}/48", (f"{tot - a['total48'].iloc[idx - 1]:+.0f} desde la anterior" if idx else "")
               + (f" · ΔFS {f['dfs']:.2f}/mes".replace(".", ",") if pd.notna(f["dfs"]) else ""), None)]
@@ -887,21 +893,26 @@ elif page == "Ficha":
 
     if sec == "Pronóstico":
         with st.container(key="fc_curves"):
+            done_txt = (" Ya cumple los dos criterios: no hay nada que predecir." if has_n and has_r else
+                        " Ya usa VNI: solo se muestra la sonda." if has_r else
+                        " Ya cumple el criterio de sonda: solo se muestra la VNI." if has_n else "")
             st.markdown("<div class='fc-h'>Probabilidad en los próximos 12 meses</div>"
                         "<div class='fc-sub'>Sonda y VNI, teniendo en cuenta que el fallecimiento compite con ambos. "
-                        "Línea punteada: lo que decía la visita anterior.</div>", unsafe_allow_html=True)
+                        "Línea punteada: lo que decía la visita anterior." + done_txt + "</div>", unsafe_allow_html=True)
             cv = res["curves"]
             fig = viz.plot_risk_curves(cv["months"], cv["N"], cv["R"],
                                        None if prev is None else prev["curves"]["N"],
-                                       None if prev is None else prev["curves"]["R"])
+                                       None if prev is None else prev["curves"]["R"], has_n=has_n, has_r=has_r)
             unc = res.get("uncertainty")
             if unc:   # banda 10-90 % de los modelos bootstrap (incertidumbre del propio modelo)
-                for ev_key, rgba in [("N", "rgba(166,50,45,0.12)"), ("R", "rgba(47,93,138,0.12)")]:
+                for ev_key, rgba in [(k_, c_) for k_, c_, done_ in [("N", "rgba(166,50,45,0.12)", has_n),
+                                                                     ("R", "rgba(47,93,138,0.12)", has_r)] if not done_]:
                     mm = unc["months"]
                     fig.add_trace(pgo.Scatter(x=mm + mm[::-1], y=[100 * v for v in unc[ev_key]["hi"]]
                                              + [100 * v for v in unc[ev_key]["lo"][::-1]],
                                              fill="toself", fillcolor=rgba, line=dict(width=0), hoverinfo="skip",
-                                             showlegend=ev_key == "N", name="Incertidumbre del modelo (10-90 %)"))
+                                             showlegend=ev_key == ("R" if has_n else "N"),
+                                             name="Incertidumbre del modelo (10-90 %)"))
             st.plotly_chart(ui.style_fig(fig, 360), config={"displayModeBar": False})
             if unc:
                 lo6, hi6 = unc["N"]["6m"]

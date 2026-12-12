@@ -70,3 +70,13 @@ def test_ventana_segura_se_cuenta_desde_hoy():
     assert ui.window_text(ui.window_left(0.0, "2025-12-14", hoy)) == "Ya usa VNI"
     assert ui.window_text(ui.window_left(None, "2026-12-01", hoy)) == "> 12 meses"
 
+
+
+def test_la_curva_de_un_evento_que_ya_ha_llegado_no_se_dibuja():
+    import numpy as np
+    from pegasus import viz
+    m = np.linspace(0, 12, 13)
+    names = lambda f: [t.name for t in f.data]
+    assert "Cumplir criterios de VNI" not in names(viz.plot_risk_curves(m, m / 20, m / 30, m / 25, m / 35, has_r=True))
+    assert "Necesitar sonda (gastrostomía)" not in names(viz.plot_risk_curves(m, m / 20, m / 30, has_n=True))
+    assert len(viz.plot_risk_curves(m, m / 20, m / 30, m / 25, m / 35).data) == 4

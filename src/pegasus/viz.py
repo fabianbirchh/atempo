@@ -58,19 +58,28 @@ def plot_trajectory(visits: pd.DataFrame, fvc: pd.DataFrame, weight: pd.DataFram
 
 
 def plot_risk_curves(months: np.ndarray, cif_n: np.ndarray, cif_r: np.ndarray,
-                     cif_n_prev: np.ndarray | None = None, cif_r_prev: np.ndarray | None = None) -> go.Figure:
+                     cif_n_prev: np.ndarray | None = None, cif_r_prev: np.ndarray | None = None,
+                     has_n: bool = False, has_r: bool = False) -> go.Figure:
     """Probabilidad acumulada de necesitar sonda (N) y VNI (R) en los próximos 12 meses.
-    Si se pasan las curvas de la visita anterior, se dibujan en gris para ver el cambio."""
+    Si se pasan las curvas de la visita anterior, se dibujan en gris para ver el cambio.
+    Un evento que ya ha llegado (ya con sonda / ya usa VNI) no se dibuja: su curva no tendría sentido."""
+    if has_n:
+        cif_n = cif_n_prev = None
+    if has_r:
+        cif_r = cif_r_prev = None
     fig = go.Figure()
     if cif_n_prev is not None:
         fig.add_trace(go.Scatter(x=months, y=100 * cif_n_prev, name="Sonda (visita anterior)",
                                  line=dict(color=C_N, dash="dot", width=1), opacity=0.5))
+    if cif_r_prev is not None:
         fig.add_trace(go.Scatter(x=months, y=100 * cif_r_prev, name="VNI (visita anterior)",
                                  line=dict(color=C_R, dash="dot", width=1), opacity=0.5))
-    fig.add_trace(go.Scatter(x=months, y=100 * cif_n, name="Necesitar sonda (gastrostomía)",
-                             line=dict(color=C_N, width=4)))
-    fig.add_trace(go.Scatter(x=months, y=100 * cif_r, name="Cumplir criterios de VNI",
-                             line=dict(color=C_R, width=4)))
+    if cif_n is not None:
+        fig.add_trace(go.Scatter(x=months, y=100 * cif_n, name="Necesitar sonda (gastrostomía)",
+                                 line=dict(color=C_N, width=4)))
+    if cif_r is not None:
+        fig.add_trace(go.Scatter(x=months, y=100 * cif_r, name="Cumplir criterios de VNI",
+                                 line=dict(color=C_R, width=4)))
     for h in config.HORIZONS_MONTHS:
         fig.add_vline(x=h, line=dict(color="#e5e7eb", width=1))
     fig.update_layout(height=360, yaxis=dict(title="Probabilidad (%)", range=[0, 100]),
