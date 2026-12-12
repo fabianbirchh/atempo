@@ -16,7 +16,7 @@ Pacientes de entrenamiento: 2400 · de prueba: 600 (partición por paciente). Ev
 
 - C-index N · Atempo: 0.975 · Lizio: 0.921 · línea base: 0.928
 
-## Semáforo (umbral elegido en entrenamiento para sensibilidad ≥ 85%, medido en prueba)
+## Nivel de alerta (umbral elegido en entrenamiento para sensibilidad ≥ 85%, medido en prueba)
 
 |    |   umbral |   sensibilidad |   especificidad |   VPP |   VPN |   positivos_% |
 |:---|---------:|---------------:|----------------:|------:|------:|--------------:|

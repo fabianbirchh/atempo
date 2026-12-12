@@ -104,7 +104,7 @@ Es un **pronóstico en el tiempo con censura**, no una clasificación. *Accuracy
 | Discriminación | **C-index**, **AUC dependiente del tiempo** a 3/6/12 m | ¿Pone por delante a quien antes lo necesitará? |
 | **Calibración** | Gráfico de calibración, pendiente de calibración, **Brier** | Si dice 40 %, ¿pasa ~40 %? (lo más importante para un médico) |
 | **Utilidad clínica** | **Curva de decisión** (beneficio neto) | ¿Usarlo es mejor que "PEG a todos" o "a nadie"? |
-| En el umbral del semáforo | **Sensibilidad**, especificidad, VPP, VPN | Priorizamos **sensibilidad**: no detectar a quien necesitaba adelantar la PEG es peor que adelantar una conversación |
+| En el umbral del nivel de alerta | **Sensibilidad**, especificidad, VPP, VPN | Priorizamos **sensibilidad**: no detectar a quien necesitaba adelantar la PEG es peor que adelantar una conversación |
 
 ## 5. Modelo explicable
 

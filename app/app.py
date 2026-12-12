@@ -877,7 +877,7 @@ elif page == "Ficha":
             m = st.columns(4)
             m[0].metric("Sonda a 6 m", f"{100 * sp['p_n_6m']:.0f} %", f"{100 * (sp['p_n_6m'] - pr['p_n_6m']):+.0f} pp", delta_color="inverse")
             m[1].metric("VNI a 6 m", f"{100 * sp['p_r_6m']:.0f} %", f"{100 * (sp['p_r_6m'] - pr['p_r_6m']):+.0f} pp", delta_color="inverse")
-            m[2].metric("Semáforo", ui.LIGHT_LABEL[sp["traffic_light"]])
+            m[2].metric("Nivel de alerta", ui.LIGHT_LABEL[sp["traffic_light"]])
             m[3].metric("Ventana segura", fmt_window(sp["safe_window_months"], sp["has_r"]))
             st.caption("Visita hipotética: no se guarda nada.")
 
@@ -1363,7 +1363,7 @@ elif page == "Modelo":
                     "positivos_%": "% visitas con aviso"}).round(3), hide_index=True)
             if metrics.get("semaforo", {}).get("test"):
                 from pegasus import semaforo as S
-                st.caption("Semáforo completo en los pacientes de prueba (visitas sin sonda todavía)")
+                st.caption("Niveles de alerta en los pacientes de prueba (visitas sin sonda todavía)")
                 st.dataframe(S.table(metrics["semaforo"]["test"]).round(3), hide_index=True)
 
     # ── Calibración y utilidad clínica

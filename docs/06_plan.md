@@ -7,7 +7,7 @@
 | Nivel | Qué | Si solo llegamos aquí… |
 |---|---|---|
 | 🥉 **MVP** | Eventos N/R/D + línea base ΔFS + **app con lista de pacientes, ficha con trayectoria y "nueva visita"** (SQLite) | Ya es una solución parcial válida y parece una herramienta real |
-| 🥈 **Objetivo** | **Cox por causa con LASSO** entrenado y guardado + pronóstico al añadir visita + ventana segura + semáforo + **métricas clínicas** (C-index, calibración, curva de decisión, sensibilidad) + **explicación con plantillas** para médico/paciente/familia | Proyecto completo y defendible |
+| 🥈 **Objetivo** | **Cox por causa con LASSO** entrenado y guardado + pronóstico al añadir visita + ventana segura + nivel de alerta + **métricas clínicas** (C-index, calibración, curva de decisión, sensibilidad) + **explicación con plantillas** para médico/paciente/familia | Proyecto completo y defendible |
 | 🥇 **Extra** | **Narrador LLM** (Gemini / Ollama) · **modelo adaptativo** (versiones, reentreno, promover) · máquina del tiempo · simulador "¿y si…?" · PDF · validación dejando fuera ensayos · voz | Lo que nos diferencia |
 
 > Orden de prioridad si el tiempo aprieta: **modelo + métricas** > **app con pacientes y visitas** > **explicación con plantillas** > narrador LLM > modelo adaptativo > resto.
@@ -18,7 +18,7 @@
 |---|---|---|---|---|
 | **Vie noche** | Datos sintéticos ✅; `load.py`; `events.py` (test en verde) | Leer sobre landmarking, Cox por causa y LASSO | `db.py` (esquema SQLite) + lista de pacientes | Preguntas al IDIBELL; validar definiciones |
 | **Sáb mañana** | Cargar datos reales; tabla de eventos | `features.py`; línea base ΔFS | Ficha con trayectoria; formulario "nueva visita" | Textos de las plantillas (médico/paciente/familia) |
-| **Sáb tarde** | Análisis de sensibilidad de eventos | Cox LASSO + incidencia acumulada + `P(R antes que N)`; `registry.py` (guardar v1) | `predict.py` conectado: pronóstico al guardar visita; ventana segura + semáforo | `explain.py` con plantillas; revisar con mentor clínico |
+| **Sáb tarde** | Análisis de sensibilidad de eventos | Cox LASSO + incidencia acumulada + `P(R antes que N)`; `registry.py` (guardar v1) | `predict.py` conectado: pronóstico al guardar visita; ventana segura + nivel de alerta | `explain.py` con plantillas; revisar con mentor clínico |
 | **Sáb noche** | — | `evaluate.py`: C-index, AUC, calibración, curva de decisión, umbral | Pantalla 🧠 Modelo; `narrator.py` (Gemini/Ollama) | Diapositiva de resultados |
 | **Dom mañana** | Congelar BD de demo | `retrain.py` (v2 vs. v1, promover) si da tiempo | Pulir; máquina del tiempo si da tiempo | **Ensayo de la demo ×3**; vídeo de respaldo; Devpost |
 | **Dom 12:00** | 🛑 Fin del hacking | | | |

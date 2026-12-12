@@ -6,7 +6,7 @@ tocar src/pegasus/db.py). Con los pacientes de demo se genera una agenda de
 ejemplo según la urgencia de cada uno.
 
 El resumen del día se redacta con plantillas o, si hay LLM configurado (Gemini u
-Ollama), con el LLM, que solo recibe el JSON de la agenda (alias, hora, semáforo
+Ollama), con el LLM, que solo recibe el JSON de la agenda (alias, hora, nivel de alerta
 y cifras del modelo) y no puede inventar números: se comprueba con
 narrator.numbers_match y, si falla, se usan las plantillas.
 """
@@ -130,7 +130,7 @@ def day_payload(day_df: pd.DataFrame, snapshot: pd.DataFrame) -> dict:
     for _, r in d.iterrows():
         w = r.get("safe_window_months")
         visits.append({
-            "hora": r["time"], "paciente": r["alias"], "semaforo": r["traffic_light"],
+            "hora": r["time"], "paciente": r["alias"], "nivel_alerta": r["traffic_light"],
             "que_hacer": ACTION_SHORT.get(r["traffic_light"], "revisión"),
             "riesgo_sonda_6m_pct": _pct(r.get("p_n_6m")), "riesgo_vni_6m_pct": _pct(r.get("p_r_6m")),
             "respiracion_antes_pct": _pct(r.get("p_r_before_n")),
@@ -141,8 +141,8 @@ def day_payload(day_df: pd.DataFrame, snapshot: pd.DataFrame) -> dict:
             "fvc_pct": None if pd.isna(r.get("fvc")) else int(round(r["fvc"])),
         })
     return {"n_visitas": len(visits),
-            "n_rojo": sum(v["semaforo"] == "rojo" for v in visits),
-            "n_amarillo": sum(v["semaforo"] == "amarillo" for v in visits),
+            "n_rojo": sum(v["nivel_alerta"] == "rojo" for v in visits),
+            "n_amarillo": sum(v["nivel_alerta"] == "amarillo" for v in visits),
             "visitas": visits}
 
 

@@ -13,7 +13,7 @@ Desde la ficha, el botón **«Vista del paciente»** abre la misma persona en la
 
 1. **Pacientes** (al entrar) y **Agenda**: toda la unidad por urgencia, y quién viene hoy.
 2. **Ficha**: recomendación, qué ha cambiado, fiabilidad, riesgo de la gastrostomía según la FVC (> 50 % bajo · 30-50 % moderado · < 30 % alto), retraso diagnóstico.
-3. **Nueva visita** (desde «Nueva cita» de la agenda, el menú, una cita de hoy o la ficha): primero se elige *paciente ya registrado* (buscador, con los citados hoy arriba) o *paciente nuevo* (alta y primera visita a la vez); siempre hay una flecha para volver. Después, en el orden de la consulta: ① medidas de hoy (fecha, FVC, peso) ② ALSFRS-R, con lo que significa cada respuesta. Al guardar, **la próxima revisión se cita sola en la agenda** (4, 6 o 12 semanas según el semáforo) y se abre la ficha con lo que ha cambiado.
+3. **Nueva visita** (desde «Nueva cita» de la agenda, el menú, una cita de hoy o la ficha): primero se elige *paciente ya registrado* (buscador, con los citados hoy arriba) o *paciente nuevo* (alta y primera visita a la vez); siempre hay una flecha para volver. Después, en el orden de la consulta: ① medidas de hoy (fecha, FVC, peso) ② ALSFRS-R, con lo que significa cada respuesta. Al guardar, **la próxima revisión se cita sola en la agenda** (4, 6 o 12 semanas según el nivel de alerta) y se abre la ficha con lo que ha cambiado.
 4. **Vista del paciente** para explicárselo.
 5. **Próximos 3 meses** (en la agenda): quién necesita cita o adelantarla, cuántas gastrostomías y VNI habrá que preparar y cómo están hoy los pacientes. La pantalla Modelo ya no está en el menú (`?vista=modelo`).
 

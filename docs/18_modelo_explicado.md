@@ -12,7 +12,7 @@ En **cada visita** de un paciente con ELA, Atempo responde a tres preguntas:
 2. ¿Y de **cumplir criterios de VNI** (ventilación no invasiva)?
 3. Si aparece una de las dos, **¿cuál llegará antes?**
 
-Con eso pinta un **semáforo**, explica **por qué** (los 3 factores que más pesan en ESE paciente),
+Con eso da un **nivel de alerta**, explica **por qué** (los 3 factores que más pesan en ESE paciente),
 dice **qué ha cambiado** desde la visita anterior, proyecta **la FVC** con su margen de error y
 enseña **cuánto se fía** de sí mismo.
 
@@ -87,7 +87,7 @@ siempre en el de VNI.
 | … boosting tipo XGBoost / bosque aleatorio | 0,884 / 0,889 (no merece perder la explicación) | 0,767 / 0,786 |
 | **¿Mejor que decir la media a todos?** (IPA a 6 meses) | **+0,28** (Lizio: −0,15, peor que la media) | **+0,14** |
 | **¿Sus números son verdad?** Riesgo medio a 6 meses | Predice **10,3 %**, pasan **10,2 %** | Predice 18,3 %, pasan 15,1 %: en el examen hubo menos VNI que en el entrenamiento (17 %) |
-| **Semáforo** (umbrales de la sección 6 bis) | Rojo: avisa a **67** de cada 100 que la necesitarán; rojo + amarillo: a **91**. En verde, 98 de cada 100 no la necesitan en 6 meses | Aviso respiratorio: detecta a **86** de cada 100; salta en el 47 % de las visitas |
+| **Nivel de alerta** (umbrales de la sección 6 bis) | Rojo: avisa a **67** de cada 100 que la necesitarán; rojo + amarillo: a **91**. En verde, 98 de cada 100 no la necesitan en 6 meses | Aviso respiratorio: detecta a **86** de cada 100; salta en el 47 % de las visitas |
 
 **Aviso temprano** (simulación con los pacientes del examen que llegaron a la sonda): el rojo se
 habría encendido de media **4,4 meses antes**, con la FVC al **68 %**; en la realidad la sonda llegó

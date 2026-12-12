@@ -1,4 +1,4 @@
-# Semáforo con dos umbrales · modelo v6 · datos: raw
+# Nivel de alerta con dos umbrales · modelo v6 · datos: raw
 
 Cada color tiene una misión:
 
@@ -25,12 +25,12 @@ una sola vez en prueba (partición por paciente). Sensibilidad y valores predict
 - **«aciertan los rojos»**: de las visitas en rojo, cuántas necesitaron sonda en 6 meses.
 - **«verde sin sonda a 6 m»**: de las visitas en verde, cuántas no la necesitaron (tranquilidad del verde).
 
-**En una frase:** el rojo detecta al 71 % y el semáforo completo (rojo + amarillo) al
+**En una frase:** el rojo detecta al 71 % y el nivel de alerta completo (rojo + amarillo) al
 **94 %** (inicio espinal 90 %, bulbar
 98 %); en verde quedan el 60 % de las visitas, y
 el 99 % de ellas no necesitó sonda en 6 meses.
 
-## Antes: el semáforo anterior
+## Antes: el nivel de alerta anterior
 
 Amarillo = riesgo ≥ 10 % (la mitad del rojo), o riesgo a 12 m ≥ 20 %, o ventana ≤ 6 meses,
 o «la respiración llegará antes» con ventana ≤ 12 meses. Esta última regla, por sí sola, ponía en amarillo
@@ -65,7 +65,7 @@ antes?» se explica en la ficha y no cambia el color.
 
 Usar el modelo aporta más que «plantearla a todos» o «a nadie» con umbrales entre
 **2 %** y **40 %** (riesgo de sonda a 6 meses, prueba). Los dos umbrales del
-semáforo (9.0 % y 20 %) caen dentro de ese rango.
+nivel de alerta (9.0 % y 20 %) caen dentro de ese rango.
 
 |   umbral |   modelo |   todos |   ninguno | aporta   |
 |---------:|---------:|--------:|----------:|:---------|
