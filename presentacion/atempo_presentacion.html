@@ -129,9 +129,9 @@ table.tb tr:first-child td{border-top:none}
   <div id="prog"></div>
 </div>
 
-<!-- 1 · La teva mare -->
-<section class="slide story" data-step="La teva mare">
-  <h1 class="st-h">Imagina que és <em>la teva mare</em>.</h1>
+<!-- 1 · La vostra mare -->
+<section class="slide story" data-step="La vostra mare">
+  <h1 class="st-h">Imagineu que és <em>la vostra mare</em>.</h1>
   <div class="st-lines">
     <p class="frag">Li acaben de diagnosticar <span style="color:var(--red)">ELA</span>.</p>
     <p class="frag">Encara menja bé. <span>La neuròloga li parla d'un tub a l'estómac.</span></p>
@@ -152,9 +152,9 @@ table.tb tr:first-child td{border-top:none}
       <p class="a" style="--i:2;font-size:25px;line-height:1.45;color:var(--body);margin-top:18px;max-width:820px">La gastrostomia només és segura<br><b style="color:var(--ink)">mentre la respiració aguanta</b>.</p>
     </div>
     <div class="card a" style="--i:3;width:560px;background:var(--red-s);border-color:var(--red-l);padding:34px 38px">
-      <div class="lab" style="color:var(--red-d)">Avui, en pacients reals</div>
-      <div class="big r" style="font-size:150px;margin:10px 0 6px"><span data-count="47">0</span>%</div>
-      <div style="font:600 24px/1.4 Inter;color:var(--red-d)">de les gastrostomies es van fer <b>tard</b>,<br>amb la FVC ja per sota del 50 %.</div>
+      <div class="lab" style="color:var(--red-d)">263 gastrostomies registrades a PRO-ACT</div>
+      <div class="big r" style="font-size:150px;margin:10px 0 6px"><span data-count="51">0</span>%</div>
+      <div style="font:600 24px/1.4 Inter;color:var(--red-d)">es van fer <b>tard</b>,<br>amb la FVC ja per sota del 50 %.</div>
     </div>
   </div>
   <div class="grid g2" style="margin-top:24px">
@@ -175,7 +175,7 @@ table.tb tr:first-child td{border-top:none}
     <span class="q-k">La pregunta</span>
     <span class="q-t">Quin arribarà primer, i <em>quant marge queda</em> per operar amb seguretat?</span>
   </div>
-  <div class="src">Font: PRO-ACT, 71 pacients de prova amb gastrostomia real · <code>reports/aviso_temprano_proact.md</code></div>
+  <div class="src">Font: PRO-ACT, 263 gastrostomies amb FVC en els 4 mesos previs · <code>reports/validacion_eventos.md</code></div>
 </section>
 
 <!-- 3 · Dades -->
@@ -246,21 +246,21 @@ table.tb tr:first-child td{border-top:none}
         <div class="bar"><div class="nm"><b>Atempo</b></div><div class="tr"><i style="--w:78.7%;background:var(--blue)"></i></div><div class="v" style="color:var(--blue)">0,79</div></div>
         <div class="bar"><div class="nm">Línia base</div><div class="tr"><i style="--w:69.5%;background:#CBD5E1"></i></div><div class="v">0,70</div></div>
       </div>
-      <p class="sub" style="margin-top:18px">Avantatge sobre Lizio: <b style="color:var(--ink)">+0,023</b> (IC 95 % 0,014-0,032). Ben calibrat: prediu un <b style="color:var(--ink)">10,3 %</b> i se n'observa un <b style="color:var(--ink)">10,2 %</b>.</p>
+      <p class="sub" style="margin-top:18px">Avantatge sobre Lizio: <b style="color:var(--ink)">+0,023</b> (IC 95 % 0,014-0,032). En sonda, de mitjana prediu un <b style="color:var(--ink)">10,3 %</b> i se n'observa un <b style="color:var(--ink)">10,2 %</b>.</p>
     </div>
     <div style="width:430px;display:flex;flex-direction:column;gap:20px">
-      <div class="card a" style="--i:4"><div class="lab">Antelació de l'avís</div><div class="big r"><span data-count="2.8" data-dec="1">0</span> mesos</div><div class="sub">abans de la gastrostomia real (mediana), en una simulació amb pacients de prova</div></div>
-      <div class="card a" style="--i:5"><div class="lab">FVC en el moment de l'avís</div><div class="big"><span data-count="57">0</span> % <span style="font-size:26px;color:var(--muted)">vs 51 %</span></div><div class="sub">avisa amb la respiració encara per sobre del 50 %</div></div>
+      <div class="card a" style="--i:4"><div class="lab">Avís a temps</div><div class="big r"><span data-count="78">0</span> %</div><div class="sub">dels pacients de prova que necessitaran sonda: ≥ 1 mes abans i amb FVC ≥ 50 % (mediana 6,3 mesos)</div></div>
+      <div class="card a" style="--i:5"><div class="lab">FVC en el moment de l'avís</div><div class="big"><span data-count="68">0</span> % <span style="font-size:26px;color:var(--muted)">vs 47 %</span></div><div class="sub">FVC mediana quan avisa el vermell, i quan arriba la sonda</div></div>
     </div>
   </div>
   <div class="card a bb" style="--i:6;margin-top:18px;display:flex;align-items:center;gap:30px;padding:18px 30px">
     <div class="lab" style="flex:none;width:190px">I les caixes negres?</div>
     <div class="bb-m"><span>Random Forest</span><b>0,89</b></div>
-    <div class="bb-m"><span>XGBoost</span><b>0,88</b></div>
+    <div class="bb-m"><span>Gradient boosting</span><b>0,88</b></div>
     <div class="bb-m"><span>Atempo (Cox)</span><b style="color:var(--red)">0,88</b></div>
-    <p class="t" style="flex:1;margin-left:10px"><b>Mateix nivell</b> en menjar; en respirar, Cox supera XGBoost. Triem Cox perquè <b style="color:var(--red)">explica cada decisió</b> al metge.</p>
+    <p class="t" style="flex:1;margin-left:10px"><b>Pràcticament igual</b> en menjar; en respirar, Cox supera el boosting. Triem Cox perquè <b style="color:var(--red)">explica cada decisió</b> al metge.</p>
   </div>
-  <div class="src">Font: <code>reports/modelo_final_proact.md</code> · <code>reports/aviso_temprano_proact.md</code> · <code>reports/retadores_proact.md</code> · IC per bootstrap</div>
+  <div class="src">Font: <code>reports/modelo_final_proact.md</code> · <code>reports/umbrales_a_tiempo_proact.md</code> · <code>reports/retadores_proact.md</code> · IC per bootstrap</div>
 </section>
 
 <!-- 6 · Decisió -->
@@ -270,35 +270,35 @@ table.tb tr:first-child td{border-top:none}
   <div class="row" style="margin-top:34px">
     <div class="card a" style="--i:2;width:600px">
       <div class="lab">Teoria de la decisió</div>
-      <p class="t" style="margin:14px 0 16px">Si arribar tard a la gastrostomia és <b>N vegades pitjor</b> que plantejar-la abans d'hora, avisar compensa a partir de:</p>
-      <div class="formula">llindar = <span>1 / (1 + N)</span></div>
-      <p class="t" style="margin-top:14px">Amb <b>N = 4</b> → <b style="color:var(--red)">20 %</b> de risc de sonda a 6 mesos. Cada hospital pot triar la seva N.</p>
+      <p class="t" style="margin:14px 0 16px">Si arribar tard a la gastrostomia és <b>k vegades pitjor</b> que plantejar-la abans d'hora, avisar compensa a partir de:</p>
+      <div class="formula">llindar = <span>1 / (1 + k)</span></div>
+      <p class="t" style="margin-top:14px">Amb <b>k = 4</b> → <b style="color:var(--red)">20 %</b> de risc de sonda a 6 mesos. Cada hospital pot triar la seva k.</p>
     </div>
     <div class="card fill a" style="--i:3">
       <div class="lab">Tres nivells, cadascun amb la seva missió</div>
       <table class="tb" style="margin-top:8px">
         <tr><td><span class="pill" style="background:var(--red-s);color:var(--red)"><span class="dot" style="background:var(--red);margin:0"></span>Plantejar la gastrostomia</span></td><td>risc ≥ 20 % o finestra ≤ 3 mesos</td></tr>
-        <tr><td><span class="pill" style="background:#FDF7F6;color:var(--red-d)"><span class="dot" style="background:var(--red-m);margin:0"></span>Vigilar de prop</span></td><td>risc ≥ 9 % o finestra ≤ 6 mesos</td></tr>
+        <tr><td><span class="pill" style="background:#FDF7F6;color:var(--red-d)"><span class="dot" style="background:var(--red-m);margin:0"></span>Vigilar de prop</span></td><td>risc ≥ 10 % o finestra ≤ 6 mesos</td></tr>
         <tr><td><span class="pill" style="background:#F1F5F9;color:#334155"><span class="dot" style="background:#CBD5E1;margin:0"></span>Estable</span></td><td>seguiment habitual</td></tr>
       </table>
       <div class="grid g2" style="margin-top:20px">
-        <div><div class="big r" style="font-size:56px"><span data-count="94">0</span> %</div><div class="sub">dels qui necessitaran sonda en 6 mesos reben un avís</div></div>
-        <div><div class="big" style="font-size:56px"><span data-count="99">0</span> %</div><div class="sub">dels «estables» no la necessiten en 6 mesos</div></div>
+        <div><div class="big r" style="font-size:56px"><span data-count="94">0</span> %</div><div class="sub">dels qui necessitaran sonda reben un avís almenys 1 mes abans</div></div>
+        <div><div class="big" style="font-size:56px"><span data-count="98">0</span> %</div><div class="sub">de les visites «estables» no la necessiten en 6 mesos</div></div>
       </div>
     </div>
   </div>
   <div class="grid g3" style="margin-top:20px">
-    <div class="card a" style="--i:4"><div class="lab">Explica el perquè</div><p class="t" style="margin-top:6px">Els 3 factors que més pesen en aquell pacient, estables en el <b>94 %</b> dels models bootstrap.</p></div>
+    <div class="card a" style="--i:4"><div class="lab">Explica el perquè</div><p class="t" style="margin-top:6px">Els 3 factors que més pesen en aquell pacient. El principal es repeteix en el <b>94 %</b> dels models bootstrap.</p></div>
     <div class="card a" style="--i:5"><div class="lab">Quin arriba primer?</div><p class="t" style="margin-top:6px">Encerta amb una <b style="color:var(--blue)">AUC de 0,87</b> en visites reals.</p></div>
-    <div class="card a" style="--i:6"><div class="lab">Just</div><p class="t" style="margin-top:6px">C-index de 0,87 a 0,90 en dones, homes, menors i majors de 65 anys.</p></div>
+    <div class="card a" style="--i:6"><div class="lab">Per subgrups</div><p class="t" style="margin-top:6px">C-index de 0,86 a 0,90 per sexe i edat; més baix en inici bulbar (0,78).</p></div>
   </div>
-  <div class="src">Font: <code>reports/umbrales_proact.md</code> · <code>reports/semaforo_proact.md</code> · <code>reports/validacion_modelo_proact.md</code></div>
+  <div class="src">Font: <code>reports/umbrales_a_tiempo_proact.md</code> · <code>reports/semaforo_proact.md</code> · <code>reports/validacion_modelo_proact.md</code></div>
 </section>
 
 <!-- 7 · Producte -->
 <section class="slide" data-step="Producte">
   <div class="kicker a" style="--i:0">L'eina i el que ve</div>
-  <h2 class="a" style="--i:1">Pensada com treballa un neuròleg. Aprèn de cada hospital.</h2>
+  <h2 class="a" style="--i:1">Pensada tal com treballa un neuròleg. Aprèn de cada hospital.</h2>
   <div class="grid g3" style="margin-top:34px">
     <div class="card a" style="--i:2"><div class="lab"><span class="dot" style="background:var(--red)"></span>Equip clínic</div>
       <p class="t" style="margin-top:10px"><b>Agenda</b> amb la unitat d'un cop d'ull, <b>pacients</b> ordenats per urgència i <b>nova visita</b> que recalcula a l'instant i cita la següent.</p></div>
@@ -322,7 +322,7 @@ table.tb tr:first-child td{border-top:none}
 <!-- 8 · Demo -->
 <section class="slide" data-step="Demo" style="align-items:center;justify-content:center;text-align:center;background:radial-gradient(1000px 600px at 50% 0%,#FBEFEE 0%,rgba(246,247,249,0) 65%),var(--bg)">
   <div class="a" style="--i:0"><svg viewBox="0 0 64 64" style="width:92px;height:92px"><g transform="rotate(45 32 32)"><path d="M44.62 13.98 A22 22 0 0 1 33.92 53.92" fill="none" stroke="#A6322D" stroke-width="7" stroke-linecap="round"/><path d="M30.08 53.92 A22 22 0 0 1 19.38 13.98" fill="none" stroke="#2F5D8A" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="9.5" r="4.8" fill="#7E2420"/></g></svg></div>
-  <h2 class="a" style="--i:1;font-size:74px;margin-top:22px;max-width:none">La teva mare ja no ho ha d'endevinar.</h2>
+  <h2 class="a" style="--i:1;font-size:74px;margin-top:22px;max-width:none">La vostra mare ja no ho ha d'endevinar.</h2>
   <p class="lead a" style="--i:2;margin:14px auto 40px;text-align:center">La seva neuròloga sap què arribarà primer i quant marge queda. Us ho ensenyem.</p>
   <div class="a" style="--i:3"><a class="cta" href="http://localhost:8501" target="_blank" rel="noopener">Obrir Atempo  →</a></div>
   <div class="a" style="--i:4"><a class="link2" href="https://github.com/fabianbirchh/atempo" target="_blank" rel="noopener">github.com/fabianbirchh/atempo</a></div>

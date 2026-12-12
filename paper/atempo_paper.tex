@@ -1,6 +1,6 @@
 % Atempo · draft with the layout of Interspeech papers
 % (A4, two columns, Times 9 pt, centred section headings, IEEE references).
-% Compile: pdflatex atempo_paper.tex (twice).
+% Compile: pdflatex atempo_paper.tex (twice), or tectonic atempo_paper.tex.
 \documentclass[9pt,a4paper,twocolumn]{extarticle}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -48,9 +48,13 @@ $^{2}$Hospital Universitari de Girona Doctor Josep Trueta, Spain\par}
 
 \begin{center}{\large\bfseries Abstract}\end{center}
 \vspace{-2pt}
-\noindent In amyotrophic lateral sclerosis (ALS), gastrostomy is safest before forced vital capacity (FVC) falls below 50\%, yet many procedures are performed late. Published models predict the need for nutritional support only once and do not model respiratory failure.
+\noindent\textbf{Background:} In amyotrophic lateral sclerosis (ALS), gastrostomy should ideally be performed before advanced respiratory deterioration increases procedural risk. Existing predictive models provide estimates of nutritional and respiratory outcomes, but translating these predictions into integrated clinical alerts to support timely gastrostomy planning remains challenging. We developed Atempo to address this clinical need.
 
-\indent In this paper we present Atempo, a dynamic prediction model that, at every visit, estimates the probability of needing a feeding tube and non-invasive ventilation (NIV) at 3, 6 and 12 months, with death as a competing risk. We fit cause-specific Cox models with LASSO selection on 9,421 patients from PRO-ACT, making every modelling decision by cross-validation and evaluating once on 1,885 held-out patients. For the feeding tube, the C-index was 0.882, compared with 0.859 for the published reference model, and the mean predicted 6-month risk was 10.3\% against 10.2\% observed. Evaluated per patient, the two-level alert warned 78\% of the patients who later needed a tube at least one month in advance and while FVC was still $\geq 50$\%, with a median lead time of 6.3 months. Of seven additional predictor groups tested, only vital signs met the selection criterion, with a marginal gain.
+\noindent\textbf{Methods:} We analysed longitudinal data from 9,421 patients and 83,614 visits in the PRO-ACT database. Penalised cause-specific Cox models estimated the risk of gastrostomy requirement and non-invasive ventilation (NIV) at 3, 6 and 12 months using ALS Functional Rating Scale-based endpoints and accounting for death as a competing risk. Predictions were updated at each visit. Model development used patient-level cross-validation, with evaluation in a held-out test cohort of 1,885 patients. A two-level clinical alert system was evaluated retrospectively.
+
+\noindent\textbf{Results:} Atempo achieved C-indices of 0.882 for gastrostomy requirement and 0.787 for NIV. Compared with a published nutritional prediction model, discrimination improved ($\Delta$C-index 0.023; 95\% CI 0.014--0.032). Overall six-month nutritional risk calibration was good (10.3\% predicted vs.\ 10.2\% observed), whereas respiratory risk was overestimated (18.3\% vs.\ 15.1\%). Combined alerts identified 78\% of patients reaching the nutritional endpoint at least one month in advance and with forced vital capacity (FVC) $\geq 50$\%, with a median lead time of 6.3 months. The timely alert rate was 46\% for documented gastrostomies.
+
+\noindent\textbf{Conclusions:} Dynamic integration of nutritional and respiratory risk may facilitate timely gastrostomy planning before advanced respiratory deterioration in ALS. External validation and prospective evaluation are required to establish its clinical utility.
 
 \noindent\textbf{Index Terms}: amyotrophic lateral sclerosis, gastrostomy, non-invasive ventilation, dynamic prediction, competing risks
 
@@ -58,13 +62,13 @@ $^{2}$Hospital Universitari de Girona Doctor Josep Trueta, Spain\par}
 
 \section{Introduction}
 
-In ALS, dysphagia and respiratory weakness progress together, and deciding when to place a gastrostomy requires watching both. Guidelines recommend raising it when dysphagia or weight loss appears, and performing it before FVC drops below 50\%, because the procedural risk increases below that level~\cite{efns2012,progas2015}.
+Amyotrophic lateral sclerosis (ALS) is a progressive neurodegenerative disease characterised by motor weakness, dysphagia and respiratory impairment, with substantial variability in individual disease trajectories. Gastrostomy and non-invasive ventilation (NIV) are key interventions in the multidisciplinary management of ALS, aimed at addressing nutritional and respiratory deterioration, respectively~\cite{ean2024}.
 
-In practice, many gastrostomies are late: in PRO-ACT, 51\% of the recorded procedures were performed with FVC below 50\% (Section~\ref{sec:cohort}). The clinical question is not only whether a patient will need a feeding tube, but whether they will need it before respiratory decline closes the safe window, and how much margin remains.
+The timing of gastrostomy remains a major clinical challenge. Current guidelines recommend discussing gastrostomy early in the disease course, considering swallowing function, weight loss, respiratory status and patient preferences. Ideally, gastrostomy should be considered before advanced respiratory impairment increases procedural risk and complexity, with forced vital capacity (FVC) below 50\% of predicted values traditionally regarded as a marker of increased procedural risk~\cite{ean2024,pactals2025}. Despite these recommendations, delays between the clinical indication and actual gastrostomy placement remain common~\cite{son2024}. Anticipating nutritional requirements in relation to respiratory deterioration could therefore provide an opportunity to improve clinical planning.
 
-Published models address only part of this question. Lizio et al.~\cite{lizio2026} developed logistic models for gastrostomy within 6 months in 263 clinic patients (validated in 116); their anamnestic and functional model uses age, the ALSFRS-R bulbar subscore and FVC at a single evaluation. Weinreich et al.~\cite{weinreich2025} predicted the time to gastrostomy requirement, defined as 5\% weight loss, with deep time-to-event models in 3,000 European patients, reaching a median absolute error of 3.7 months, improved by updating the prediction at 6 months. On the respiratory side, Ackrivo et al.~\cite{ackrivo2019} derived a model for respiratory insufficiency or death within 6 months from baseline characteristics, with a C-statistic of 0.74 in PRO-ACT. These models predict nutrition or respiration separately, mostly from a single time point, and none treats the two as competing outcomes.
+Several predictive models have been developed to estimate gastrostomy requirements~\cite{lizio2026,weinreich2025} or respiratory insufficiency~\cite{ackrivo2019} in ALS. More recent studies have incorporated dynamic time-to-event predictions and semi-competing risk approaches to model clinically relevant disease milestones~\cite{schneck2025,arguedas2025}. However, the clinical application of these predictions to generate actionable alerts that integrate the relative timing of nutritional and respiratory deterioration remains insufficiently explored.
 
-In this paper we propose Atempo, a model that at every visit estimates the probability of needing a feeding tube and NIV, which of the two will come first, and which factors drive the risk of each patient. Our contributions are threefold: (1) a dynamic prediction that models nutrition and respiration jointly, with death as a competing risk; (2) a validation with clinical metrics and a head-to-head comparison with the published model on the same visits; and (3) a two-level alert with decision-theoretic thresholds, evaluated per patient by whether the alert arrives while gastrostomy is still safe.
+The aim of this study was to develop and internally validate Atempo, a dynamic prediction model that estimates the need for gastrostomy and NIV at 3, 6 and 12 months, accounts for death as a competing risk, and estimates the likelihood of either event occurring first. By updating individual risk estimates at each clinical visit and incorporating a risk-based alert system, Atempo is designed to support healthcare professionals in anticipating nutritional and respiratory interventions and identifying a favourable window for gastrostomy planning.
 
 \section{Data and outcome definitions}
 
@@ -116,7 +120,7 @@ Because the decision is made per patient, we also evaluated the thresholds per p
 where $T$ is the number of patients with a timely alert, $F$ the number of alerted patients who never needed a tube (death or $\geq 12$ months without it) and $n$ the number of patients. Thresholds were chosen on out-of-fold training predictions, with a 300-resample patient bootstrap for their uncertainty.
 
 \section{Evaluation protocol}
-We split patients into 7,536 for training and 1,885 for testing. All decisions were made by cross-validation on the training set, and the test set was evaluated once. We report discrimination (C-index and time-dependent AUC), accuracy and calibration (IPCW Brier score, IPA~\cite{kattan2018}, calibration slope, and mean predicted versus Aalen--Johansen observed risk) and clinical utility (decision curves). Confidence intervals were obtained with a patient-level bootstrap (200 resamples). We compared against Lizio et al.~\cite{lizio2026} and a simple model ($\Delta$FS + bulbar onset) on the same visits.
+We split patients into 7,536 for training and 1,885 for testing. All modelling decisions were made by cross-validation on the training set; the test set was never used to choose predictors or hyperparameters, although three successive versions of the model were scored on it during development and we report the last one. We report discrimination (C-index and time-dependent AUC), accuracy and calibration (IPCW Brier score, IPA~\cite{kattan2018}, calibration slope, and mean predicted versus Aalen--Johansen observed risk) and clinical utility (decision curves). Confidence intervals were obtained with a patient-level bootstrap (200 resamples). We compared against Lizio et al.~\cite{lizio2026} and a simple model ($\Delta$FS + bulbar onset) on the same visits.
 
 \section{Results}
 
@@ -169,9 +173,9 @@ $\Delta$FS + bulbar onset & NIV & 0.695 (0.667--0.723) & 0.721 & 0.047 \\
 \end{tabular}
 \end{table}
 
-As shown in Table~\ref{tab:main}, Atempo outperforms the published model on the same visits (C-index difference $+0.023$; 95\% CI 0.014--0.032). The negative IPA of Lizio et al. indicates that its uncalibrated probabilities are worse than assigning everyone the mean risk. Gradient boosting and random survival forests reached 0.884 and 0.889 for the feeding tube and 0.767 and 0.786 for NIV, gains that do not justify losing interpretability.
+As shown in Table~\ref{tab:main}, Atempo outperforms the published model on the same visits (C-index difference $+0.023$; 95\% CI 0.014--0.032). The negative IPA of Lizio et al. indicates that its uncalibrated probabilities are worse than assigning everyone the mean risk. Gradient boosting and random survival forests reached 0.884 and 0.889 for the feeding tube and 0.767 and 0.786 for NIV. The forest was slightly but significantly better for the feeding tube ($+0.007$; 95\% CI 0.001--0.013) and gradient boosting was worse for NIV ($-0.017$; 95\% CI $-0.032$ to $-0.003$); we kept the Cox model because it explains every prediction with hazard ratios.
 
-The mean 6-month feeding-tube risk was 10.3\% predicted versus 10.2\% observed. For NIV it was 18.3\% versus 15.1\%; the test set had fewer NIV events than the training set (17\%).
+The mean 6-month feeding-tube risk was 10.3\% predicted versus 10.2\% observed (calibration in the large), with a calibration slope of 1.15 (95\% CI 1.03--1.27), i.e.\ predictions slightly too conservative at the extremes. For NIV it was 18.3\% versus 15.1\%, an overestimation.
 
 \subsection{Additional predictors}
 \begin{table}[t]
@@ -206,7 +210,7 @@ Only vital signs passed the criterion, through the respiratory rate (hazard rati
 \end{figure*}
 
 \subsection{Alert levels and early warning}
-Per visit, with the 20\% and 10\% thresholds, the red level flagged 67 out of 100 patients who needed a feeding tube within the next 6 months, and red or amber flagged 91. Of the visits shown in green, 98\% did not need a tube. The respiratory alert detected 86\% and was raised at 47\% of visits.
+Per visit, with the 20\% and 10\% thresholds, the red level flagged 67\% of the visits followed by a feeding-tube event within 6 months, and red or amber flagged 91\%. Of the visits shown in green, 98\% did not need a tube. The respiratory alert detected 86\% and was raised at 47\% of visits.
 
 We simulated the model visit by visit in the 334 test patients who reached the feeding-tube event. The red light would have been raised at least one month earlier in 76\% of them (95\% CI 72--80\%), with a median lead time of 4.4 months and an FVC of 68\%, compared with 47\% at the time of the event. Of the patients who reached the event late (55\%), 49\% would have been alerted while FVC was still $\geq 50$\%. With the 71 actual gastrostomies in the test set, the useful-alert rate dropped to 46\%.
 
@@ -215,7 +219,7 @@ We simulated the model visit by visit in the 334 test patients who reached the f
 \subsection{Subgroups, robustness and explanations}
 \begin{table}[t]
 \centering
-\caption{Performance by subgroup on the test set. Predicted versus observed (Aalen--Johansen) 6-month feeding-tube risk.}
+\caption{Performance by subgroup on the test set. Predicted versus observed (Aalen--Johansen) 6-month feeding-tube risk. Age is taken at each visit, so a patient can appear in both age groups.}
 \label{tab:sub}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
@@ -233,25 +237,46 @@ Spinal onset & 1,393 & 0.894 & 6.2 / 6.3\% & 0.804 \\
 \end{tabular}
 \end{table}
 
-Bulbar onset is the hardest subgroup (Table~\ref{tab:sub}). When trained on trials from one era and evaluated on the other, the model ranked patients equally well (C-index 0.886 and 0.860), but the baseline risk shifted: it predicted 12\% while 8\% occurred. The three factors shown by the tool explained 89\% of the variation in feeding-tube risk and 79\% for NIV, and the top factor was the same in 94\% and 84\% of 50 bootstrap-refitted models. All effects with a clear clinical expectation point in the expected direction (Figure~\ref{fig:effects}): lower bulbar and swallowing scores dominate the feeding-tube model, and lower FVC, lower creatinine (less muscle mass) and worse dyspnoea the NIV model.
+Bulbar onset is the hardest subgroup (Table~\ref{tab:sub}). When trained on trials from one era and evaluated on the other (both within PRO-ACT, so this is not an external validation), discrimination dropped slightly (C-index 0.886 and 0.860, versus 0.891 and 0.878 for the full model) and the baseline risk shifted in both directions: 11.8\% predicted versus 7.9\% observed, and 6.7\% versus 11.8\%. The three factors shown by the tool explained 89\% of the variation in feeding-tube risk and 79\% for NIV, and the top factor was the same in 94\% and 84\% of 50 bootstrap-refitted models. All effects with a clear clinical expectation point in the expected direction (Figure~\ref{fig:effects}): lower bulbar and swallowing scores dominate the feeding-tube model, and lower FVC, lower creatinine (less muscle mass) and worse dyspnoea the NIV model.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.9\textwidth]{fig_clinical_effects.png}
-\caption{The eight most influential predictors of each submodel, expressed as hazard ratios for a clinically meaningful change (95\% CI; LASSO shrinks coefficients towards 1, so intervals are approximate). The adjustment for the scale version of each trial is not shown.}
+\caption{The eight most influential predictors of each submodel, expressed as hazard ratios for a clinically meaningful change (95\% CI; LASSO shrinks hazard ratios towards 1, so intervals are approximate). The adjustment for the scale version of each trial is not shown.}
 \label{fig:effects}
 \end{figure*}
 
 \section{Clinical tool}
-The model is embedded in a local web application with one interface for the clinical team and another for patients and their families. At each visit, the clinician enters the ALSFRS-R, respiratory function and weight, and the patient record immediately shows the risk with its uncertainty band, which event will come first, the three most influential factors, what has changed since the last visit and the projected FVC. A language model drafts the explanatory texts from the model output, without adding figures of its own. The model can be recalibrated with the hospital's own patients and retrained with the same recipe; a new version only replaces the current one if it passes a double quality gate (PRO-ACT test patients and held-out hospital patients) and a person approves it. To avoid a self-fulfilling prophecy, outcomes for learning are defined only by clinical criteria: a gastrostomy performed earlier, possibly because of an alert, censors the patient instead of counting as an event.
+The model is embedded in a local web application with one interface for the clinical team and another for patients and their families. At each visit, the clinician enters the ALSFRS-R, respiratory function and weight, and the patient record immediately shows the risk with its uncertainty band, which event will come first, the three most influential factors, what has changed since the last visit and the projected FVC. A language model drafts the explanatory texts from the model output, without adding figures of its own. The model can be recalibrated with the hospital's own patients and retrained with the same recipe; a new version only replaces the current one if it passes a double quality gate (PRO-ACT test patients and held-out hospital patients) and a person approves it. The team records the decision agreed with the patient (raised, accepted, postponed until a date, declined, performed); if the patient declines or postpones it, the tool stops insisting unless the alert level worsens or the agreed date arrives. To avoid a self-fulfilling prophecy, outcomes for learning are defined only by clinical criteria: a gastrostomy performed earlier, possibly because of an alert, censors the patient instead of counting as an event.
 
 \section{Discussion}
-A dynamic model that predicts feeding tube and NIV jointly ranks patients better than the published model and provides well-calibrated feeding-tube probabilities. Its practical value lies in early warning: the information needed to start the gastrostomy conversation was present in the data a median of 4.4 months earlier. More complex models and seven additional predictor groups barely improved performance, which supports a Cox model with few predictors and an explanation for every prediction. Vital signs passed the selection criterion for NIV (+0.004 C-index) and are the first candidate for the next version. Evaluating alerts per patient shows that the two levels play different roles: red flags imminent need, while amber and the safe window are what reach spinal-onset patients in time.
+In this study, we developed and internally validated Atempo, a dynamic prediction model integrating the risk of gastrostomy requirement and NIV in patients with ALS. The main findings were threefold. First, the model achieved good discrimination for both outcomes, with accurate overall calibration of nutritional risk. Second, Atempo showed improved discrimination compared with a previously published nutritional prediction model when evaluated against the same endpoint. Third, translating nutritional and respiratory predictions into a two-level alert system allowed the retrospective identification of most patients several months before reaching the predefined nutritional endpoint and while respiratory function was relatively preserved.
 
-\textbf{Limitations.} (1) PRO-ACT comes from clinical trials, whose patients are younger, less often bulbar-onset and more closely followed than in routine care; the cross-era test suggests that the model ranks well outside its population but must be recalibrated with local data. (2) Events are defined by scale items rather than procedure dates, and the validation against actual gastrostomies is partial. (3) Bulbar onset is the hardest subgroup (C-index 0.78). (4) The harm ratio behind the red threshold is an assumption that should be agreed with clinicians. (5) The simulation shows that an earlier alert was possible, not that the team would have acted or that the patient would have benefited.
+Previous studies have demonstrated the feasibility of predicting nutritional and respiratory deterioration in ALS. Lizio et al.~\cite{lizio2026} developed and externally validated clinical models for predicting gastrostomy placement within six months. When evaluated on the same PRO-ACT visits and against the same nutritional endpoint, Atempo achieved better discrimination (C-index 0.882 vs.\ 0.859) and greater prediction accuracy. However, this comparison should be interpreted with caution, given differences between the original development population and outcome definition of the Lizio model and those used in the present study. Weinreich et al.~\cite{weinreich2025} demonstrated that incorporating longitudinal weight measurements improved the prediction of gastrostomy requirements, supporting the value of updating risk estimates as the disease progresses. Regarding respiratory deterioration, Ackrivo et al.~\cite{ackrivo2019} developed a prognostic model for respiratory insufficiency or death within six months. Although Atempo also showed good respiratory discrimination, differences in outcome definitions and study populations prevent direct comparisons of performance across studies.
+
+An important contribution of Atempo is the integration of dynamic nutritional and respiratory predictions into a clinically oriented decision-support framework. Recent studies have demonstrated the value of landmarking and semi-competing risk models for predicting disease progression milestones in ALS, including gastrostomy and NIV~\cite{schneck2025,arguedas2025}. Atempo builds on these approaches by considering the relative timing of nutritional and respiratory deterioration, updating individual risk estimates at each visit, and translating these predictions into clinical alerts. This approach may be particularly relevant in ALS, where heterogeneous disease trajectories limit the usefulness of fixed prognostic estimates.
+
+The clinical relevance of this approach lies in its potential to anticipate gastrostomy planning before advanced respiratory or nutritional deterioration. Son et al.~\cite{son2024} reported an eight-month difference between the recommended and actual timing of gastrostomy, while the ProGas study demonstrated an association between substantial weight loss at gastrostomy placement and poorer subsequent survival~\cite{progas2015}. In our cohort, 51\% of documented gastrostomies were performed when FVC was below 50\%. The combined alert strategy identified 78\% of patients reaching the nutritional endpoint at least one month in advance and with FVC $\geq 50$\%, with a median lead time of 6.3 months. This represented 93\% of potentially attainable timely alerts within the observed follow-up. Such anticipation could facilitate patient education, shared decision-making, multidisciplinary assessment and procedural planning. Importantly, these alerts are intended to prompt clinical reassessment rather than automatically indicate gastrostomy placement.
+
+Differences in performance according to disease phenotype deserve particular attention. Discrimination for gastrostomy requirement was lower in patients with bulbar-onset ALS than in those with spinal-onset disease. This may partly reflect a more homogeneous and higher baseline nutritional risk in the bulbar-onset population. Conversely, in spinal-onset ALS, respiratory deterioration may precede substantial swallowing impairment, potentially reducing the opportunity for timely gastrostomy planning. In this subgroup, the red alert alone identified only 40\% of patients in time, suggesting that a more sensitive alert strategy incorporating the evolving respiratory window may be particularly valuable.
+
+Finally, model simplicity and interpretability are important considerations for clinical implementation. More complex machine learning approaches and additional predictor groups provided limited improvements in overall discrimination. The penalised Cox approach therefore offers a reasonable balance between predictive performance, interpretability and computational complexity. The identification of patient-specific risk factors, together with changes in risk between consecutive visits, may facilitate clinical interpretation and integration into routine multidisciplinary ALS care.
+
+\subsection{Limitations}
+Several limitations should be acknowledged. First, outcome definitions were based primarily on functional scale items rather than clinically adjudicated indications for gastrostomy and NIV or documented intervention dates. Although the nutritional endpoint was partially validated against recorded gastrostomies, the proportion of timely alerts decreased to 46\% when evaluated against actual procedures. Gastrostomy placement is also influenced by patient preferences, clinical practice and healthcare accessibility. Therefore, predicting nutritional deterioration does not necessarily equate to predicting the optimal timing of gastrostomy.
+
+Second, PRO-ACT comprises participants enrolled in clinical trials, who may differ from patients receiving routine ALS care in terms of demographic characteristics, disease severity, treatment exposure and frequency of clinical assessments. Although discrimination remained relatively stable across different trial periods, calibration varied. External validation and, if necessary, recalibration in independent clinical cohorts are therefore required.
+
+Third, the respiratory window was operationally defined using predicted NIV risk, while timely alerts were evaluated using an FVC threshold of 50\%. These measures represent related but distinct aspects of respiratory deterioration. Moreover, FVC below 50\% is not an absolute contraindication to gastrostomy, particularly when appropriate respiratory support is available~\cite{ean2024,pactals2025}. Alternative respiratory endpoints and thresholds should be evaluated.
+
+Fourth, although the alert thresholds were informed by decision theory and empirical analyses, the relative consequences of premature and delayed alerts were based on assumptions rather than formal clinical or patient preference assessments. Further evaluation is needed to determine clinically appropriate thresholds, alert burden and incremental benefit over conventional clinical assessment based on swallowing function, weight loss and respiratory status.
+
+Fifth, respiratory risk was overestimated in the test cohort, and discrimination was lower in patients with bulbar-onset ALS. In addition, missing data, differences in assessment frequency and the relatively short follow-up may affect the reliability of longer-term predictions. Furthermore, the predictive performance for the sequence of nutritional and respiratory events requires further characterisation.
+
+Finally, the retrospective design does not establish whether earlier alerts would translate into earlier clinical interventions, reduced procedural complications, improved quality of life or better survival. Prospective studies are required to evaluate the clinical effectiveness, acceptability and safety of incorporating Atempo into routine ALS care.
 
 \section{Conclusions}
-Atempo estimates, at every visit, the risk of needing a feeding tube and NIV, and which will come first, with better discrimination than the published model and well-calibrated feeding-tube risks. In trial data, the alert would have been raised months earlier and while FVC was still above 50\%. The next step is to validate and recalibrate it on routine-care patients from ALS units such as those of the participating hospitals.
+Atempo provides individualised and dynamic predictions of gastrostomy and NIV requirements in patients with ALS, integrating nutritional and respiratory deterioration into a clinically oriented alert system. Retrospective evaluation demonstrated its potential to identify patients several months before reaching the nutritional endpoint, while respiratory function remained relatively preserved. This approach may facilitate timely clinical assessment, shared decision-making and individualised gastrostomy planning. External validation and prospective studies are warranted to establish its clinical utility and impact on patient outcomes.
 
 \section{Acknowledgements}
 This work was carried out at bitsxLaMarató 2026 (FIB, UPC), in the challenge proposed by IDIBELL. The data available in the PRO-ACT Database have been volunteered by PRO-ACT Consortium members.
@@ -261,11 +286,14 @@ This work was carried out at bitsxLaMarató 2026 (FIB, UPC), in the challenge pr
 \begin{thebibliography}{99}
 \setlength{\itemsep}{0pt}
 
-\bibitem{efns2012}
-P.~M. Andersen \emph{et al.}, ``EFNS guidelines on the clinical management of amyotrophic lateral sclerosis (MALS) -- revised report of an EFNS task force,'' \emph{European Journal of Neurology}, vol.~19, no.~3, pp. 360--375, 2012.
+\bibitem{ean2024}
+P.~Van Damme \emph{et al.}, ``European Academy of Neurology (EAN) guideline on the management of amyotrophic lateral sclerosis in collaboration with European Reference Network for Neuromuscular Diseases (ERN EURO-NMD),'' \emph{European Journal of Neurology}, vol.~31, no.~6, p.~e16264, 2024.
 
-\bibitem{progas2015}
-ProGas Study Group, ``Gastrostomy in patients with amyotrophic lateral sclerosis (ProGas): a prospective cohort study,'' \emph{The Lancet Neurology}, vol.~14, no.~7, pp. 702--709, 2015.
+\bibitem{pactals2025}
+S.~Vucic \emph{et al.}, ``Pan-Asian consortium for treatment and research in ALS (PACTALS) guidelines for management of amyotrophic lateral sclerosis,'' \emph{The Lancet Regional Health -- Western Pacific}, vol.~62, p.~101684, 2025.
+
+\bibitem{son2024}
+B.~Son, J.~Lee, S.~Ryu, Y.~Park, and S.~H. Kim, ``Timing and impact of percutaneous endoscopic gastrostomy insertion in patients with amyotrophic lateral sclerosis: a comprehensive analysis,'' \emph{Scientific Reports}, vol.~14, p.~7103, 2024.
 
 \bibitem{lizio2026}
 A.~Lizio, J.~Lops, M.~Farè \emph{et al.}, ``Development and validation of predictive models for 6-month gastrostomy timing in amyotrophic lateral sclerosis,'' \emph{BMJ Neurology Open}, vol.~8, no.~1, p.~e001336, 2026.
@@ -275,6 +303,15 @@ M.~Weinreich \emph{et al.}, ``Optimised machine learning for time-to-event predi
 
 \bibitem{ackrivo2019}
 J.~Ackrivo, J.~Hansen-Flaschen, E.~P. Wileyto, R.~J. Schwab, L.~Elman, and S.~M. Kawut, ``Development of a prognostic model of respiratory insufficiency or death in amyotrophic lateral sclerosis,'' \emph{European Respiratory Journal}, vol.~53, no.~4, p.~1802237, 2019.
+
+\bibitem{schneck2025}
+D.~Schneck \emph{et al.}, ``Time-to-event prediction in ALS using a landmark modeling approach, using the ALS Natural History Consortium dataset,'' \emph{Amyotrophic Lateral Sclerosis and Frontotemporal Degeneration}, vol.~26, no.~5--6, pp. 417--425, 2025.
+
+\bibitem{arguedas2025}
+A.~Arguedas \emph{et al.}, ``Risk prediction for ALS using semi-competing risk models with applications to the ALS Natural History Consortium dataset,'' \emph{Amyotrophic Lateral Sclerosis and Frontotemporal Degeneration}, vol.~26, no.~5--6, pp. 550--557, 2025.
+
+\bibitem{progas2015}
+ProGas Study Group, ``Gastrostomy in patients with amyotrophic lateral sclerosis (ProGas): a prospective cohort study,'' \emph{The Lancet Neurology}, vol.~14, no.~7, pp. 702--709, 2015.
 
 \bibitem{atassi2014}
 N.~Atassi \emph{et al.}, ``The PRO-ACT database: design, initial analyses, and predictive features,'' \emph{Neurology}, vol.~83, no.~19, pp. 1719--1725, 2014.

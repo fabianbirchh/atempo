@@ -6,7 +6,7 @@
 
 | # | Diapositiva | Temps | Acumulat |
 |---|---|---|---|
-| 1 | La teva mare | 0:20 | 0:20 |
+| 1 | La vostra mare | 0:20 | 0:20 |
 | 2 | Problema | 0:30 | 0:50 |
 | 3 | Dades | 0:30 | 1:20 |
 | 4 | Model | 0:40 | 2:00 |
@@ -17,7 +17,7 @@
 
 ---
 
-## 1 · La teva mare (0:20)
+## 1 · La vostra mare (0:20)
 
 *Cada frase apareix amb un clic. Parla a poc a poc, mirant el jurat.*
 
@@ -32,7 +32,7 @@
 ## 2 · Problema (0:30)
 
 > Aquesta és la pregunta que ens va fer l'IDIBELL. Som **Atempo**: menjar i respirar, a temps.
-> Avui, gairebé la meitat de les gastrostomies, **el 47 %**, es fan tard, quan la respiració ja ha caigut per sota del 50 %.
+> A PRO-ACT, més de la meitat de les gastrostomies registrades, **el 51 %**, es van fer tard, quan la respiració ja havia caigut per sota del 50 %.
 > Per què? Perquè a l'ELA corren dos rellotges alhora: el de menjar, que porta a la sonda, i el de respirar, que porta a la ventilació i fa que operar sigui més arriscat.
 > I la pregunta és: **quin arribarà primer, i quant marge queda per operar amb seguretat?**
 
@@ -50,24 +50,24 @@
 > En traiem l'estat i la tendència: com està i a quina velocitat empitjora.
 > I fem servir un **model de supervivència de Cox amb riscos competitius**: un per menjar, un per respirar i la defunció competint, perquè no són independents. LASSO només es queda les variables que aporten.
 > El resultat és el risc de sonda i de ventilació a 3, 6 i 12 mesos, que es recalcula a cada visita.
-> L'hem entrenat amb rigor: separant per pacient, 1.885 pacients que el model no veu fins al final, validació creuada i 50 models bootstrap per mesurar la incertesa. Tot això, al **MareNostrum 5**.
+> L'hem entrenat amb rigor: separant per pacient, 1.885 pacients que el model no veu fins al final, validació creuada, intervals de confiança amb 200 remostrejos i 50 models bootstrap per mesurar la incertesa de cada pacient. Tot això, al **MareNostrum 5**.
 
 ## 5 · Resultats (0:35)
 
 > I funciona. En pacients que no havia vist mai, ordena el risc de sonda amb un **C-index de 0,88**, per sobre del model publicat més recent, el de Lizio, amb 0,86, i la diferència és significativa.
-> Està ben calibrat: quan diu un 10 %, passa un 10 %.
-> I el més important: en una simulació amb gastrostomies reals, **Atempo hauria avisat 2,8 mesos abans**, amb la respiració encara al 57 %, per sobre del límit del 50 %.
-> I sí, també hem provat les caixes negres: **Random Forest i XGBoost** queden al mateix nivell en menjar, i en respirar Cox supera XGBoost. Triem Cox perquè **explica cada decisió** al metge.
+> I en sonda encerta de mitjana: prediu un 10,3 % i passa un 10,2 %.
+> I el més important: simulant-lo visita a visita en pacients de prova, **avisa a temps el 78 % dels qui necessitaran sonda**: almenys un mes abans i amb la respiració encara per sobre del 50 %, amb una mediana de **6,3 mesos** d'antelació.
+> I sí, també hem provat les caixes negres: **Random Forest i gradient boosting** queden pràcticament igual en menjar, i en respirar Cox supera el boosting. Triem Cox perquè **explica cada decisió** al metge.
 
 ## 6 · Decisió (0:30)
 
 > Un risc no és una decisió. Per passar del número a l'acció, el llindar no el posem a ull: surt d'una fórmula. Si arribar tard és quatre vegades pitjor que fer-ho abans d'hora, avisem a partir d'un **20 %**. I cada hospital pot ajustar-ho.
-> Amb tres nivells, **el 94 %** dels qui necessitaran sonda reben un avís, i el 99 % dels pacients estables realment no la necessiten.
-> A més, explica el perquè de cada pacient i funciona igual en homes, dones, joves i grans.
+> Amb tres nivells, **el 94 %** dels qui necessitaran sonda reben un avís almenys un mes abans, i el 98 % de les visites en «estable» realment no la necessiten en sis mesos.
+> A més, explica el perquè de cada pacient, i funciona de manera similar en homes, dones, joves i grans; el cas més difícil és l'inici bulbar.
 
 ## 7 · Producte (0:20)
 
-> Tot això ho hem convertit en una eina pensada com treballa un neuròleg, amb una vista clara per al pacient i la família, sense percentatges si no els volen.
+> Tot això ho hem convertit en una eina pensada tal com treballa un neuròleg, amb una vista clara per al pacient i la família, sense percentatges si no els volen.
 > I aprèn de cada hospital: es recalibra amb els seus pacients i només s'actualitza si millora, amb l'aprovació d'una persona.
 > El proper pas: validar-ho amb els pacients de Bellvitge.
 
@@ -80,7 +80,7 @@
 1. **Agenda (0:20):** «Això és el que veu la neuròloga al matí: les visites d'avui, ordenades per prioritat, i com està la unitat: quants pacients ja tenen la gastrostomia, quants s'han de plantejar ara i quants porten ventilació.»
 2. **Un pacient prioritari (0:40):** obre un pacient en vermell («Plantejar la gastrostomia»). «Aquí veu el risc de sonda i de ventilació, la **finestra segura**, quin arribarà primer i per què, i pacients semblants.»
 3. **Nova visita (0:20):** «A la consulta, introdueix l'escala, la capacitat respiratòria i el pes. En guardar-la, el pronòstic es recalcula a l'instant i la propera cita es programa sola.»
-4. **Vista del pacient (0:20):** botó «Vista del paciente». «I això és el que veu la família: llenguatge clar, sense xifres si no les volen, en català o castellà.»
+4. **Vista del pacient (0:20):** «Sortir» i entrar com a «Soy paciente o familiar» (usuari `paciente`, contrasenya `123`). «I això és el que veu la família: llenguatge clar, sense xifres si no les volen, en català o castellà.»
 
 *Tancament (si queda temps):*
 
@@ -90,8 +90,8 @@
 
 ### Per si el jurat pregunta
 
-- **Per què Cox i no XGBoost, Random Forest o xarxes neuronals?** Els hem provat com a «models reptadors», amb els mateixos pacients, variables i mètriques. En menjar empaten: Cox 0,882, XGBoost 0,884 i Random Forest 0,889 de C-index; la diferència amb XGBoost no és significativa i la del Random Forest és de menys d'una centèsima. En respirar, Cox (0,784) és significativament millor que XGBoost (0,767) i empata amb el Random Forest (0,786). XGBoost, a més, està pitjor calibrat en respiració. Amb el mateix rendiment, triem el model que **explica cada decisió** amb el pes de cada variable i interval de confiança (`reports/retadores_proact.md`).
-- **D'on surt el 47 %?** De 71 pacients de prova amb data real de gastrostomia: el 47 % la van fer amb la FVC per sota del 50 %. És una mostra petita; per això volem validar-ho a Bellvitge.
+- **Per què Cox i no XGBoost, Random Forest o xarxes neuronals?** Els hem provat com a «models reptadors», amb els mateixos pacients, variables i mètriques. En menjar: Cox 0,882, gradient boosting (tipus XGBoost) 0,884 i Random Forest 0,889 de C-index; la diferència amb el boosting no és significativa i el Random Forest és lleugerament millor (+0,007, IC 0,001-0,013), menys d'una centèsima. En respirar, Cox (0,784) és significativament millor que XGBoost (0,767) i empata amb el Random Forest (0,786). XGBoost, a més, està pitjor calibrat en respiració. Amb el mateix rendiment, triem el model que **explica cada decisió** amb el pes de cada variable i interval de confiança (`reports/retadores_proact.md`).
+- **D'on surt el 51 %?** De les 263 gastrostomies registrades a PRO-ACT amb FVC en els 4 mesos previs: el 51 % es van fer amb la FVC per sota del 50 %. Amb les 71 gastrostomies reals dels pacients de prova, l'avís útil baixa al 46 %: els esdeveniments de l'escala no són dates de procediment, i per això volem validar-ho a Bellvitge.
 - **I si el model s'equivoca?** És suport a la decisió: decideix l'equip mèdic amb la persona. A més, mostra la incertesa de cada pacient.
 - **Per què 4 vegades pitjor?** És un criteri clínic explícit, no un número del model. La fórmula dona el llindar òptim per a aquest criteri, i cada hospital pot triar el seu.
 - **La IA s'inventa coses?** No: el narrador només redacta. Comprovem que les xifres del text coincideixen amb les del model i, si no, fem servir plantilles.
