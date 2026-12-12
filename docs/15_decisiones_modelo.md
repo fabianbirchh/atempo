@@ -96,6 +96,16 @@ Efectos en unidades clínicas (×riesgo por 10 puntos de FVC, 1 punto de degluci
 | **M25** | **Recalibración con pesos IPCW** y opción de corregir solo el «nivel» | La recalibración anterior ignoraba a los pacientes censurados antes de 6 meses (más sanos): subía de más el riesgo medio (sonda: predecía 11,5 % y pasaban 10,2 %). Con IPCW cada visita pesa lo que representa, como en el Brier. Regla fijada antes de mirar la prueba: pendiente si se aleja de 1 más de 0,1; si no, solo el nivel si el riesgo medio se desvía > 10 % | Fuera de pliegue: sonda pendiente 1,12 → se corrige; VNI 1,12 → **ahora también se corrige**; el riesgo medio ya cuadraba (10,3 % frente a 9,9 %; 17,9 % frente a 17,3 %) |
 | **M26** | **Umbrales con fórmula y comprobados con datos** ([informe](../reports/umbrales_proact.md)) | Teoría de la decisión: avisar compensa si `p ≥ 1 / (1 + beneficio/daño)`. Se comparan con Youden, sensibilidad ≥ 90 % y el rango útil de la curva de decisión, todos elegidos fuera de pliegue en el entrenamiento | **Sonda rojo = 4:1 → 20 %** (decisión invasiva). **Sonda amarillo = 9:1 → 10 %**, que coincide con el equilibrio de Youden (9,5 %). **VNI = 6:1 → 14 %**: la acción (adelantar la evaluación respiratoria) es poco invasiva y llegar tarde resta supervivencia (Bourke 2006); coincide con Youden (15,5 %). Todos dentro del rango útil (2-56 % sonda, 2-48 % VNI) |
 
+### 🔄 Cómo aprende con los datos del hospital (M27-M28)
+
+| # | Decisión | Por qué |
+|---|---|---|
+| **M27** | **Sin profecía autocumplida**: para aprender, la sonda y la VNI se definen solo por **criterios clínicos** (escala, FVC). Si la intervención se hizo **antes** de cumplirlos, el paciente se **censura** en esa fecha | Si Atempo avisa y por eso se adelanta la gastrostomía, la fecha refleja nuestra decisión, no la necesidad. Aprender de ella haría que el modelo se diera la razón a sí mismo y avisara cada vez antes. Las fechas reales se siguen enseñando y sirven para comprobar |
+| **M27b** | Se aprende de **todos** los pacientes con seguimiento, no solo de los que tuvieron eventos; ids sin choques con la base | Usar solo a los que tuvieron eventos inflaría el riesgo (antes pasaba) |
+| **M28** | **Recalibración local** (nivel 2) con IPCW y la misma regla que el modelo, mínimo 30 pacientes con seguimiento y 10 con el evento; el «después» se mide con validación cruzada por paciente. **Reentreno** (nivel 3) con **la misma receta que el vigente** (variables, penalización, recalibración, umbrales, cono). **Puerta de calidad doble**: prueba de la base + 30 % de pacientes del hospital apartados. Todo con aprobación humana y vuelta atrás | Antes el reentreno usaba la receta básica (sin analíticas ni recalibración: el candidato sería peor) y la recalibración local no tenía botón. Con 40 pacientes de demo y 1 evento, recalibrar empeoraría (IPA −0,21): por eso el mínimo de eventos |
+
+Recalibrar **no necesita PRO-ACT** (solo los datos del hospital) y no cambia ni el orden de los pacientes ni las explicaciones: es el primer paso realista en un hospital. Reentrenar sí necesita PRO-ACT en ese ordenador (licencia personal).
+
 ### 🥊 Retadores (M7): ¿gana la IA compleja?
 
 Misma prueba, IC 95 % bootstrap por paciente de la diferencia con el Cox ([informe](../reports/retadores_proact.md)):

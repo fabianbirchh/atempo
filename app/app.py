@@ -984,13 +984,23 @@ elif page == "Modelo":
         st.warning("Métricas con datos SINTÉTICOS: son optimistas. Las reales salen de entrenar con PRO-ACT en local.")
 
     hr = metrics.get("harm_ratio", config.HARM_RATIO)
-    thr_y = metrics.get("thresholds", {}).get("N_6m_yellow")
-    st.markdown(f"**Semáforo con dos umbrales.** 🔴 **Rojo = actuar**: relación de daños — *llegar tarde a la "
-                f"gastrostomía es {hr:g} veces peor que plantearla antes de tiempo* → umbral = 1 / (1 + {hr:g}) = "
-                f"{config.threshold_from_harm(hr):.0%} (o ventana segura ≤ {config.RED_WINDOW_MONTHS} meses). "
-                + (f"🟡 **Amarillo = que no se escape nadie**: riesgo ≥ {thr_y:.1%}, el umbral con el que rojo + "
-                   f"amarillo detecta al menos al 90 % de quienes necesitarán sonda en 6 meses (elegido en "
-                   f"entrenamiento), o ventana ≤ {config.YELLOW_WINDOW_MONTHS} meses." if thr_y is not None else ""))
+    thr_y = predict.yellow_threshold(metrics, config.threshold_from_harm(hr))
+    thr_r = predict.threshold_r(metrics)
+    st.markdown(
+        "**Umbrales: de dónde sale cada número.** Avisar compensa si `p × beneficio ≥ (1 − p) × daño`, es decir, "
+        "si **p ≥ 1 / (1 + N)**, donde N = cuántas veces peor es llegar tarde que actuar antes de tiempo "
+        "(Pauker y Kassirer 1980; Vickers y Elkin 2006).  \n"
+        f"🔴 **Sonda, rojo = plantearla**: {hr:g}:1 → **{config.threshold_from_harm(hr):.0%}** "
+        f"(o ventana segura ≤ {config.RED_WINDOW_MONTHS} meses).  \n"
+        f"🟡 **Sonda, amarillo = vigilar de cerca**: {1 / thr_y - 1:.0f}:1 → **{thr_y:.0%}** "
+        f"(o ventana ≤ {config.YELLOW_WINDOW_MONTHS} meses); coincide con el equilibrio de Youden en entrenamiento.  \n"
+        f"🫁 **VNI = adelantar la evaluación respiratoria**: {1 / thr_r - 1:.0f}:1 → **{thr_r:.0%}**; "
+        "la acción es poco invasiva y llegar tarde resta supervivencia (Bourke 2006).")
+    if metrics.get("umbrales"):
+        with st.expander("Comparar con otras reglas (Youden, sensibilidad ≥ 90 %, otras relaciones de daños)"):
+            for ev, name in [("N", "Sonda"), ("R", "VNI")]:
+                st.caption(f"{name} a 6 meses · pacientes de prueba")
+                st.dataframe(pd.DataFrame(metrics["umbrales"][ev]["reglas"]).round(3), hide_index=True)
     if metrics.get("semaforo", {}).get("test"):
         from pegasus import semaforo as S
         tab = S.table(metrics["semaforo"]["test"])
@@ -1023,32 +1033,96 @@ elif page == "Modelo":
     st.dataframe(summ[summ["evento"] == ev_sel][["descripcion", "HR", "HR_IC95_inf", "HR_IC95_sup", "p", "HR_por_DE"]]
                  .round(3), hide_index=True)
 
-    st.subheader("🔄 Modelo adaptativo")
-    st.markdown("1. **Cada visita** actualiza el pronóstico con toda la historia (automático).  \n"
-                "2. **Recalibración** con los resultados de este hospital.  \n"
-                "3. **Reentreno**: candidato evaluado en los mismos pacientes de prueba → puerta de calidad → "
-                "promoción con aprobación humana.")
-    local = retrain.app_landmarks(conn)
-    drift = retrain.detect_drift(metrics.get("train_feature_stats", {}), local)
-    if len(drift):
-        st.markdown("**¿Se parecen mis pacientes a los de entrenamiento?** (diferencia de medias estandarizada)")
-        st.dataframe(drift.round(2), hide_index=True)
-    with_out = retrain.collect_training_data(conn)
-    st.caption(f"Pacientes de la app con algún evento conocido: {with_out['subject_id'].nunique() if len(with_out) else 0}")
+    st.subheader("🔄 Cómo aprende Atempo con los pacientes de este hospital")
+    st.markdown(
+        "1. **En cada visita** el pronóstico se recalcula con toda la historia (automático).  \n"
+        "2. **Recalibrar** (no necesita PRO-ACT): con los resultados de aquí, se ajustan los números para que "
+        "«20 %» sea 20 de cada 100 *en este hospital*. No cambia el orden de los pacientes ni las explicaciones.  \n"
+        "3. **Reentrenar** (necesita PRO-ACT en este ordenador): un modelo candidato con la **misma receta** que el "
+        "vigente, con los datos base + los de aquí.  \n"
+        "Nada cambia solo: cada cambio pasa una **puerta de calidad** y necesita **aprobación humana**; siempre se "
+        "puede volver atrás.")
+    st.info("**Sin profecía autocumplida.** Si Atempo avisa y por eso se adelanta la gastrostomía, esa fecha refleja "
+            "nuestra decisión, no cuándo la necesitaba el paciente. Para aprender, la sonda y la VNI se definen solo por "
+            "**criterios clínicos** (escala de deglución, FVC, disnea); si la intervención llegó antes de cumplirlos, "
+            "el paciente cuenta como «seguido hasta ese día», no como evento.")
 
+    local = retrain.collect_training_data(conn)
+    info = retrain.local_summary(local)
+    early = info["decisiones_tempranas"]
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Pacientes con seguimiento", info["pacientes"])
+    k2.metric("Con criterios de sonda", info["eventos_N"])
+    k3.metric("Con criterios de VNI", info["eventos_R"])
+    k4.metric("Intervenciones antes de criterios", sum(early.values()) if early else 0,
+              help="Se censuran en esa fecha (no cuentan como evento).")
+    drift = retrain.detect_drift(metrics.get("train_feature_stats", {}), retrain.app_landmarks(conn))
+    if len(drift):
+        with st.expander("¿Se parecen mis pacientes a los de entrenamiento?"):
+            st.dataframe(drift.round(2), hide_index=True)
+            st.caption("Diferencia de medias estandarizada; |d| > 0,5 = se parecen poco → recalibrar cobra importancia.")
+
+    def _cal_table(rep):
+        rows = []
+        for ev, r in rep.items():
+            if not isinstance(r, dict):
+                continue
+            row = {"evento": {"N": "Sonda", "R": "VNI"}.get(ev, ev), "¿se corrige?": r.get("aplicado"),
+                   "motivo": r.get("motivo", "")}
+            for when, key in [("antes", "antes"), ("después", "después (validación cruzada)")]:
+                if key in r:
+                    row[f"riesgo medio {when}"] = f"{100 * r[key]['predicho_6m']:.1f} %"
+                    row[f"pendiente {when}"] = round(r[key]["pendiente"], 2)
+                    row["observado"] = f"{100 * r[key]['observado_6m']:.1f} %"
+            rows.append(row)
+        return pd.DataFrame(rows)
+
+    st.markdown("##### Paso 2 · Recalibrar con los resultados de aquí")
+    c1, c2 = st.columns(2)
+    if c1.button("📏 Calcular recalibración", disabled=info["pacientes"] < config.RECALIBRATION_MIN_OUTCOMES,
+                 help=f"Hacen falta {config.RECALIBRATION_MIN_OUTCOMES} pacientes con seguimiento y 10 con el evento."):
+        new_model, rep = retrain.recalibrate(model, local)
+        st.session_state["recal"] = (new_model, rep)
+    if "recal" in st.session_state:
+        new_model, rep = st.session_state["recal"]
+        if "motivo" in rep:
+            st.warning(rep["motivo"])
+        else:
+            st.dataframe(_cal_table(rep), hide_index=True)
+            st.caption("«Después» medido con validación cruzada por paciente: cada uno, recalibrado sin sus datos.")
+        if new_model is not None and c2.button("✅ Aplicar recalibración (aprobación humana)"):
+            m2 = {**metrics, "local_recalibration": {k: {kk: vv for kk, vv in v.items() if kk != "corrección"}
+                                                    for k, v in rep.items() if isinstance(v, dict)}}
+            v = registry.save_version(new_model, m2, {**meta, "origin": "app (recalibración local)",
+                                                      "app_patients": info["pacientes"]})
+            registry.promote(v)
+            n = predict.predict_all(conn, get_bundle(v))
+            del st.session_state["recal"]
+            st.success(f"{v} es el modelo vigente (recalibrado). Recalculados {n} pacientes.")
+            st.rerun()
+
+    st.markdown("##### Paso 3 · Reentrenar un candidato")
     b1, b2, b3 = st.columns(3)
     if b1.button("🧪 Entrenar candidato con los datos nuevos"):
-        with st.spinner("Reentrenando…"):
-            base_lm = retrain.landmarks_for_source(metrics.get("data_source", "synthetic"))
-            cand, cm = retrain.train_candidate(base_lm, with_out, metrics.get("data_source", "synthetic"),
-                                               penalizer=metrics.get("penalizer"))
-            v = registry.save_version(cand, cm, {"data_source": metrics.get("data_source"), "origin": "app (reentreno)",
-                                                 "app_patients": int(with_out["subject_id"].nunique()) if len(with_out) else 0})
+        with st.spinner("Reentrenando con la misma receta que el modelo vigente (puede tardar unos minutos)…"):
+            src = metrics.get("data_source", "synthetic")
+            base_lm = retrain.landmarks_for_source(src)
+            cand, cm = retrain.train_candidate(base_lm, local, src, active_model=model, active_metrics=metrics,
+                                               active_meta=meta, n_jobs=4)
+            v = registry.save_version(cand, cm, {**meta, "data_source": src, "origin": "app (reentreno)",
+                                                 "app_patients": info["pacientes"]})
         ok, msg = retrain.passes_quality_gate(cm, metrics)
-        st.session_state["candidate"] = (v, ok, msg)
+        st.session_state["candidate"] = (v, ok, msg, cm.get("local", {}))
     if "candidate" in st.session_state:
-        v, ok, msg = st.session_state["candidate"]
+        v, ok, msg, loc = st.session_state["candidate"]
         (st.success if ok else st.error)(f"Candidato {v}: {msg}")
+        if "candidato" in loc:
+            st.dataframe(pd.DataFrame([{"modelo": name, "pacientes del hospital apartados": loc["pacientes_prueba"],
+                                        "C sonda": r["N"]["C"], "C VNI": r["R"]["C"],
+                                        "IPA sonda": r["N"]["IPA"], "IPA VNI": r["R"]["IPA"]}
+                                       for name, r in [("vigente", loc["vigente"]), ("candidato", loc["candidato"])]]).round(3),
+                         hide_index=True)
+        st.caption("La banda de incertidumbre (50 modelos) del candidato se recalcula fuera de la app.")
         if ok and b2.button(f"✅ Promover {v} (aprobación humana)"):
             registry.promote(v)
             n = predict.predict_all(conn, get_bundle(v))

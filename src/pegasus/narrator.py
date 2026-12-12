@@ -44,15 +44,25 @@ def _gemini(payload: dict) -> str:
     # limita el prompt (máx. 150 palabras).
     cfg = types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, temperature=0.2,
                                       max_output_tokens=4096)
-    for attempt in range(2):  # el nivel gratuito a veces da 503 (saturado): un reintento
-        try:
-            resp = client.models.generate_content(model=config.GEMINI_MODEL,
-                                                  contents=_user_prompt(payload), config=cfg)
+    models = [config.GEMINI_MODEL] + [m for m in config.GEMINI_FALLBACK_MODELS if m != config.GEMINI_MODEL]
+    resp, last = None, None
+    for model in models:
+        for attempt in range(2):  # el nivel gratuito a veces da 503 (saturado): un reintento
+            try:
+                resp = client.models.generate_content(model=model, contents=_user_prompt(payload), config=cfg)
+                break
+            except Exception as e:  # noqa: BLE001
+                last = e
+                if "503" in str(e) and not attempt:
+                    time.sleep(2)
+                    continue
+                break
+        if resp is not None:
             break
-        except Exception as e:  # noqa: BLE001
-            if attempt or "503" not in str(e):
-                raise
-            time.sleep(2)
+        if not any(code in str(last) for code in ("429", "404", "503")):
+            raise last                       # otro error (clave mala, red…): no tiene sentido seguir
+    if resp is None:
+        raise RuntimeError("Cuota de Gemini agotada" if "429" in str(last) else f"Gemini no disponible: {last}")
     if resp.candidates and str(resp.candidates[0].finish_reason).endswith("MAX_TOKENS"):
         raise RuntimeError("Respuesta de Gemini cortada")
     return (resp.text or "").strip()
@@ -79,7 +89,8 @@ def narrate(payload: dict, provider: str | None = None) -> tuple[str, str]:
             reason = "cifras que no están en el JSON" if text else "respuesta vacía"
             return explain.render_template(payload), f"plantillas (el LLM devolvió {reason})"
         except Exception as e:  # noqa: BLE001 — sin clave, sin red, sin Ollama…
-            return explain.render_template(payload), f"plantillas ({provider} no disponible: {type(e).__name__})"
+            why = "cuota agotada" if "429" in str(e) or "Cuota" in str(e) else type(e).__name__
+            return explain.render_template(payload), f"plantillas ({provider} no disponible: {why})"
     return explain.render_template(payload), "plantillas"
 
 

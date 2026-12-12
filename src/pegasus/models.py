@@ -117,6 +117,26 @@ def _step_eval(times: np.ndarray, values: np.ndarray, grid: np.ndarray) -> np.nd
     return out
 
 
+# Lo que lifelines guarda POR VISITA de entrenamiento (tiempos, eventos, pesos, ids de paciente,
+# riesgos ajustados). Predecir no lo necesita: se borra antes de guardar o compartir un modelo.
+TRAINING_ROW_ATTRS = ("durations", "event_observed", "weights", "entry", "_clusters",
+                      "_predicted_partial_hazards_")
+
+
+def strip_training_rows(model):
+    """Quita del modelo cualquier dato por visita de entrenamiento (in situ) y lo devuelve.
+    Quedan coeficientes, medias, riesgo base y tablas agregadas (grupos ≥ 30 pacientes)."""
+    for sub in (getattr(model, n, None) for n in ("n_", "r_", "f_")):
+        for cph in (getattr(sub, "models_", None) or {}).values():
+            for obj in (cph, getattr(cph, "_model", None)):
+                if obj is None:
+                    continue
+                for a in TRAINING_ROW_ATTRS:
+                    if a in vars(obj):
+                        setattr(obj, a, None)
+    return model
+
+
 class CompetingCox:
     """Un Cox por causa para cada causa de `causes` ({nombre: códigos de estado}).
 

@@ -154,6 +154,7 @@ La app sigue mostrando pacientes **sintéticos** de demo; el modelo que predice 
 ## Datos
 
 - **PRO-ACT** (principal): ✅ recibido de la organización. Para el equipo, en el repo **privado** `bitsxmarato-pegasus-data` (`python tools/setup_data.py --github`); **nunca en este repositorio**. Análisis descriptivo en [docs/11_datos_reales.md](docs/11_datos_reales.md).
+- **Modelo definitivo para la demo** (entrenado con PRO-ACT, sin datos por visita): también en el repo privado. `python tools/install_model.py` lo baja, lo activa y recalcula los pacientes de la demo.
 - **VOC-ALS** (extra): voz de 102 personas con ELA y 51 controles. Analizado en [docs/12_voz_voc_als.md](docs/12_voz_voc_als.md): el cuestionario de voz detecta la afectación de la deglución (AUC 0,84).
 - **Datos sintéticos** con el mismo formato (3.000 pacientes) en [`data/synthetic/`](data/synthetic/README.md), para desarrollar y para la demo pública.
 
