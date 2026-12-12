@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Atempo · Menjar i respirar, a temps">
-  <rect width="1200" height="630" fill="#0B2A33"/>
-  <path d="M0 470 C 260 440, 420 330, 640 300 S 1000 250, 1200 120" fill="none" stroke="#7B61FF" stroke-width="5" opacity="0.35"/>
-  <path d="M0 520 C 300 510, 520 470, 700 380 S 1000 160, 1200 60" fill="none" stroke="#2F7FD8" stroke-width="5" opacity="0.35"/>
-  <g transform="translate(96 150) scale(2)"><g transform="rotate(45 32 32)"><path d="M44.62 13.98 A22 22 0 0 1 33.92 53.92" fill="none" stroke="#B3A6FF" stroke-width="7" stroke-linecap="round"/><path d="M30.08 53.92 A22 22 0 0 1 19.38 13.98" fill="none" stroke="#7DB8F0" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="9.5" r="4.8" fill="#5FD3D9"/></g></g>
+  <rect width="1200" height="630" fill="#0F172A"/>
+  <path d="M0 470 C 260 440, 420 330, 640 300 S 1000 250, 1200 120" fill="none" stroke="#A6322D" stroke-width="5" opacity="0.35"/>
+  <path d="M0 520 C 300 510, 520 470, 700 380 S 1000 160, 1200 60" fill="none" stroke="#2F5D8A" stroke-width="5" opacity="0.35"/>
+  <g transform="translate(96 150) scale(2)"><g transform="rotate(45 32 32)"><path d="M44.62 13.98 A22 22 0 0 1 33.92 53.92" fill="none" stroke="#E8867F" stroke-width="7" stroke-linecap="round"/><path d="M30.08 53.92 A22 22 0 0 1 19.38 13.98" fill="none" stroke="#8DB3DB" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="9.5" r="4.8" fill="#F4C7C3"/></g></g>
   <text x="250" y="232" font-family="'Plus Jakarta Sans', 'Inter', 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="104" font-weight="700" letter-spacing="-3" fill="#FFFFFF">atempo</text>
   <text x="100" y="360" font-family="'Plus Jakarta Sans', 'Inter', 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="44" font-weight="600" fill="#FFFFFF">Menjar i respirar, a temps.</text>
-  <text x="100" y="420" font-family="'Plus Jakarta Sans', 'Inter', 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="28" fill="#9FC9CC">El moment just per a la gastrostomia en l'ELA.</text>
-  <text x="100" y="560" font-family="'Plus Jakarta Sans', 'Inter', 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="22" fill="#6F9AA0">bitsxLaMarató 2026 · Repte IDIBELL · Hospital de Bellvitge</text>
+  <text x="100" y="420" font-family="'Plus Jakarta Sans', 'Inter', 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="28" fill="#CBD5E1">El moment just per a la gastrostomia en l'ELA.</text>
+  <text x="100" y="560" font-family="'Plus Jakarta Sans', 'Inter', 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="22" fill="#94A3B8">bitsxLaMarató 2026 · Repte IDIBELL · Hospital de Bellvitge</text>
 </svg>

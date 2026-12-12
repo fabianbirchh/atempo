@@ -194,12 +194,14 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"],
 /* Barra superior fina, estilo apple.com: translúcida, de lado a lado, sin tarjeta */
 .st-key-topbar { position:sticky; top:0; z-index:999; margin-top:-2rem; padding:5px 0;
   background:#FAFAFC; box-shadow:0 0 0 100vmax #FAFAFC, 0 1px 0 100vmax rgba(0,0,0,.07); clip-path:inset(0 -100vmax -1px); }
-.st-key-topbar [data-testid="stMarkdownContainer"] > div, .st-key-topbar [data-testid="stMarkdown"] { margin:0 !important; }
+.st-key-topbar [data-testid="stMarkdownContainer"], .st-key-topbar [data-testid="stMarkdownContainer"] > div,
+.st-key-topbar [data-testid="stMarkdown"] { margin:0 !important; }   /* sin el -16px de Streamlit: el logo queda centrado */
 .st-key-topbar [data-testid="stElementContainer"] { margin:0 !important; }
 .st-key-topbar [data-testid="stHorizontalBlock"] { min-height:38px; align-items:center; }
-.st-key-topbar .tb-brand { display:flex; align-items:center; gap:8px; text-decoration:none; }
-.st-key-topbar .tb-brand svg { width:22px; height:22px; }
-.st-key-topbar .tb-brand span { font:700 1.02rem 'Plus Jakarta Sans',Inter,sans-serif; letter-spacing:-.02em; color:#1D1D1F; }
+.st-key-topbar .tb-brand { display:flex; align-items:center; gap:9px; height:34px; text-decoration:none; }
+.st-key-topbar .tb-brand svg { width:26px; height:26px; flex:none; }
+.st-key-topbar .tb-brand span { font:700 1.15rem/1 'Plus Jakarta Sans',Inter,sans-serif; letter-spacing:-.02em; color:#1D1D1F; }
+.st-key-topbar .st-key-nav { align-self:center; }   /* menú centrado en la barra */
 .st-key-topbar [data-testid="stButtonGroup"] { justify-content:center; gap:6px; }
 .st-key-topbar [data-testid="stButtonGroup"] button { border:none !important; background:transparent !important;
   box-shadow:none !important; color:#1D1D1F; padding:4px 14px; min-height:0; border-radius:8px !important; opacity:.8; }
@@ -213,7 +215,7 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"],
   box-shadow:none !important; color:#1D1D1F; min-height:0; padding:4px 6px; opacity:.8; }
 .st-key-topbar [data-testid="stPopover"] button:hover { opacity:1; }
 .st-key-topbar [data-testid="stPopover"] button p { font-size:.86rem; }
-.st-key-topbar [data-testid="stPopover"] { display:flex; justify-content:flex-end; }
+.st-key-topbar [data-testid="stColumn"]:last-child [data-testid="stVerticalBlock"] { align-items:flex-end; }
 /* La agenda se estira a la altura de la pantalla */
 .cal td { height:calc((100vh - 250px) / var(--weeks, 6)) !important; min-height:68px; }
 .st-key-daybox { height:calc(100vh - 414px) !important; min-height:190px; }

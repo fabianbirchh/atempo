@@ -34,10 +34,10 @@ Se escribe **Atempo** en el texto (mayúscula inicial) y **atempo** en el logoti
 
 Un anillo, como un reloj, hecho de **dos arcos**:
 
-- **violeta** = comer (deglución, nutrición, evento N);
-- **azul** = respirar (función respiratoria, VNI, evento R).
+- **rojo IDIBELL** = comer (deglución, nutrición, evento N);
+- **azul profundo** = respirar (función respiratoria, VNI, evento R).
 
-Los dos arcos dejan un **hueco**: es la **ventana segura**, el tiempo en que la gastrostomía todavía es segura. El **punto** verde azulado dentro del hueco es **el momento justo** para decidir.
+Los dos arcos dejan un **hueco**: es la **ventana segura**, el tiempo en que la gastrostomía todavía es segura. El **punto** rojo oscuro dentro del hueco es **el momento justo** para decidir.
 
 Archivos en [`assets/brand/`](../assets/brand/):
 
@@ -55,14 +55,16 @@ Archivos en [`assets/brand/`](../assets/brand/):
 
 | Nombre | Hex | Uso |
 |---|---|---|
-| **Tinta** | `#0B2A33` | Texto, fondos oscuros |
-| **Atempo** (verde azulado) | `#0E7C86` | Color principal: botones, enlaces, el punto del símbolo |
-| **Comer** (violeta) | `#7B61FF` | Todo lo de nutrición: curva N, arco del símbolo |
-| **Respirar** (azul) | `#2F7FD8` | Todo lo de respiración: curva R, arco del símbolo |
-| **Niebla** | `#F1F6F6` | Fondos suaves, barra lateral |
-| **Blanco** | `#FFFFFF` | Fondo principal |
+| **Tinta** | `#0F172A` | Texto, fondos oscuros |
+| **Atempo** (rojo IDIBELL) | `#A6322D` | Color principal: botones, enlaces, menú activo. También es **comer**: curva N y arco del símbolo |
+| **Rojo oscuro** | `#7E2420` | El punto del símbolo (el momento justo) |
+| **Respirar** (azul profundo) | `#2F5D8A` | Todo lo de respiración: curva R y arco del símbolo |
+| **Niebla** | `#F6F7F9` | Fondo de la app y del favicon |
+| **Blanco** | `#FFFFFF` | Tarjetas |
 
-**Regla de oro:** rojo, ámbar y verde son **solo del semáforo** clínico. La marca no los usa nunca, para que una alerta no se confunda con decoración. (Por eso la curva de nutrición pasó de ámbar a violeta.)
+Sobre fondo oscuro (`atempo-logo-dark.svg`, portada) se usan tonos claros de los mismos colores: comer `#E8867F`, respirar `#8DB3DB`, punto `#F4C7C3`.
+
+**Regla de oro:** hay **un solo color de acento**. La prioridad clínica no se pinta con un semáforo rojo-ámbar-verde, sino con la **intensidad del rojo**: rojo lleno = plantear gastrostomía, rojo suave = vigilar de cerca, gris = estable o con sonda. Así una alerta se distingue por lo intensa que es, no por un color nuevo.
 
 ## 5. Tipografía
 

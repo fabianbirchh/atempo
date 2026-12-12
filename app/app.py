@@ -131,26 +131,9 @@ with st.container(key="topbar"):
     tb[0].markdown(ui.brand_html(), unsafe_allow_html=True)
     if iface == "clinico":
         tb[1].segmented_control("Menú", NAV, key="nav", on_change=_on_nav, label_visibility="collapsed")
-    with tb[2]:
-        r1, r2 = st.columns([1, 1], gap="small")
-        safe_risk, harm_ratio = config.SAFE_WINDOW_R_RISK, HARM_DEFAULT
-        if iface == "clinico":
-            with r1.popover("Ajustes", width="stretch"):
-                st.markdown("**Ajustes clínicos**")
-                safe_risk = st.slider(
-                    "La ventana segura se cierra cuando el riesgo de VNI llega al…", 0.10, 0.50,
-                    config.SAFE_WINDOW_R_RISK, 0.05, format="%.2f",
-                    help="Supuesto clínico ajustable (por defecto 25 %). Cambia la ventana segura y la prioridad "
-                    "de la ficha; la lista de pacientes usa el valor por defecto.")
-                harm_ratio = st.select_slider(
-                    "Llegar tarde a la gastrostomía es … veces peor que plantearla antes de tiempo",
-                    options=[1, 2, 3, 4, 6, 9], value=HARM_DEFAULT,
-                    help="Supuesto clínico explícito (por defecto 4). Fija el umbral: 1 / (1 + N). Con 4, se plantea "
-                    "la gastrostomía si el riesgo de sonda a 6 meses llega al 20 %. Subirlo = avisar antes.")
-                st.caption(f"Umbral: riesgo de sonda a 6 meses ≥ **{config.threshold_from_harm(harm_ratio):.0%}**. "
-                           "Apoyo a la decisión: decide el equipo médico.")
-        with r2.popover(auth["user"].capitalize(), width="stretch"):
-            acceso.user_menu(auth)
+    safe_risk, harm_ratio = config.SAFE_WINDOW_R_RISK, HARM_DEFAULT   # supuestos clínicos por defecto
+    with tb[2].popover(auth["user"].capitalize()):
+        acceso.user_menu(auth)
 
 page = st.session_state["page"]
 if st.query_params.get("vista") == "modelo":   # solo para el equipo: métricas y versiones (no está en el menú)
@@ -669,7 +652,7 @@ elif page == "Ficha":
             st.plotly_chart(ui.window_bar(pr["safe_window_months"], light, has_niv=pr["has_r"]),
                             config={"displayModeBar": False})
             st.markdown(f"<div class='pg-note'>Meses hasta que el riesgo de cumplir criterios de VNI llega al "
-                        f"{safe_risk:.0%} (ajustable en «Ajustes clínicos»). Antes de ese punto la gastrostomía es más segura.</div>",
+                        f"{safe_risk:.0%}. Antes de ese punto la gastrostomía es más segura.</div>",
                         unsafe_allow_html=True)
         st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
         with st.container(border=True):
