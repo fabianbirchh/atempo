@@ -44,8 +44,9 @@ section[data-testid="stSidebar"], [data-testid="stExpandSidebarButton"],
   font:600 22px/44px Inter,sans-serif;text-align:center;margin-bottom:16px;}
 .gate-ct {font:650 1.2rem/1.3 Inter,sans-serif;color:#0F172A;letter-spacing:-.01em;}
 .gate-cs {color:#64748B;font-size:.95rem;line-height:1.5;margin:6px 0 18px;min-height:2.9em;}
-.gate-hint {margin-top:14px;padding:12px 14px;border-radius:12px;background:#F1F5F9;color:#475569;font-size:.88rem;}
-.gate-hint b {color:#0F172A;font-weight:600;}
+.gate-hint {margin-top:12px;text-align:center;color:#94A3B8;font-size:.8rem;}
+.gate-hint b {color:#64748B;font-weight:600;}
+[data-testid="InputInstructions"] {display:none !important;}
 .gate-err {margin-top:10px;padding:10px 14px;border-radius:12px;background:#FBEFEE;color:#7E2420;font-size:.92rem;}
 .gate-foot {text-align:center;color:#94A3B8;font-size:.8rem;margin-top:40px;}
 .st-key-gate_role_clinico, .st-key-gate_role_paciente {
@@ -157,8 +158,7 @@ def _login_screen(role: str) -> None:
             st.session_state["gate_err"] = True
         if st.session_state.get("gate_err"):
             st.markdown('<div class="gate-err">Usuario o contraseña incorrectos.</div>', unsafe_allow_html=True)
-        st.markdown(f'<div class="gate-hint">Acceso de demostración · usuario <b>{r["user"]}</b> · '
-                    f'contraseña <b>123</b></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="gate-hint">Demo · <b>{r["user"]}</b> / <b>123</b></div>', unsafe_allow_html=True)
         if st.button("← Cambiar de perfil", key="gate_back", type="tertiary"):
             st.session_state.pop("gate_role", None)
             st.session_state.pop("gate_err", None)

@@ -35,7 +35,7 @@ for _m in (config, _events, predict, ui, agenda, viz, vista_paciente, acceso):
 DPM = config.DAYS_PER_MONTH
 LIGHT_ICON = {"rojo": "🔴", "amarillo": "🟡", "verde": "🟢", "gris": "⚪", None: "·"}
 LIGHT_ORDER = {"rojo": 0, "amarillo": 1, "verde": 2, "gris": 3}
-PAGES = ["Agenda", "Pacientes", "Unidad", "Ficha", "Nueva visita", "Nuevo paciente", "Modelo"]
+PAGES = ["Agenda", "Nueva visita", "Pacientes", "Ficha", "Unidad", "Nuevo paciente", "Modelo"]
 PAGE_ICON = {"Agenda": "▦", "Unidad": "◔", "Pacientes": "◫", "Ficha": "◉", "Nueva visita": "＋", "Nuevo paciente": "◌", "Modelo": "◈"}
 
 BRAND = Path(__file__).resolve().parents[1] / "assets" / "brand"

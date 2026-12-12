@@ -33,6 +33,7 @@ html, body, [class*="css"], .stMarkdown, .stText, button, input, textarea, selec
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
   -webkit-font-smoothing: antialiased;
 }
+[data-testid="InputInstructions"] { display: none !important; }
 .stApp { background: #F6F7F9; }
 .block-container { padding-top: 2.2rem; padding-bottom: 4rem; max-width: 1280px; }
 header[data-testid="stHeader"] { background: transparent; }
