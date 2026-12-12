@@ -1,29 +1,52 @@
 # 14 · Plan del sábado 12/12 · de ahora a las 18:00
 
-> **Objetivo:** a las 18:00, PEGasus funciona con **resultados reales de PRO-ACT** y con **todas las mejoras P0** ([docs/13](13_producto_explicabilidad.md)), y la demo se ha ensayado una vez. El domingo solo se ensaya y se entrega (Devpost antes de las 12:00).
+> **Objetivo:** a las 18:00, PEGasus funciona con **resultados reales de PRO-ACT**, un **modelo ampliado y validado**, y **todas las mejoras P0** de la app ([docs/13](13_producto_explicabilidad.md)). La presentación se decide después (Devpost antes del domingo a las 12:00).
 
 ## Quién hace qué
 
-| Persona | Rol | Tareas | Archivos que son **suyos** |
-|---|---|---|---|
-| **Fabian** | 🧠 Modelo, datos y explicabilidad (motor) | [#11](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/11) entrenar y evaluar con PRO-ACT (paso 5.5) · [#30](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/30) subgrupos · [#21](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/21), [#22](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/22), [#23](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/23) y [#24](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/24) (lógica) · las 6 preguntas del mentor | `src/pegasus/` (`models`, `evaluate`, `explain`, `predict`, `features`, `events`, `load`, `retrain`), `tools/`, `tests/test_pipeline.py` |
-| **Marc** | 🖥️ Interfaz | [#26](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/26) ficha en pestañas (**lo primero**) · mostrar en pantalla lo de #21-#24 · lista de pacientes · diseño general · [#27](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/27) vista de unidad si da tiempo | `app/app.py`, `src/pegasus/viz.py` |
-| **Pau** | 🩺 Flujo clínico | [#20](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/20) criterios de las guías (doble llave) · [#25](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/25) registrar la decisión · próxima revisión recomendada (parte de #26) | `src/pegasus/guidelines.py` (nuevo), `src/pegasus/db.py`, `app/ui_clinico.py` (nuevo), `tests/test_clinico.py` (nuevo) |
-| **Guillem** | 🎤 Clínica, demo y entrega | [#13](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/13) paciente de demo, guion, diapositiva y Devpost · revisar los textos (castellano y catalán) · [#29](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/29) hoja para casa si da tiempo · validar con el IDIBELL | `docs/`, `README.md`, `demo/` (nuevo), textos de `explain.py` **avisando a Fabian** |
+Dos parejas. **La presentación (guion, diapositiva, Devpost) se decide más adelante**; hoy el objetivo es que el modelo y la app queden bien.
+
+### 🧠 Pareja Modelo · Fabian + Pau
+
+| Persona | Tareas | Archivos que son **suyos** |
+|---|---|---|
+| **Fabian** | [#11](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/11) entrenar y evaluar con PRO-ACT (paso 5.5) y las 2 variantes de sensibilidad · lógica de [#21](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/21), [#22](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/22), [#23](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/23) y [#24](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/24) (lo que Marc enseña en pantalla) · las 6 preguntas del mentor con cifras reales | `models.py`, `predict.py`, `explain.py`, `retrain.py`, `tools/train.py`, `tests/test_pipeline.py` |
+| **Pau** | **Ampliar el modelo y buscar más:** [#32](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/32) validar nuestros eventos con las **fechas reales de gastrostomía** · [#33](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/33) variables nuevas (creatinina, albúmina, bicarbonato, cloruro, El Escorial) · [#30](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/30) subgrupos · [#28](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/28) pacientes como este · [#34](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/34) cono de FVC si da tiempo | `load.py`, `events.py`, `features.py` (**las variables nuevas, avisando a Fabian antes de juntar**), `evaluate.py`, `src/pegasus/similar.py` (nuevo), `tools/` de análisis nuevos, `reports/` agregados |
+
+**Qué hay para ampliar** (mirado el 12/12 en PRO-ACT):
+
+| Fuente | Pacientes | Para qué |
+|---|---|---|
+| Eventos adversos: *Gastrostomy* / *Gastrostomy tube insertion* | ~570 | **Fecha real de la PEG** → validar N (¿cuánto antes la detecta la escala?) y separar «necesidad» de «decisión», como pidió el mentor |
+| Eventos adversos: *Respiratory failure*, *Tracheostomy*, *Aspiration*, *Pneumonia* | 1.409 · 86 · 134 · 499 | Validar R; complicaciones de llegar tarde |
+| Analíticas: **creatinina** | 10.097 | Marcador de masa muscular y pronóstico en ELA |
+| Analíticas: **albúmina** | 7.837 | Estado nutricional |
+| Analíticas: **bicarbonato** / cloruro | 8.088 / 9.102 | Bicarbonato alto = se retiene CO₂ → señal temprana de fallo respiratorio |
+| El Escorial | 5.405 | Certeza diagnóstica |
+| Neurofilamentos | 916 | Pocos pacientes: solo exploratorio |
+
+**Regla:** una variable nueva entra en el modelo solo si **mejora el C-index o la calibración en prueba** y tiene sentido clínico. Si no, se documenta como «probada y descartada», que también es un resultado.
+
+### 🖥️ Pareja App · Marc + Guillem
+
+| Persona | Tareas | Archivos que son **suyos** |
+|---|---|---|
+| **Marc** | [#26](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/26) ficha en pestañas (**lo primero**) · mostrar en pantalla #21-#24 · lista de pacientes y diseño general · [#27](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/27) vista de unidad si da tiempo | `app/app.py`, `src/pegasus/viz.py` |
+| **Guillem** | [#20](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/20) criterios de las guías (doble llave) · [#25](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/25) registrar la decisión · próxima revisión recomendada (parte de #26) · revisar los textos de paciente y familia (castellano y catalán) · [#29](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/29) hoja para casa si da tiempo | `src/pegasus/guidelines.py` (nuevo), `src/pegasus/db.py`, `app/ui_clinico.py` (nuevo), `tests/test_clinico.py` (nuevo); los textos de `explain.py` **avisando a Fabian** |
 
 **Regla de oro:** cada uno toca solo **sus** archivos. Si necesitas cambiar un archivo de otro, se lo pides o lo hacéis juntos. Así no hay conflictos al juntar.
 
 ## Horario
 
-| Hora | Fabian 🧠 | Marc 🖥️ | Pau 🩺 | Guillem 🎤 |
+| Hora | Fabian 🧠 | Pau 🧠 | Marc 🖥️ | Guillem 🖥️ |
 |---|---|---|---|---|
-| **Inicio (30 min)** | Todos: `git pull`, `pip install -r requirements.txt`, `pytest -q`, `streamlit run app/app.py`; leer [docs/13](13_producto_explicabilidad.md) §2-5 y este documento | ← | ← | ← |
-| **Bloque 1 (hasta las 13:00)** | Entrenar con PRO-ACT y las 2 variantes de sensibilidad; tabla de resultados; subgrupos | **#26 pestañas** (en la primera hora); después maquetar las pestañas «Resumen» y «Por qué» con datos de ejemplo | `guidelines.py` + tests (#20); tabla `decisions` en `db.py` (#25) | Elegir el paciente de demo sintético; primer guion; esqueleto de Devpost |
-| 🚩 **13:00 · juntar** | Todos pasan su rama a `main` con `pytest -q` en verde; 10 min de puesta en común | ← | ← | ← |
-| **Bloque 2 (13:00-17:00)** | #21-#24 en `predict.py` y `explain.py` (con el contrato de abajo); las 6 preguntas del mentor con cifras reales | Conectar #21-#24 en la pantalla; pulir la lista; #27 si va bien | Interfaz de la doble llave y de la decisión en `app/ui_clinico.py`; próxima revisión | Diapositiva de resultados (con la tabla de Fabian); revisar los textos; hoja para casa (#29) |
+| **Inicio (30 min)** | Todos: `git pull`, `pip install -r requirements.txt`, `pytest -q`, `streamlit run app/app.py`; leer [docs/13](13_producto_explicabilidad.md) §2-5 y este documento. Pau: copiar el zip de PRO-ACT a `data/raw/` | ← | ← | ← |
+| **Bloque 1 (hasta las 13:00)** | Entrenar con PRO-ACT y las 2 variantes; tabla de resultados | #32 validar eventos con las fechas reales de PEG; empezar #33 (cargar analíticas) | **#26 pestañas** (en la primera hora); maquetar «Resumen» y «Por qué» con datos de ejemplo | `guidelines.py` + tests (#20); tabla `decisions` en `db.py` (#25) |
+| 🚩 **13:00 · juntar** | Todos pasan su rama a `main` con `pytest -q` en verde; 10 min de puesta en común (Pau cuenta qué ha salido de #32) | ← | ← | ← |
+| **Bloque 2 (13:00-17:00)** | #21-#24 en `predict.py` y `explain.py`; reentrenar si #33 aporta; las 6 preguntas del mentor | #33 probar las variables nuevas (¿mejoran?); #30 subgrupos; #28 pacientes como este | Conectar #21-#24 en la pantalla; pulir la lista; #27 si va bien | Interfaz de la doble llave y de la decisión en `app/ui_clinico.py`; próxima revisión; revisar los textos |
 | 🚩 **15:30 · juntar** | Igual que a las 13:00 | ← | ← | ← |
 | 🧊 **17:00 · congelar** | A partir de aquí solo se arreglan errores | ← | ← | ← |
-| **17:00-18:00** | **Ensayo completo de la demo** con cronómetro (Guillem lo dirige) y lista de arreglos para el domingo | ← | ← | ← |
+| **17:00-18:00** | **Probar la app entera juntos** con 3-4 pacientes de demo; lista de arreglos para el domingo; decidir cómo presentamos | ← | ← | ← |
 
 ## Contratos: qué se pasan las partes
 
@@ -55,7 +78,7 @@ res["data_quality"] = {              # (#24)
 }
 ```
 
-### Pau → Marc: `src/pegasus/guidelines.py` y `db.py`
+### Guillem → Marc: `src/pegasus/guidelines.py` y `db.py`
 
 ```python
 guidelines.check(features: dict) -> {
@@ -73,12 +96,16 @@ db.latest_decision(conn, patient_id) -> dict | None
 # status ∈ {"no_planteada", "planteada", "aceptada", "pospuesta", "rechazada", "realizada"}
 ```
 
-Pau escribe los componentes de pantalla en `app/ui_clinico.py` (`render_guias(res)`, `render_decision(conn, patient_id)`) y **Marc solo los llama** desde la pestaña que toque.
+Guillem escribe los componentes de pantalla en `app/ui_clinico.py` (`render_guias(res)`, `render_decision(conn, patient_id)`) y **Marc solo los llama** desde la pestaña que toque.
+
+### Pau → Fabian: variables nuevas
+
+Cada variable nueva va en `features.FEATURES` y `FEATURE_LABELS`, calculada **solo con datos hasta la visita** (landmarking: el valor más reciente ≤ el día de la visita y, si hay al menos 2, su pendiente). Pau las prueba en una rama con `tools/train.py`; Fabian decide con él si entran en el modelo principal.
 
 ## Normas
 
 - **Una rama por tarea:** `git checkout -b 26-pestanas`. Al juntar: `git pull origin main`, `pytest -q` y fusionar.
-- **Datos reales:** solo los usa Fabian, en su portátil. **Nunca** en GitHub ni en la demo (la demo es con pacientes **sintéticos**). Antes de cada commit, mirad `git status`.
+- **Datos reales:** solo en los portátiles de Fabian y Pau (`data/raw/`, ignorado por git). **Nunca** en GitHub ni en la demo (la demo es con pacientes **sintéticos**). Antes de cada commit, mirad `git status`.
 - **Streamlit no recarga los módulos de `src/`:** si sale un error raro después de cambiar el código, reiniciad `streamlit run`.
 - **IA:** permitida (código y análisis), revisando lo que sale. Cada uno tiene que saber explicar su parte en la demo.
 - **Bloqueado más de 20 minutos → avisad por el grupo.**
@@ -86,8 +113,9 @@ Pau escribe los componentes de pantalla en `app/ui_clinico.py` (`render_guias(re
 ## Cómo sabremos que hemos acabado (18:00)
 
 - [ ] Tabla de resultados reales (C-index, calibración, Lizio, subgrupos) en un informe agregado que **sí** se puede subir.
+- [ ] Eventos validados con las fechas reales de gastrostomía (#32).
+- [ ] Variables nuevas probadas: las que mejoran, dentro; las que no, documentadas (#33).
 - [ ] Las 6 preguntas del mentor respondidas con cifras reales en el README.
 - [ ] Ficha en pestañas, con doble llave, decisión, qué ha cambiado, confianza y próxima revisión.
 - [ ] `pytest -q` en verde y las 5 pantallas sin errores.
-- [ ] Paciente de demo elegido, guion escrito y un ensayo hecho.
-- [ ] Borrador de Devpost.
+- [ ] Decidido cómo presentamos (guion y Devpost se hacen el domingo por la mañana o esta noche).
