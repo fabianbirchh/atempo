@@ -32,7 +32,7 @@ En cada visita:
    - el modelo **se recalibra** con los pacientes del propio hospital;
    - **se reentrena** cuando se conocen resultados nuevos, con **versiones** y una **puerta de calidad**: la versión nueva solo sustituye a la vigente si no empeora, y lo aprueba un humano.
 
-Lo evaluamos con **métricas clínicas, no *accuracy***: discriminación (C-index, AUC a 3/6/12 meses), **calibración** y **utilidad clínica** (curva de decisión), priorizando la **sensibilidad** en el semáforo.
+Lo evaluamos con **métricas clínicas, no *accuracy***: discriminación (C-index, AUC a 3/6/12 meses), **calibración** y **utilidad clínica** (curva de decisión), priorizando la **sensibilidad** en el nivel de alerta.
 
 ```
 📋 Pacientes ─► 🧑‍⚕️ Ficha: evolución + pronóstico + ventana segura + explicación
@@ -124,7 +124,7 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-pytest -q                          # 42 tests: eventos, sin fugas, probabilidades válidas, cono FVC, app, narrador
+pytest -q                          # 51 tests: eventos, sin fugas, probabilidades válidas, cono FVC, app, narrador
 python tools/train.py --tune       # entrena con datos sintéticos (~1 min) → models/v1 + reports/
 streamlit run app/app.py           # la app del médico (si no hay modelo, lo entrena sola)
 ```
@@ -148,13 +148,14 @@ La app sigue mostrando pacientes **sintéticos** de demo; el modelo que predice 
 | Modelos | `models.py` | **Cox por causa + LASSO** (riesgos competitivos N/R/muerte) · línea base ΔFS · **Lizio 2026 AF-PM** |
 | Evaluación | `evaluate.py` | C-index, AUC dependiente del tiempo, Brier IPCW e IPA, calibración (Aalen–Johansen), curva de decisión, sensibilidad/VPP/VPN en el umbral |
 | Versiones | `registry.py`, `retrain.py` | v1, v2… con métricas; recalibración, reentreno, **puerta de calidad**, promoción humana, vuelta atrás, deriva |
-| App | `db.py`, `predict.py`, `app/app.py` | Pacientes (SQLite), visitas, semáforo, ventana segura, máquina del tiempo, simulador "¿y si…?" |
+| App | `db.py`, `predict.py`, `app/app.py` | Pacientes (SQLite), visitas, nivel de alerta, ventana segura, máquina del tiempo, simulador "¿y si…?" |
 | Explicación | `explain.py`, `narrator.py` | Plantillas es/ca para médico, paciente y familia; Gemini u Ollama con control de cifras |
 
 ## Datos
 
 - **PRO-ACT** (principal): ✅ recibido de la organización. Para el equipo, en el repo **privado** `bitsxmarato-pegasus-data` (`python tools/setup_data.py --github`); **nunca en este repositorio**. Análisis descriptivo en [docs/11_datos_reales.md](docs/11_datos_reales.md).
 - **Modelo definitivo para la demo** (entrenado con PRO-ACT, sin datos por visita): también en el repo privado. `python tools/install_model.py` lo baja, lo activa y recalcula los pacientes de la demo.
+- **Pacientes reales para ver cómo aprende** (necesita PRO-ACT en `data/raw`): `python tools/seed_proact.py` añade 50 pacientes de la **prueba** del modelo (no los vio al entrenar) con su evolución completa. Salen en Pacientes › «Cerrados», no reciben avisos ni van a la agenda, nunca se envían a un LLM externo y son los únicos que usa «Cómo aprende» con el modelo de PRO-ACT (los sintéticos de la demo no cuentan). `--remove` los quita. La base de datos no se sube: ningún dato de PRO-ACT sale del ordenador.
 - **VOC-ALS** (extra): voz de 102 personas con ELA y 51 controles. Analizado en [docs/12_voz_voc_als.md](docs/12_voz_voc_als.md): el cuestionario de voz detecta la afectación de la deglución (AUC 0,84).
 - **Datos sintéticos** con el mismo formato (3.000 pacientes) en [`data/synthetic/`](data/synthetic/README.md), para desarrollar y para la demo pública.
 

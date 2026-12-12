@@ -6,7 +6,7 @@ tocar src/pegasus/db.py). Con los pacientes de demo se genera una agenda de
 ejemplo según la urgencia de cada uno.
 
 El resumen del día se redacta con plantillas o, si hay LLM configurado (Gemini u
-Ollama), con el LLM, que solo recibe el JSON de la agenda (alias, hora, semáforo
+Ollama), con el LLM, que solo recibe el JSON de la agenda (alias, hora, nivel de alerta
 y cifras del modelo) y no puede inventar números: se comprueba con
 narrator.numbers_match y, si falla, se usan las plantillas.
 """
@@ -130,7 +130,7 @@ def day_payload(day_df: pd.DataFrame, snapshot: pd.DataFrame) -> dict:
     for _, r in d.iterrows():
         w = r.get("safe_window_months")
         visits.append({
-            "hora": r["time"], "paciente": r["alias"], "semaforo": r["traffic_light"],
+            "hora": r["time"], "paciente": r["alias"], "nivel_alerta": r["traffic_light"],
             "que_hacer": ACTION_SHORT.get(r["traffic_light"], "revisión"),
             "riesgo_sonda_6m_pct": _pct(r.get("p_n_6m")), "riesgo_vni_6m_pct": _pct(r.get("p_r_6m")),
             "respiracion_antes_pct": _pct(r.get("p_r_before_n")),
@@ -141,8 +141,8 @@ def day_payload(day_df: pd.DataFrame, snapshot: pd.DataFrame) -> dict:
             "fvc_pct": None if pd.isna(r.get("fvc")) else int(round(r["fvc"])),
         })
     return {"n_visitas": len(visits),
-            "n_rojo": sum(v["semaforo"] == "rojo" for v in visits),
-            "n_amarillo": sum(v["semaforo"] == "amarillo" for v in visits),
+            "n_rojo": sum(v["nivel_alerta"] == "rojo" for v in visits),
+            "n_amarillo": sum(v["nivel_alerta"] == "amarillo" for v in visits),
             "visitas": visits}
 
 
@@ -183,9 +183,12 @@ Después, una línea por paciente ordenada por prioridad, con la hora, el alias 
 Termina recordando que la decisión es del equipo médico."""
 
 
-def briefing(pl: dict) -> tuple[str, str]:
-    """(texto, proveedor). Con LLM si está configurado; si no o si falla, plantillas."""
+def briefing(pl: dict, local_only: bool = False) -> tuple[str, str]:
+    """(texto, proveedor). Con LLM si está configurado; si no o si falla, plantillas.
+    `local_only`: hay pacientes de PRO-ACT en la consulta → nada sale hacia un LLM externo."""
     provider = config.LLM_PROVIDER
+    if local_only and provider == "gemini":
+        return _template(pl), "plantillas (hay pacientes de PRO-ACT: no se envían a un LLM externo)"
     if provider in ("gemini", "ollama") and pl["n_visitas"]:
         try:
             user = "JSON de la consulta de hoy:\n" + json.dumps(pl, ensure_ascii=False, indent=1)

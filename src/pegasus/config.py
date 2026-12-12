@@ -57,7 +57,7 @@ MAX_FOLLOWUP_MONTHS = 12   # truncado desde cada landmark
 RANDOM_STATE = 42
 TEST_SIZE = 0.2            # partición POR PACIENTE
 
-# ── Semáforo y ventana segura ─────────────────────────────────────────
+# ── Nivel de alerta y ventana segura ─────────────────────────────────────────
 # Rojo: P(N a 6 m) >= umbral elegido por sensibilidad (se guarda con el modelo) o ventana <= 3 m.
 # Amarillo: P(N a 6 m) >= la mitad del umbral, P(N a 12 m) >= umbral o ventana <= 6 m.
 SAFE_WINDOW_R_RISK = 0.25      # ventana segura = meses hasta que P(criterios de VNI) llega al 25 %
@@ -67,7 +67,7 @@ R_FIRST_ALERT = 0.5            # P(R antes que N) >= esto → "valorar adelantar
 DEFAULT_THRESHOLD_N6 = 0.2     # si el modelo no trae umbral
 
 # ── App: base de datos y modelos ──────────────────────────────────────
-DB_PATH = ROOT / "data" / "pegasus.db"          # SQLite local (NO se sube)
+DB_PATH = Path(os.getenv("PEGASUS_DB", ROOT / "data" / "pegasus.db"))   # SQLite local (NO se sube); los tests usan una copia
 MODELS_DIR = ROOT / "models"                     # versiones del modelo (NO se sube)
 SEED_DEMO_PATIENTS = 40                          # pacientes sintéticos precargados en la BD
 
@@ -76,7 +76,7 @@ PROMOTION_MAX_CINDEX_DROP = 0.01     # el candidato no puede perder más de esto
 PROMOTION_MAX_BRIER_INCREASE = 0.005 # ni empeorar la calibración más de esto
 RECALIBRATION_MIN_OUTCOMES = 30      # resultados locales mínimos para recalibrar
 
-# ── Semáforo: umbral por relación de daños (docs/15 · M14) ────────────
+# ── Nivel de alerta: umbral por relación de daños (docs/15 · M14) ────────────
 # "Llegar tarde a la gastrostomía es HARM_RATIO veces peor que plantearla antes de tiempo."
 # Teoría de la decisión (Pauker y Kassirer 1980; Vickers y Elkin 2006): conviene actuar si
 #   p / (1 − p) ≥ daño(falsa alarma) / daño(caso perdido)  →  umbral = 1 / (1 + HARM_RATIO).

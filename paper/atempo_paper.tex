@@ -1,0 +1,288 @@
+% Atempo · draft with the layout of Interspeech papers
+% (A4, two columns, Times 9 pt, centred section headings, IEEE references).
+% Compile: pdflatex atempo_paper.tex (twice).
+\documentclass[9pt,a4paper,twocolumn]{extarticle}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[a4paper,top=25mm,bottom=25mm,left=20mm,right=20mm,columnsep=6mm]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{titlesec}
+\usepackage[font=small,labelsep=colon,skip=4pt]{caption}
+\usepackage{enumitem}
+\usepackage{array}
+\graphicspath{{../reports/figures/}{./}}
+
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0pt}
+\pagestyle{empty}
+\raggedbottom
+\captionsetup[table]{position=top}
+
+% Interspeech-style headings: «1. Introduction» centred and bold; «2.1. Title» left-aligned
+\titleformat{\section}{\centering\normalfont\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt}{5pt}
+\titlespacing*{\subsection}{0pt}{7pt}{3pt}
+\setlist{nosep,leftmargin=1.3em}
+
+\newcommand{\pend}[1]{\textit{[TODO: #1]}}
+
+\begin{document}
+
+\twocolumn[
+\begin{center}
+{\Large\bfseries Atempo: Dynamic Prediction of Gastrostomy Timing in ALS\\
+with Competing Risks\par}
+\vspace{10pt}
+{\large\itshape Fabian Birch$^{1}$, Pau Aboal$^{1}$, Marc Montero$^{1}$, Guillem Piany$^{1}$, [first name] Piñol$^{2}$, [first name] Aboal$^{2}$\par}
+\vspace{6pt}
+{\large $^{1}$Barcelona School of Informatics (FIB), Universitat Politècnica de Catalunya, Spain\\
+$^{2}$[clinicians' institution], Spain\par}
+\vspace{3pt}
+{\small\ttfamily [contact e-mails]\par}
+\vspace{12pt}
+\end{center}
+]
+
+\begin{center}{\large\bfseries Abstract}\end{center}
+\vspace{-2pt}
+\noindent In amyotrophic lateral sclerosis (ALS), gastrostomy is safest before forced vital capacity (FVC) falls below 50\%, yet many procedures are performed late. Published models predict the need for nutritional support only once and do not model respiratory failure.
+
+\indent In this paper we present Atempo, a dynamic prediction model that, at every visit, estimates the probability of needing a feeding tube and non-invasive ventilation (NIV) at 3, 6 and 12 months, with death as a competing risk. We fit cause-specific Cox models with LASSO selection on 9,421 patients from PRO-ACT, making every modelling decision by cross-validation and evaluating once on 1,885 held-out patients. For the feeding tube, the C-index was 0.882, compared with 0.859 for the published reference model, and the mean predicted 6-month risk was 10.3\% against 10.2\% observed. Evaluated per patient, the two-level alert warned 78\% of the patients who later needed a tube at least one month in advance and while FVC was still $\geq 50$\%, with a median lead time of 6.3 months. Of seven additional predictor groups tested, only vital signs met the selection criterion, with a marginal gain.
+
+\noindent\textbf{Index Terms}: amyotrophic lateral sclerosis, gastrostomy, non-invasive ventilation, dynamic prediction, competing risks
+
+\section{Introduction}
+
+In ALS, dysphagia and respiratory weakness progress together, and deciding when to place a gastrostomy requires watching both. Guidelines recommend raising it when dysphagia or weight loss appears, and performing it before FVC drops below 50\%, because the procedural risk increases below that level~\cite{efns2012,progas2015}.
+
+In practice, many gastrostomies are late: in PRO-ACT, 51\% of the recorded procedures were performed with FVC below 50\% (Section~\ref{sec:cohort}). The clinical question is not only whether a patient will need a feeding tube, but whether they will need it before respiratory decline closes the safe window, and how much margin remains.
+
+Published models address only part of this question. Lizio et al.~\cite{lizio2026} predict the need for nutritional support in a clinical cohort, with a single baseline prediction and without modelling respiratory failure or death as competing events. \pend{review other gastrostomy and NIV prediction models in ALS.}
+
+In this paper we propose Atempo, a model that at every visit estimates the probability of needing a feeding tube and NIV, which of the two will come first, and which factors drive the risk of each patient. Our contributions are threefold: (1) a dynamic prediction that models nutrition and respiration jointly, with death as a competing risk; (2) a validation with clinical metrics and a head-to-head comparison with the published model on the same visits; and (3) a two-level alert with decision-theoretic thresholds, evaluated per patient by whether the alert arrives while gastrostomy is still safe.
+
+\section{Data and outcome definitions}
+
+\subsection{Cohort}
+We used the PRO-ACT database~\cite{atassi2014}, which pools ALS clinical trials with repeated visits: 9,421 patients with at least one usable ALSFRS and 83,614 visits. We harmonised the original and revised (ALSFRS-R)~\cite{cedarbaum1999} scales. FVC in litres was converted to \% predicted using each patient's own reference value or, when missing, the Crapo equation~\cite{crapo1981} adjusted to PRO-ACT. Data were processed locally and never published.
+
+\subsection{Outcomes}
+We defined three events, with death competing with the other two:
+\begin{itemize}
+\item \textbf{Feeding tube (N)}: swallowing item 3 $\leq 1$, or item 5b scored (gastrostomy already in place).
+\item \textbf{NIV (R)}: respiratory insufficiency item 12 $\leq 3$. It is only defined on the revised scale; in a sensitivity analysis, R also includes FVC $<50$\%.
+\item \textbf{Death (D)}.
+\end{itemize}
+A criterion only counts as an event if it persists at the next measurement, to avoid spurious events caused by isolated values. We checked the definition of N against the gastrostomy dates recorded in the adverse events table.
+
+\section{Dynamic prediction model}
+
+\subsection{Prediction at every visit}
+Every visit of every patient is a prediction time, or \textit{landmark}~\cite{vanhouwelingen2007}. Predictors only use data recorded on or before the visit, and follow-up is censored at 12 months. A visit only contributes to an event if the patient has not yet experienced it, and the items that define the events (5b for N, 12 for R) are excluded as predictors.
+
+\subsection{Candidate predictors}
+Age, sex, site of onset, riluzole, disease duration and diagnostic delay; progression rate ($\Delta$FS), bulbar, fine-motor and gross-motor subscores, swallowing, dyspnoea and orthopnoea, with their 6-month slopes; FVC (last, minimum and slope), weight loss, weight slope, BMI and King's stage; and laboratory values (bicarbonate, chloride, albumin and creatinine). Missing values are imputed with the training median. Only a missing-FVC indicator is kept, since FVC is mostly missing in patients who can no longer perform the test; indicators for missing laboratory and weight data were removed because they lowered the predicted risk, an artefact of how each trial collected data.
+
+\subsection{Cause-specific Cox model with competing risks}
+We fit three cause-specific Cox submodels~\cite{putter2007}: feeding tube versus death, NIV versus death, and which comes first. For a visit with covariates $x_s$, the hazard of each cause $k$ is
+\begin{equation}
+\lambda_k(t \mid x_s) = \lambda_{k,0}(t)\, \exp(\beta_k^{\top} x_s),
+\end{equation}
+and the probability that $k$ occurs before horizon $h$ is the cumulative incidence
+\begin{equation}
+F_k(h \mid x_s) = \int_0^h S(u^- \mid x_s)\, \lambda_k(u \mid x_s)\, du,
+\end{equation}
+where $S$ is the event-free survival. Predictors are selected with a near-LASSO penalty~\cite{tibshirani1997} (elastic net, $l_1$ ratio 0.9), with the penalty chosen by patient-level cross-validation.
+
+\subsection{Component selection and recalibration}
+We tested six modifications to the base model: per-patient weights~\cite{williamson2003}, separate bulbar items, non-linear effects, duration variables, laboratory values and interactions. A modification was kept only if it improved the C-index by $\geq 0.003$ or the IPA by $\geq 0.005$ without worsening any event; only the laboratory values were retained. For comparison we fitted gradient boosting with IPCW weights~\cite{vock2016} and random survival forests~\cite{ishwaran2008}. Recalibration was estimated with out-of-fold predictions and IPCW weights. With the same criterion we later tested seven further predictor groups: vital signs (respiratory rate and pulse), slow vital capacity, acceleration of decline (recent minus overall slope), hand items (writing and cutting food), weight loss in the last 3 months, El Escorial category, and a prior aspiration or pneumonia event. MiToS staging was not tested because its swallowing and respiratory domains use the items that define our outcomes.
+
+\section{Alert levels and decision thresholds}
+Following decision theory~\cite{pauker1980}, acting is worthwhile when the expected benefit exceeds the expected harm. If a late gastrostomy is $N$ times worse than raising it too early, the probability threshold is
+\begin{equation}
+p^{*} = \frac{1}{1+N}.
+\end{equation}
+The alert level uses the 6-month probability: \textbf{red} if the feeding-tube risk is $\geq 20$\% ($N=4$) or the safe window is $\leq 3$ months; \textbf{amber} if it is $\geq 10$\% ($N=9$) or the window is $\leq 6$ months; and a \textbf{respiratory alert} if the NIV risk is $\geq 14$\% ($N=6$). The safe window is the number of months until the NIV risk reaches 25\%. Thresholds were checked against the Youden index and decision curves~\cite{vickers2006}.
+
+Because the decision is made per patient, we also evaluated the thresholds per patient. An alert is \emph{timely} if the first red (or amber) visit occurs at least one month before the feeding-tube event and with FVC $\geq 50$\%. For each threshold $p$ we computed the patient-level net benefit
+\begin{equation}
+\mathrm{NB}(p) = \frac{T(p) - F(p)/N}{n},
+\end{equation}
+where $T$ is the number of patients with a timely alert, $F$ the number of alerted patients who never needed a tube (death or $\geq 12$ months without it) and $n$ the number of patients. Thresholds were chosen on out-of-fold training predictions, with a 300-resample patient bootstrap for their uncertainty.
+
+\section{Evaluation protocol}
+We split patients into 7,536 for training and 1,885 for testing. All decisions were made by cross-validation on the training set, and the test set was evaluated once. We report discrimination (C-index and time-dependent AUC), accuracy and calibration (IPCW Brier score, IPA~\cite{kattan2018}, calibration slope, and mean predicted versus Aalen--Johansen observed risk) and clinical utility (decision curves). Confidence intervals were obtained with a patient-level bootstrap (200 resamples). We compared against Lizio et al.~\cite{lizio2026} and a simple model ($\Delta$FS + bulbar onset) on the same visits.
+
+\section{Results}
+
+\subsection{Cohort and outcome validation}\label{sec:cohort}
+Among the 9,421 patients, the first event was the feeding tube in 1,535, NIV in 1,389, both at once in 187 and death in 1,276; 5,034 had none. The feeding-tube rule detected 84\% of the 278 recorded gastrostomies, 70\% at the same visit. Of these procedures, 95\% were performed while the patient still ate by mouth and 51\% with FVC $<50$\%. \pend{baseline characteristics table.}
+
+\subsection{Discrimination and calibration}
+\begin{table}[t]
+\centering
+\caption{Performance at 6 months on the 1,885 test patients. C-index with 95\% CI from a patient-level bootstrap.}
+\label{tab:main}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llccc}
+\hline
+\textbf{Model} & \textbf{Event} & \textbf{C-index} & \textbf{AUC} & \textbf{IPA} \\
+\hline
+$\Delta$FS + bulbar onset & Tube & 0.773 (0.752--0.797) & 0.790 & 0.086 \\
+Lizio et al.~\cite{lizio2026} & Tube & 0.859 (0.842--0.875) & 0.892 & $-$0.148 \\
+\textbf{Atempo} & Tube & \textbf{0.882} (0.868--0.894) & \textbf{0.912} & \textbf{0.275} \\
+\hline
+$\Delta$FS + bulbar onset & NIV & 0.695 (0.667--0.723) & 0.721 & 0.047 \\
+\textbf{Atempo} & NIV & \textbf{0.787} (0.769--0.808) & \textbf{0.824} & \textbf{0.135} \\
+\hline
+\end{tabular}
+\end{table}
+
+As shown in Table~\ref{tab:main}, Atempo outperforms the published model on the same visits (C-index difference $+0.023$; 95\% CI 0.014--0.032). The negative IPA of Lizio et al. indicates that its uncalibrated probabilities are worse than assigning everyone the mean risk. Gradient boosting and random survival forests reached 0.884 and 0.889 for the feeding tube and 0.767 and 0.786 for NIV, gains that do not justify losing interpretability.
+
+The mean 6-month feeding-tube risk was 10.3\% predicted versus 10.2\% observed (Figure~\ref{fig:calib}). For NIV it was 18.3\% versus 15.1\%; the test set had fewer NIV events than the training set (17\%).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.49\textwidth]{final_calibracion_proact.png}\hfill
+\includegraphics[width=0.49\textwidth]{aviso_temprano_proact.png}
+\caption{Left: 6-month calibration on the test set, by deciles of predicted risk. Right: FVC at the Atempo alert versus FVC when the feeding tube was needed, and months of lead time (334 test patients, 20\% threshold). \pend{regenerate the figures with English labels.}}
+\label{fig:calib}
+\label{fig:alert}
+\end{figure*}
+
+\subsection{Additional predictors}
+\begin{table}[t]
+\centering
+\caption{Additional predictor groups (5-fold cross-validation on the training set). Change in C-index over the current model; standard error in brackets.}
+\label{tab:extra}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc}
+\hline
+\textbf{Predictor group} & \textbf{$\Delta$C tube} & \textbf{$\Delta$C NIV} & \textbf{Kept} \\
+\hline
+Vital signs & +0.0002 (0.0003) & +0.0038 (0.0008) & yes$^{*}$ \\
+Slow vital capacity & 0.0000 & 0.0000 & no \\
+Acceleration & 0.0000 & 0.0000 & no \\
+Hand items & $-$0.0001 & +0.0006 (0.0002) & no \\
+Weight loss, 3 months & 0.0000 & +0.0004 (0.0004) & no \\
+El Escorial & +0.0005 (0.0005) & $-$0.0004 (0.0005) & no \\
+Aspiration/pneumonia & 0.0000 & 0.0000 & no \\
+\hline
+\multicolumn{4}{l}{\scriptsize $^{*}$Passes the criterion; deferred to the next model version.}
+\end{tabular}
+\end{table}
+
+Only vital signs passed the criterion, through the respiratory rate (hazard ratio 1.03 per breath/min for NIV); the gain is ten times smaller than the test-set confidence interval and would require two extra measurements per visit, so it was deferred (Table~\ref{tab:extra}). Several variables entered with the expected sign without improving performance: cutting food (HR 0.94 per point) and prior aspiration or pneumonia (HR 1.5) for the feeding tube, and recent weight loss for both events.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{umbrales_a_tiempo_proact.png}
+\caption{Per-patient evaluation of the alert thresholds on the test set. Left: patients warned in time (solid) and at least one month ahead (dotted) as a function of the threshold, for red alone and red or amber. Right: timely alerts against alerts per feeding tube. \pend{regenerate with English labels.}}
+\label{fig:timely}
+\end{figure*}
+
+\subsection{Alert levels and early warning}
+Per visit, with the 20\% and 10\% thresholds, the red level flagged 67 out of 100 patients who needed a feeding tube within the next 6 months, and red or amber flagged 91. Of the visits shown in green, 98\% did not need a tube. The respiratory alert detected 86\% and was raised at 47\% of visits.
+
+We simulated the model visit by visit in the 334 test patients who reached the feeding-tube event (Figure~\ref{fig:alert}). The red light would have been raised at least one month earlier in 76\% of them (95\% CI 72--80\%), with a median lead time of 4.4 months and an FVC of 68\%, compared with 47\% at the time of the event. Of the patients who reached the event late (55\%), 49\% would have been alerted while FVC was still $\geq 50$\%. With the 71 actual gastrostomies in the test set, the useful-alert rate dropped to 46\%.
+
+\textbf{Timely alerts per patient.} Among the 334 test patients who needed a tube, red alone warned 57\% in time (median lead 4.7 months), and red or amber warned 78\% in time (6.3 months) and 94\% at least one month ahead (Figure~\ref{fig:timely}). The ceiling, alerting at any risk, was 84\%: the remaining patients already had FVC $<50$\% or no margin at their first visit. In spinal-onset patients, red alone was timely in only 40\%, because respiration declines before the feeding-tube risk rises; the amber level, through the safe window, covered them. The data-optimal red threshold under a 4:1 harm ratio was 6\% (95\% CI 4--8\%), which would alert 64\% of all patients; lowering amber from 10\% to 6\% would add 4.5 points of timely alerts for 5 more alerted patients per 100. We kept 20\% and 10\%: amber already achieves 93\% of the attainable timely alerts, and red should keep meaning \emph{act now}.
+
+\subsection{Subgroups, robustness and explanations}
+\begin{table}[t]
+\centering
+\caption{Performance by subgroup on the test set. Predicted versus observed (Aalen--Johansen) 6-month feeding-tube risk.}
+\label{tab:sub}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrccc}
+\hline
+\textbf{Subgroup} & \textbf{n} & \textbf{C tube} & \textbf{Pred./obs.} & \textbf{C NIV} \\
+\hline
+Women & 704 & 0.873 & 12.7 / 12.3\% & 0.776 \\
+Men & 1,181 & 0.886 & 8.9 / 9.0\% & 0.796 \\
+Age $<65$ & 1,380 & 0.872 & 9.4 / 9.1\% & 0.796 \\
+Age $\geq 65$ & 522 & 0.903 & 12.7 / 13.5\% & 0.753 \\
+Bulbar onset & 396 & 0.777 & 26.1 / 25.7\% & 0.734 \\
+Spinal onset & 1,393 & 0.894 & 6.2 / 6.3\% & 0.804 \\
+\hline
+\end{tabular}
+\end{table}
+
+Bulbar onset is the hardest subgroup (Table~\ref{tab:sub}). When trained on trials from one era and evaluated on the other, the model ranked patients equally well (C-index 0.886 and 0.860), but the baseline risk shifted: it predicted 12\% while 8\% occurred. The three factors shown by the tool explained 89\% of the variation in feeding-tube risk and 79\% for NIV, and the top factor was the same in 94\% and 84\% of 50 bootstrap-refitted models.
+
+\section{Clinical tool}
+The model is embedded in a local web application with one interface for the clinical team and another for patients and their families. At each visit, the clinician enters the ALSFRS-R, respiratory function and weight, and the patient record immediately shows the risk with its uncertainty band, which event will come first, the three most influential factors, what has changed since the last visit and the projected FVC. A language model drafts the explanatory texts from the model output, without adding figures of its own. The model can be recalibrated with the hospital's own patients and retrained with the same recipe; a new version only replaces the current one if it passes a double quality gate (PRO-ACT test patients and held-out hospital patients) and a person approves it. To avoid a self-fulfilling prophecy, outcomes for learning are defined only by clinical criteria: a gastrostomy performed earlier, possibly because of an alert, censors the patient instead of counting as an event.
+
+\section{Discussion}
+A dynamic model that predicts feeding tube and NIV jointly ranks patients better than the published model and provides well-calibrated feeding-tube probabilities. Its practical value lies in early warning: the information needed to start the gastrostomy conversation was present in the data a median of 4.4 months earlier. More complex models and seven additional predictor groups barely improved performance, which supports a Cox model with few predictors and an explanation for every prediction. Vital signs passed the selection criterion for NIV (+0.004 C-index) and are the first candidate for the next version. Evaluating alerts per patient shows that the two levels play different roles: red flags imminent need, while amber and the safe window are what reach spinal-onset patients in time.
+
+\textbf{Limitations.} (1) PRO-ACT comes from clinical trials, whose patients are younger, less often bulbar-onset and more closely followed than in routine care; the cross-era test suggests that the model ranks well outside its population but must be recalibrated with local data. (2) Events are defined by scale items rather than procedure dates, and the validation against actual gastrostomies is partial. (3) Bulbar onset is the hardest subgroup (C-index 0.78). (4) The harm ratio behind the red threshold is an assumption that should be agreed with clinicians. (5) The simulation shows that an earlier alert was possible, not that the team would have acted or that the patient would have benefited.
+
+\section{Conclusions}
+Atempo estimates, at every visit, the risk of needing a feeding tube and NIV, and which will come first, with better discrimination than the published model and well-calibrated feeding-tube risks. In trial data, the alert would have been raised months earlier and while FVC was still above 50\%. The next step is to validate and recalibrate it on routine-care patients from Hospital Universitari de Bellvitge.
+
+\section{Acknowledgements}
+This work was carried out at bitsxLaMarató 2026 (FIB, UPC), in the challenge proposed by IDIBELL. Data used in this paper were obtained from the PRO-ACT database. \pend{acknowledgement text required by PRO-ACT.}
+
+\renewcommand{\refname}{\number\numexpr\value{section}+1\relax.\hspace{0.5em}References}
+\footnotesize
+\begin{thebibliography}{99}
+\setlength{\itemsep}{0pt}
+
+\bibitem{efns2012}
+P.~M. Andersen \emph{et al.}, ``EFNS guidelines on the clinical management of amyotrophic lateral sclerosis (MALS) -- revised report of an EFNS task force,'' \emph{European Journal of Neurology}, vol.~19, no.~3, pp. 360--375, 2012.
+
+\bibitem{progas2015}
+ProGas Study Group, ``Gastrostomy in patients with amyotrophic lateral sclerosis (ProGas): a prospective cohort study,'' \emph{The Lancet Neurology}, vol.~14, no.~7, pp. 702--709, 2015.
+
+\bibitem{lizio2026}
+A.~Lizio \emph{et al.}, [title, journal and pages to be completed], 2026.
+
+\bibitem{atassi2014}
+N.~Atassi \emph{et al.}, ``The PRO-ACT database: design, initial analyses, and predictive features,'' \emph{Neurology}, vol.~83, no.~19, pp. 1719--1725, 2014.
+
+\bibitem{cedarbaum1999}
+J.~M. Cedarbaum \emph{et al.}, ``The ALSFRS-R: a revised ALS functional rating scale that incorporates assessments of respiratory function,'' \emph{Journal of the Neurological Sciences}, vol.~169, pp. 13--21, 1999.
+
+\bibitem{crapo1981}
+R.~O. Crapo, A.~H. Morris, and R.~M. Gardner, ``Reference spirometric values using techniques and equipment that meet ATS recommendations,'' \emph{American Review of Respiratory Disease}, vol.~123, no.~6, pp. 659--664, 1981.
+
+\bibitem{vanhouwelingen2007}
+H.~C. van Houwelingen, ``Dynamic prediction by landmarking in event history analysis,'' \emph{Scandinavian Journal of Statistics}, vol.~34, no.~1, pp. 70--85, 2007.
+
+\bibitem{putter2007}
+H.~Putter, M.~Fiocco, and R.~B. Geskus, ``Tutorial in biostatistics: competing risks and multi-state models,'' \emph{Statistics in Medicine}, vol.~26, no.~11, pp. 2389--2430, 2007.
+
+\bibitem{tibshirani1997}
+R.~Tibshirani, ``The lasso method for variable selection in the Cox model,'' \emph{Statistics in Medicine}, vol.~16, no.~4, pp. 385--395, 1997.
+
+\bibitem{williamson2003}
+J.~M. Williamson, S.~Datta, and G.~A. Satten, ``Marginal analyses of clustered data when cluster size is informative,'' \emph{Biometrics}, vol.~59, no.~1, pp. 36--42, 2003.
+
+\bibitem{vock2016}
+D.~M. Vock \emph{et al.}, ``Adapting machine learning techniques to censored time-to-event health record data: a general-purpose approach using inverse probability of censoring weighting,'' \emph{Journal of Biomedical Informatics}, vol.~61, pp. 119--131, 2016.
+
+\bibitem{ishwaran2008}
+H.~Ishwaran, U.~B. Kogalur, E.~H. Blackstone, and M.~S. Lauer, ``Random survival forests,'' \emph{The Annals of Applied Statistics}, vol.~2, no.~3, pp. 841--860, 2008.
+
+\bibitem{pauker1980}
+S.~G. Pauker and J.~P. Kassirer, ``The threshold approach to clinical decision making,'' \emph{New England Journal of Medicine}, vol.~302, no.~20, pp. 1109--1117, 1980.
+
+\bibitem{vickers2006}
+A.~J. Vickers and E.~B. Elkin, ``Decision curve analysis: a novel method for evaluating prediction models,'' \emph{Medical Decision Making}, vol.~26, no.~6, pp. 565--574, 2006.
+
+\bibitem{kattan2018}
+M.~W. Kattan and T.~A. Gerds, ``The index of prediction accuracy: an intuitive measure useful for evaluating risk prediction models,'' \emph{Diagnostic and Prognostic Research}, vol.~2, no.~7, 2018.
+
+\end{thebibliography}
+
+\end{document}

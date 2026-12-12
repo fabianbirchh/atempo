@@ -59,7 +59,7 @@ Opciones: labs
 
 {"main_N_c": 0.8724953390854078, "lizio_N_c": 0.8505639009487559, "baseline_N_c": 0.7959494948869302}
 
-### Semáforo en el umbral (elegido en entrenamiento)
+### Nivel de alerta en el umbral (elegido en entrenamiento)
 
 |    |   umbral |   sensibilidad |   especificidad |   VPP |   VPN |   positivos_% |   beneficio_neto |
 |:---|---------:|---------------:|----------------:|------:|------:|--------------:|-----------------:|

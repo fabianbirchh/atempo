@@ -64,7 +64,7 @@ Archivos en [`assets/brand/`](../assets/brand/):
 
 Sobre fondo oscuro (`atempo-logo-dark.svg`, portada) se usan tonos claros de los mismos colores: comer `#E8867F`, respirar `#8DB3DB`, punto `#F4C7C3`.
 
-**Regla de oro:** hay **un solo color de acento**. La prioridad clínica no se pinta con un semáforo rojo-ámbar-verde, sino con la **intensidad del rojo**: rojo lleno = plantear gastrostomía, rojo suave = vigilar de cerca, gris = estable o con sonda. Así una alerta se distingue por lo intensa que es, no por un color nuevo.
+**Regla de oro:** hay **un solo color de acento**. La prioridad clínica no se pinta con los tres colores de un semáforo, sino con la **intensidad del rojo**: rojo lleno = plantear gastrostomía, rojo suave = vigilar de cerca, gris = estable o con sonda. Así una alerta se distingue por lo intensa que es, no por un color nuevo.
 
 ## 5. Tipografía
 

@@ -195,7 +195,7 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
         "baseline_N_c": E.c_index(first, base.predict_cumulative_incidence(first)["p_N_6m"], "N"),
     }
 
-    # Umbral del semáforo: elegido en ENTRENAMIENTO priorizando sensibilidad; medido en prueba
+    # Umbral del nivel de alerta: elegido en ENTRENAMIENTO priorizando sensibilidad; medido en prueba
     # Dos reglas, medidas en prueba: (1) relación de daños (la que usa la app por defecto);
     # (2) sensibilidad ≥ objetivo elegida en ENTRENAMIENTO (comprobación).
     p_tr = main.predict_cumulative_incidence(train)
@@ -213,7 +213,7 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
     harm_table = {ev: [E.threshold_metrics(test, p_main[f"p_{ev}_6m"], ev, 6, config.threshold_from_harm(r))
                        | {"relacion_danos": r} for r in (2, 3, 4, 6, 9)] for ev in ["N", "R"]}
 
-    # Semáforo con dos umbrales: el amarillo se elige en entrenamiento (≥ 90 % con rojo + amarillo)
+    # Nivel de alerta con dos umbrales: el amarillo se elige en entrenamiento (≥ 90 % con rojo + amarillo)
     thr_red = config.threshold_from_harm(config.HARM_RATIO)
     c_train, c_test = semaforo.components(main, train), semaforo.components(main, test)
     thresholds["N_6m_yellow"] = semaforo.choose_yellow(train, c_train, thr_red)
@@ -340,11 +340,19 @@ def censor_at_decisions(lm: pd.DataFrame, ev: pd.DataFrame, outcomes: pd.DataFra
     return lm
 
 
-def collect_training_data(conn) -> pd.DataFrame:
+def collect_training_data(conn, real_only: bool = False) -> pd.DataFrame:
     """Lo que aporta al reentreno: TODOS los pacientes de la app con seguimiento (también los que
     aún no han tenido eventos: si solo se usaran los que los tienen, el riesgo se inflaría), con
-    las etiquetas sin profecía autocumplida (M27) y un id que no choca con los de la base."""
+    las etiquetas sin profecía autocumplida (M27) y un id que no choca con los de la base.
+    `real_only`: sin los pacientes SINTÉTICOS de la demo (para un modelo entrenado con datos reales,
+    aprender de pacientes inventados lo estropearía)."""
     lm = app_landmarks(conn, for_training=True)
+    if len(lm) and real_only:
+        fake = {f"app-{r[0]}" for r in conn.execute(
+            "SELECT patient_id FROM patients WHERE demo=1 AND COALESCE(origen, 'app')='app'")}
+        info = lm.attrs.get("decisiones_tempranas", {})
+        lm = lm[~lm["subject_id"].astype(str).isin(fake)].reset_index(drop=True)
+        lm.attrs["decisiones_tempranas"] = info
     if len(lm):
         info = lm.attrs.get("decisiones_tempranas", {})
         num = lm["subject_id"].astype(str).str.replace("app-", "", regex=False).astype(int)
@@ -411,9 +419,13 @@ def recalibrate(active_model, local_lm: pd.DataFrame, horizon_months: int = 6,
             r = choose_recal(fit_recal(local_lm.iloc[tr], p[col].iloc[tr], ev, horizon_months))
             if r is not None:
                 after.iloc[va] = models._apply_recal(p[col].iloc[va].to_numpy(), r)
+        before_s, after_s = _cal_summary(local_lm, p[col], ev), _cal_summary(local_lm, after, ev)
+        if after_s["IPA"] < before_s["IPA"]:   # medido sin hacer trampa, empeora: no se toca
+            report[ev] = {"aplicado": "no", "antes": before_s, "después (validación cruzada)": after_s,
+                          "motivo": f"empeoraría (IPA {before_s['IPA']:.2f} → {after_s['IPA']:.2f})".replace(".", ",")}
+            continue
         report[ev] = {"aplicado": "pendiente" if rc[1] != 1.0 else "nivel", "corrección": rc,
-                      "antes": _cal_summary(local_lm, p[col], ev),
-                      "después (validación cruzada)": _cal_summary(local_lm, after, ev)}
+                      "antes": before_s, "después (validación cruzada)": after_s}
         new_recal[ev] = _compose(new_recal.get(ev), rc)
         changed = True
     if not changed:
@@ -528,7 +540,7 @@ def write_report(metrics: dict, path: Path) -> None:
         "",
         f"- C-index N · Atempo: {fv['main_N_c']:.3f} · Lizio: {fv['lizio_N_c']:.3f} · línea base: {fv['baseline_N_c']:.3f}",
         "",
-        f"## Semáforo: umbral por relación de daños ({metrics.get('harm_ratio', config.HARM_RATIO):g} : 1 "
+        f"## Nivel de alerta: umbral por relación de daños ({metrics.get('harm_ratio', config.HARM_RATIO):g} : 1 "
         f"→ umbral {config.threshold_from_harm(metrics.get('harm_ratio', config.HARM_RATIO)):.0%}), medido en prueba",
         "",
         "\"Llegar tarde a la gastrostomía es N veces peor que plantearla antes de tiempo\" → "

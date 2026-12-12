@@ -157,7 +157,7 @@ def _medico(pl: dict, lang: str) -> str:
             lines.insert(-1, f"- ⚠️ Confiança {conf}: " + "; ".join(dq.get("missing", []) + dq.get("reasons", [])[:2]) + ".")
     else:
         lines = [
-            f"**Semáforo: {LIGHT_TEXT['es'][p['traffic_light']]}.** {p['clinical_message']}",
+            f"**Nivel de alerta: {LIGHT_TEXT['es'][p['traffic_light']]}.** {p['clinical_message']}",
             f"- Riesgo de necesitar sonda: {p['p_n_6m_pct']} % a 6 meses, {p['p_n_12m_pct']} % a 12 meses.",
             f"- Riesgo de cumplir criterios de VNI: {p['p_r_6m_pct']} % a 6 meses, {p['p_r_12m_pct']} % a 12 meses.",
             f"- ¿Cuál llega antes? {p['r_first_text']}.",

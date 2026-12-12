@@ -56,6 +56,16 @@ CREATE TABLE IF NOT EXISTS predictions (
     top_factors_json   TEXT,
     created_at         TEXT DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS decisions (
+    decision_id   INTEGER PRIMARY KEY,
+    patient_id    INTEGER NOT NULL REFERENCES patients(patient_id) ON DELETE CASCADE,
+    decision_date TEXT NOT NULL,
+    status        TEXT CHECK (status IN ('planteada', 'aceptada', 'pospuesta', 'rechazada', 'realizada')),
+    until_date    TEXT,              -- «prefiere esperar hasta…»
+    light         TEXT,              -- recomendación de Atempo cuando se decidió (para respetarla, #25)
+    note          TEXT,
+    created_at    TEXT DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS outcomes (
     outcome_id  INTEGER PRIMARY KEY,
     patient_id  INTEGER NOT NULL REFERENCES patients(patient_id) ON DELETE CASCADE,
@@ -76,6 +86,10 @@ def connect(path=config.DB_PATH) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    if "origen" not in {r[1] for r in conn.execute("PRAGMA table_info(patients)")}:
+        # «app» (creado en la app) o «proact» (importado de PRO-ACT: nunca sale hacia un LLM externo)
+        conn.execute("ALTER TABLE patients ADD COLUMN origen TEXT DEFAULT 'app'")
+        conn.commit()
     return conn
 
 
@@ -90,15 +104,15 @@ def _d(x) -> str | None:
 # ── Escritura ─────────────────────────────────────────────────────────
 def add_patient(conn: sqlite3.Connection, alias: str, sex: str | None = None, birth_year: int | None = None,
                 onset_date=None, diagnosis_date=None, onset_site: str = "espinal", riluzole: bool = False,
-                height_cm: float | None = None, demo: bool = False) -> int:
+                height_cm: float | None = None, demo: bool = False, origen: str = "app") -> int:
     """Crea un paciente y devuelve su id. Solo alias, nunca nombre real."""
     if not alias or not alias.strip():
         raise ValueError("El alias es obligatorio")
     cur = conn.execute(
         "INSERT INTO patients (alias, sex, birth_year, onset_date, diagnosis_date, onset_site, riluzole,"
-        " height_cm, demo) VALUES (?,?,?,?,?,?,?,?,?)",
+        " height_cm, demo, origen) VALUES (?,?,?,?,?,?,?,?,?,?)",
         (alias.strip(), sex, birth_year, _d(onset_date), _d(diagnosis_date), onset_site, int(bool(riluzole)),
-         height_cm, int(demo)))
+         height_cm, int(demo), origen))
     conn.commit()
     return int(cur.lastrowid)
 
@@ -142,6 +156,33 @@ def add_outcome(conn: sqlite3.Connection, patient_id: int, event_type: str, even
     return int(cur.lastrowid)
 
 
+def _ensure_decisions(conn: sqlite3.Connection) -> None:
+    """La tabla de decisiones llegó después: se crea si una conexión abierta antes no la tiene."""
+    conn.execute(SCHEMA[SCHEMA.index("CREATE TABLE IF NOT EXISTS decisions"):].split(";")[0])
+
+
+def add_decision(conn: sqlite3.Connection, patient_id: int, status: str, decision_date, until_date=None,
+                 light: str | None = None, note: str | None = None) -> int:
+    """#25 · Lo que se ha decidido sobre la gastrostomía. «realizada» también registra el evento PEG."""
+    _ensure_decisions(conn)
+    cur = conn.execute("INSERT INTO decisions (patient_id, decision_date, status, until_date, light, note)"
+                       " VALUES (?,?,?,?,?,?)",
+                       (patient_id, _d(decision_date), status, _d(until_date), light, (note or "").strip() or None))
+    if status == "realizada":
+        conn.execute("INSERT INTO outcomes (patient_id, event_type, event_date) VALUES (?,?,?)",
+                     (patient_id, "PEG", _d(decision_date)))
+    conn.commit()
+    return int(cur.lastrowid)
+
+
+def last_decisions(conn: sqlite3.Connection) -> pd.DataFrame:
+    """La decisión más reciente de cada paciente."""
+    _ensure_decisions(conn)
+    return pd.read_sql_query("""
+        SELECT * FROM (SELECT d.*, ROW_NUMBER() OVER (PARTITION BY patient_id
+                       ORDER BY decision_date DESC, decision_id DESC) AS rn FROM decisions d) WHERE rn = 1""", conn)
+
+
 def save_prediction(conn: sqlite3.Connection, visit_id: int, model_version: str, pred: dict) -> int:
     """Guarda una predicción con la versión del modelo que la hizo (trazabilidad).
     Si ya había una de esa visita con esa versión, la sustituye."""
@@ -172,18 +213,20 @@ def get_patient(conn: sqlite3.Connection, patient_id: int) -> dict:
 
 def get_patient_history(conn: sqlite3.Connection, patient_id: int) -> dict:
     """Datos del paciente + visitas + resultados + predicciones."""
+    _ensure_decisions(conn)
     q = lambda sql: pd.read_sql_query(sql, conn, params=(patient_id,))  # noqa: E731
     return {
         "patient": get_patient(conn, patient_id),
         "visits": q("SELECT * FROM visits WHERE patient_id=? ORDER BY visit_date"),
         "outcomes": q("SELECT * FROM outcomes WHERE patient_id=? ORDER BY event_date"),
+        "decisions": q("SELECT * FROM decisions WHERE patient_id=? ORDER BY decision_date, decision_id"),
         "predictions": q("SELECT p.*, v.visit_date FROM predictions p JOIN visits v USING (visit_id)"
                          " WHERE v.patient_id=? ORDER BY v.visit_date, p.pred_id"),
     }
 
 
 def list_patients(conn: sqlite3.Connection) -> pd.DataFrame:
-    """Pacientes con su última visita y su último semáforo, para la pantalla 📋."""
+    """Pacientes con su última visita y su último nivel de alerta, para la pantalla 📋."""
     return pd.read_sql_query("""
         WITH last_visit AS (
             SELECT patient_id, MAX(visit_date) AS last_visit, COUNT(*) AS n_visits
@@ -192,7 +235,7 @@ def list_patients(conn: sqlite3.Connection) -> pd.DataFrame:
             SELECT v.patient_id, p.*, ROW_NUMBER() OVER (PARTITION BY v.patient_id
                    ORDER BY v.visit_date DESC, p.pred_id DESC) AS rn
             FROM predictions p JOIN visits v USING (visit_id))
-        SELECT pt.patient_id, pt.alias, pt.sex, pt.birth_year, pt.onset_site, pt.onset_date, pt.demo,
+        SELECT pt.patient_id, pt.alias, pt.sex, pt.birth_year, pt.onset_site, pt.onset_date, pt.demo, pt.origen,
                lv.last_visit, lv.n_visits,
                lp.traffic_light, lp.p_n_6m, lp.p_r_6m, lp.p_r_before_n, lp.safe_window_months, lp.model_version
         FROM patients pt

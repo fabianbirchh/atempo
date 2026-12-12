@@ -43,7 +43,7 @@
 | # | Decisión | Por qué | Cómo |
 |---|---|---|---|
 | **M14** | **El modelo se entrena "honesto"; el castigo a los fallos va en el umbral, como relación de daños explícita** | Si se entrena castigando más los fallos, las probabilidades dejan de ser reales (cuando diga 30 % ya no pasará en un 30 %), y el médico y el paciente deciden con esa cifra. La teoría de la decisión separa las dos cosas: estimar el riesgo y decidir con él (Pauker y Kassirer 1980; Vickers y Elkin 2006, curva de decisión). Un número que el clínico entiende ("llegar tarde es 4 veces peor") es más explicable que "sensibilidad ≥ 85 %" | Umbral = 1 / (1 + relación). **Por defecto 4 → 20 %**: llegar tarde (gastrostomía con FVC < 50 %, más riesgo en el procedimiento, desnutrición) frente a plantearla antes (una conversación y una valoración, poco daño). Ajustable en la barra lateral de la app (1-9). El informe da sensibilidad, especificidad, VPP, VPN y beneficio neto para 2, 3, 4, 6 y 9, y la regla antigua de sensibilidad ≥ 85 % como comprobación. `config.HARM_RATIO`, `config.THRESHOLD_RULE` |
-| **M14b** (12/12, tras entrenar) | **Semáforo con dos umbrales: el rojo para actuar y el amarillo para que no se escape nadie** | Con un solo umbral hay que elegir entre avisar a casi todos o tener pocas falsas alarmas. Cada color tiene ahora su misión y su método: el **rojo** por relación de daños (M14, 20 %) y el **amarillo** por sensibilidad mínima, el umbral más alto con el que rojo + amarillo detecta ≥ 90 % de quienes necesitarán sonda en 6 meses, **elegido en entrenamiento** (salió **9 %**). Al medirlo vimos que la regla «la respiración llega antes y la ventana se cierra en el año» ponía en amarillo el 41 % de las visitas por sí sola (en PRO-ACT la respiración llega antes en la mayoría): se quita del color y se queda en el texto de la ficha (#21); la ventana segura sigue contando | Prueba (v6): detecta al **94 %** (inicio espinal **90 %**, bulbar 98 %; antes el rojo solo: 71 % y 54 %), con el **60 % de las visitas en verde** (antes 32 %) y el 99 % de los verdes sin sonda a 6 meses. Los dos umbrales caen en la zona útil de la curva de decisión (2-40 %). `src/pegasus/semaforo.py`, `tools/semaforo.py`, `reports/semaforo_proact.md` |
+| **M14b** (12/12, tras entrenar) | **Nivel de alerta con dos umbrales: el rojo para actuar y el amarillo para que no se escape nadie** | Con un solo umbral hay que elegir entre avisar a casi todos o tener pocas falsas alarmas. Cada color tiene ahora su misión y su método: el **rojo** por relación de daños (M14, 20 %) y el **amarillo** por sensibilidad mínima, el umbral más alto con el que rojo + amarillo detecta ≥ 90 % de quienes necesitarán sonda en 6 meses, **elegido en entrenamiento** (salió **9 %**). Al medirlo vimos que la regla «la respiración llega antes y la ventana se cierra en el año» ponía en amarillo el 41 % de las visitas por sí sola (en PRO-ACT la respiración llega antes en la mayoría): se quita del color y se queda en el texto de la ficha (#21); la ventana segura sigue contando | Prueba (v6): detecta al **94 %** (inicio espinal **90 %**, bulbar 98 %; antes el rojo solo: 71 % y 54 %), con el **60 % de las visitas en verde** (antes 32 %) y el 99 % de los verdes sin sonda a 6 meses. Los dos umbrales caen en la zona útil de la curva de decisión (2-40 %). `src/pegasus/semaforo.py`, `tools/semaforo.py`, `reports/semaforo_proact.md` |
 
 ### 🥈 Para saber si dejamos rendimiento sobre la mesa
 
@@ -103,8 +103,35 @@ Efectos en unidades clínicas (×riesgo por 10 puntos de FVC, 1 punto de degluci
 | **M27** | **Sin profecía autocumplida**: para aprender, la sonda y la VNI se definen solo por **criterios clínicos** (escala, FVC). Si la intervención se hizo **antes** de cumplirlos, el paciente se **censura** en esa fecha | Si Atempo avisa y por eso se adelanta la gastrostomía, la fecha refleja nuestra decisión, no la necesidad. Aprender de ella haría que el modelo se diera la razón a sí mismo y avisara cada vez antes. Las fechas reales se siguen enseñando y sirven para comprobar |
 | **M27b** | Se aprende de **todos** los pacientes con seguimiento, no solo de los que tuvieron eventos; ids sin choques con la base | Usar solo a los que tuvieron eventos inflaría el riesgo (antes pasaba) |
 | **M28** | **Recalibración local** (nivel 2) con IPCW y la misma regla que el modelo, mínimo 30 pacientes con seguimiento y 10 con el evento; el «después» se mide con validación cruzada por paciente. **Reentreno** (nivel 3) con **la misma receta que el vigente** (variables, penalización, recalibración, umbrales, cono). **Puerta de calidad doble**: prueba de la base + 30 % de pacientes del hospital apartados. Todo con aprobación humana y vuelta atrás | Antes el reentreno usaba la receta básica (sin analíticas ni recalibración: el candidato sería peor) y la recalibración local no tenía botón. Con 40 pacientes de demo y 1 evento, recalibrar empeoraría (IPA −0,21): por eso el mínimo de eventos |
+| **M37** | **Recalibrar solo si mejora** y **aprender solo de pacientes reales**. Probado con 50 pacientes de la prueba de PRO-ACT (11 con criterios de sonda, 12 de VNI): la regla pedía corregir la pendiente, pero medido con validación cruzada el IPA bajaba (sonda 0,27 → 0,26; VNI 0,03 → 0,00) | Con pocos pacientes, la corrección se ajusta al ruido. Y los pacientes sintéticos de la demo, mezclados con un modelo real, enseñarían una enfermedad inventada. Ahora una corrección que empeora no se ofrece («no hace falta tocar nada») y, con un modelo real, los sintéticos no cuentan. Es lo esperable: estos pacientes vienen de la misma población que el entrenamiento; el ajuste local cobra sentido en otro hospital (M8) |
 
 Recalibrar **no necesita PRO-ACT** (solo los datos del hospital) y no cambia ni el orden de los pacientes ni las explicaciones: es el primer paso realista en un hospital. Reentrenar sí necesita PRO-ACT en ese ordenador (licencia personal).
+
+### 💡 Ideas de Pau (M29-M36): variables nuevas y umbrales «a tiempo» · [variables](../reports/ideas_nuevas_proact.md) · [umbrales](../reports/umbrales_a_tiempo_proact.md)
+
+Siete variables que aún no se habían probado, con **la misma regla** de siempre (validación cruzada por paciente solo en
+entrenamiento; ganar ≥ 0,003 de C o ≥ 0,005 de IPA sin perder en el otro evento), y los umbrales medidos **por paciente**
+con lo que pide el reto: que el aviso llegue **con la FVC ≥ 50 %**.
+
+| # | Idea | Resultado | Decisión |
+|---|---|---|---|
+| **M29** | Constantes vitales (frecuencia respiratoria, pulso) | VNI +0,004 de C (EE 0,001) y +0,003 de IPA; sonda igual. Frecuencia respiratoria en el sentido esperado (HR 1,03 por rpm) | **Pasa el criterio, pero no se incorpora ahora**: la ganancia es diez veces menor que el intervalo del examen (±0,02), obligaría a pedir dos datos más en cada visita y a rehacer el modelo, las validaciones y la app la víspera de entregar. Primera candidata para la siguiente versión |
+| **M30** | Capacidad vital lenta (SVC) | Solo el 30 % de las visitas la tienen; LASSO no la elige nunca | No |
+| **M31** | Aceleración (pendiente reciente − media) | LASSO no la elige: la progresión ya está en el modelo | No |
+| **M32** | Manos: escritura (4) y cortar la comida (5a) | Cortar la comida protege de la sonda (HR 0,94) como se esperaba, pero no mejora | No |
+| **M33** | Peso perdido en 3 meses | Sentido correcto (HR 1,02 por punto), sin ganancia | No |
+| **M34** | El Escorial (solo lo registrado hasta la visita) | +0,0005 en sonda, −0,0004 en VNI | No |
+| **M35** | Antecedente de aspiración o neumonía | HR 1,5 en sonda (esperado), pero es raro: sin ganancia | No |
+| **M36** | **Umbrales «a tiempo»** por paciente (aviso ≥ 1 mes antes y con FVC ≥ 50 %) | Con los umbrales actuales, rojo + amarillo avisa **a tiempo al 78 %** de los que necesitarán sonda (techo posible: 84 %), con **6,3 meses** de antelación mediana; detecta al 94 %. El amarillo al 6 % ganaría 4,5 puntos a cambio de avisar a 5 de cada 100 pacientes más | **Se mantienen 20 % y 10 %**. El amarillo actual ya consigue el 93 % de lo que se puede conseguir. El «óptimo por paciente» del rojo (4-7 %) lo pondría casi a la altura del amarillo y pediría hablar de la gastrostomía al 64 % de los pacientes: el rojo debe seguir significando «ahora» |
+
+Correcciones antes de ejecutar (revisión de Fabian):
+- **Falsa alarma** = aviso a quien **no llega a necesitar** la sonda. Antes también contaba a quien la necesitaba más de 12 meses después: era a la vez acierto y fallo, y castigaba avisar pronto.
+- Si la visita del aviso **no tiene FVC**, se usa la **siguiente** medida (la FVC en ELA no sube). Antes, avisar antes podía salir «peor» solo por no tener espirometría ese día: la curva no era monótona.
+- **El Escorial** solo con lo registrado hasta la visita (antes, el máximo de todo el seguimiento).
+
+**Hallazgo para contar:** en **inicio espinal** el rojo solo llega a tiempo al 40 % (en bulbar, al 71 %). La FVC cae por
+debajo del 50 % antes de que suba el riesgo de sonda a 6 meses: en estos pacientes el aviso útil es el **amarillo y la
+ventana segura** (que miran la respiración), no el rojo. Por eso el nivel de alerta tiene las dos piezas.
 
 ### 🥊 Retadores (M7): ¿gana la IA compleja?
 
@@ -128,7 +155,7 @@ Misma prueba, IC 95 % bootstrap por paciente de la diferencia con el Cox ([infor
 ## Lo que NO hacemos (y por qué)
 
 - **Deep learning o modelos conjuntos complejos:** perderíamos la explicabilidad y el tiempo, sin ganancia demostrada con este tamaño de datos.
-- **Ajustar el umbral del semáforo mirando la prueba:** sale de la relación de daños (un supuesto clínico declarado antes de ver resultados), no de lo que mejor queda en prueba.
+- **Ajustar el umbral del nivel de alerta mirando la prueba:** sale de la relación de daños (un supuesto clínico declarado antes de ver resultados), no de lo que mejor queda en prueba.
 - **Entrenar castigando más los falsos negativos:** descalibra las probabilidades (ver M14).
 - **Añadir variables sin medir si aportan:** cada cambio se compara contra el anterior.
 - **Usar como variable los ítems que definen los eventos** (5 y 12): sería hacer trampa.

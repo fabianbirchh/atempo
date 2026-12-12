@@ -109,7 +109,7 @@ Lo que **no cambia**:
 
 - [ ] `pytest` en verde.
 - [ ] La app arranca con datos sintéticos sin errores.
-- [ ] Hay un paciente de demo en el que el semáforo pasa a 🔴 a lo largo de las visitas.
+- [ ] Hay un paciente de demo en el que el nivel de alerta pasa a 🔴 a lo largo de las visitas.
 - [ ] Diapositiva de resultados (línea base vs. modelo, calibración) con datos reales si los hay.
 - [ ] Vídeo de respaldo grabado.
 - [ ] Proyecto en Devpost.

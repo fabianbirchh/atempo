@@ -41,6 +41,7 @@ def db_copy(tmp_path, monkeypatch):
     dst = tmp_path / "pegasus.db"
     if src.exists():
         shutil.copy(src, dst)
+    monkeypatch.setenv("PEGASUS_DB", str(dst))          # la app recarga config y db en cada ejecución
     monkeypatch.setattr(config, "DB_PATH", dst)
     monkeypatch.setattr(db.connect, "__defaults__", (dst,))
     import streamlit as st
@@ -93,21 +94,19 @@ def test_ficha_botones_de_accion():
     assert at.session_state["page"] == "Pacientes"
     at = fresh("Ficha")
     at.run()
-    btn(at, "＋  Nueva visita").click().run()
+    btn(at, "Nueva visita").click().run()
     assert at.session_state["page"] == "Nueva visita"
 
 
 def test_ficha_maquina_del_tiempo_y_simulador():
     at = fresh("Ficha")
     at.run()
-    mt = [s for s in at.select_slider if s.label.startswith("Ver el pronóstico")]
-    if mt:
-        mt[0].set_value(0).run()
+    tl = [b for b in at.button_group if (b.key or "").startswith("fi_tl_")]     # línea de tiempo de visitas
+    if tl:
+        tl[0].set_value(0).run()
         ok(at)
-    sl = [s for s in at.slider if s.label.startswith("Ítem 3")]
-    if sl:
-        sl[0].set_value(1).run()
-        ok(at)
+        assert "Estás viendo la visita 1" in " ".join(m.value for m in at.markdown)
+
 
 
 def test_nueva_visita_se_guarda_y_abre_la_ficha():
@@ -144,12 +143,20 @@ def test_interfaz_paciente_carga_y_muestra_numeros_si_se_piden():
         ok(at)
 
 
-def test_ficha_boton_vista_del_paciente():
-    at = fresh("Ficha")
+def test_ficha_secciones_se_recuerdan():
+    at = fresh("Ficha", fi_sec="¿Y si…?")
     at.run()
-    btn(at, "Vista del paciente").click().run()
     ok(at)
-    assert at.session_state["iface"] == "paciente"
+    assert not [b for b in at.button if b.label.strip().startswith("Vista del paciente")]   # fuera de la ficha
+    sl = [s_ for s_ in at.slider if s_.label.startswith("Ítem 3")]
+    assert sl
+    sl[0].set_value(1).run()
+    ok(at)
+    assert at.session_state["fi_sec"] == "¿Y si…?"                                       # no vuelve a la primera
+    for sec in ["Pronóstico", "Evolución", "¿Por qué?", "Explicar"]:
+        at.session_state["fi_sec"] = sec
+        at.run()
+        ok(at)
 
 
 # ── Entrada: pantalla de carga, «¿Quién eres?» e inicio de sesión ────────
@@ -224,4 +231,27 @@ def test_pagina_modelo_y_su_boton():
     ok(at)
     txt = " ".join(m.value for m in at.markdown)
     assert "El modelo" in txt and "¿Mejor que lo publicado?" in txt  # comparaciones con su «i»
-    assert "Pacientes de este hospital" in txt                       # «Cómo aprende»
+    at.session_state["md_tab"] = "Cómo aprende"                      # la sección elegida se recuerda
+    at.run()
+    ok(at)
+    txt = " ".join(m.value for m in at.markdown)
+    assert "Pacientes de este hospital" in txt and "¿Mejor que lo publicado?" not in txt
+
+
+def test_ficha_registrar_la_decision_y_la_lista_la_respeta():
+    from pegasus import config, db
+    at = fresh("Ficha")
+    at.run()
+    pid = at.session_state["patient_id"]
+    dec = [b for b in at.button_group if b.key == f"fi_dec_{pid}"][0]
+    dec.set_value("rechazada").run()
+    btn(at, "Guardar decisión").click().run()
+    ok(at)
+    c = db.connect(config.DB_PATH)
+    assert c.execute("SELECT status FROM decisions WHERE patient_id=?", (pid,)).fetchone()[0] == "rechazada"
+    assert "No la quiere" in " ".join(m.value for m in at.markdown)
+    at = fresh("Pacientes")
+    at.run()
+    ok(at)
+    txt = " ".join(m.value for m in at.markdown)
+    assert "Hablar de la gastrostomía" in txt or "Decisión tomada" in txt

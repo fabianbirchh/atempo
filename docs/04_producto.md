@@ -16,7 +16,7 @@
 
 | Pantalla | Qué hace |
 |---|---|
-| **📋 Pacientes** | Lista de los pacientes del neurólogo con su semáforo, ordenada por urgencia de la ventana segura (*"3 pacientes entran en zona roja en los próximos 3 meses"*). Buscador. |
+| **📋 Pacientes** | Lista de los pacientes del neurólogo con su nivel de alerta, ordenada por urgencia de la ventana segura (*"3 pacientes entran en zona roja en los próximos 3 meses"*). Buscador. |
 | **🧑‍⚕️ Ficha** | Todo lo de la *Vista 1* (abajo) + historial de visitas + botón **"Explicar para…"** médico / paciente / familia. |
 | **➕ Nueva visita** | Formulario: 12 ítems ALSFRS-R (con 5a/5b), FVC %, peso. **Validación** (ítems 0–4; aviso al pasar de 5a a 5b: *"¿ya lleva gastrostomía?"*; alerta si la FVC cae > 10 puntos). Al guardar → **el modelo recalcula al momento** y se ve el cambio. |
 | **👤 Nuevo paciente** | Alias (sin nombre real), sexo, año de nacimiento, fecha de inicio y de diagnóstico, inicio bulbar/espinal, riluzol. |
@@ -28,7 +28,7 @@
 2. **Línea temporal** con la escala ALSFRS-R por dominios, la FVC % y el peso, con los umbrales marcados (FVC 50 %, ítem 3 = 1).
 3. **Dos curvas de riesgo** (N y R) para los próximos 12 meses, con banda de incertidumbre.
 4. **🪟 La ventana segura:** una barra que muestra cuántos meses quedan antes de que la respiración haga arriesgada la gastrostomía.
-5. **Semáforo + mensaje:**
+5. **Nivel de alerta + mensaje:**
    - 🟢 *Sin señales de alarma. Revaluar en la próxima visita.*
    - 🟡 *Vigilar: la deglución empeora más rápido de lo esperado.*
    - 🔴 *La respiración probablemente fallará antes → valorar adelantar la gastrostomía.*
@@ -69,7 +69,7 @@ Principios: **lenguaje claro, nada de porcentajes alarmantes, orientado a la acc
 ## 🎬 Guion de la demo (3–4 minutos)
 
 1. **Gancho (20 s):** *"Cada comida puede ser un esfuerzo. Si la gastrostomía llega tarde, la operación se vuelve peligrosa. Si llega pronto, ocupa el hueco de otro paciente. ¿Cuándo es el momento?"*
-2. **Paciente real (sintético) (60 s):** se abre la vista de consulta y se recorre con la máquina del tiempo. En la visita 4 el semáforo pasa a 🔴: *"La respiración fallará antes. La ventana segura se cierra en ~4 meses."* Se muestran los factores.
+2. **Paciente real (sintético) (60 s):** se abre la vista de consulta y se recorre con la máquina del tiempo. En la visita 4 el nivel de alerta pasa a 🔴: *"La respiración fallará antes. La ventana segura se cierra en ~4 meses."* Se muestran los factores.
 3. **Nueva visita en directo (30 s):** se añade una visita (baja el ítem 3, pierde 2 kg) → el pronóstico se recalcula al momento.
 4. **"Explicar para…" (30 s):** el mismo pronóstico redactado para el médico y para la familia, en catalán. *"El narrador no sabe medicina: solo explica lo que ha calculado el modelo."*
 5. **Modelo adaptativo + rigor (40 s):** pantalla 🧠 Modelo: métricas clínicas (no *accuracy*), calibración, curva de decisión; botón "Reentrenar" → v2 vs. v1 → promover.

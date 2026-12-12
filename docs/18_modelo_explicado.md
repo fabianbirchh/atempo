@@ -12,7 +12,7 @@ En **cada visita** de un paciente con ELA, Atempo responde a tres preguntas:
 2. ¿Y de **cumplir criterios de VNI** (ventilación no invasiva)?
 3. Si aparece una de las dos, **¿cuál llegará antes?**
 
-Con eso pinta un **semáforo**, explica **por qué** (los 3 factores que más pesan en ESE paciente),
+Con eso da un **nivel de alerta**, explica **por qué** (los 3 factores que más pesan en ESE paciente),
 dice **qué ha cambiado** desde la visita anterior, proyecta **la FVC** con su margen de error y
 enseña **cuánto se fía** de sí mismo.
 
@@ -87,7 +87,7 @@ siempre en el de VNI.
 | … boosting tipo XGBoost / bosque aleatorio | 0,884 / 0,889 (no merece perder la explicación) | 0,767 / 0,786 |
 | **¿Mejor que decir la media a todos?** (IPA a 6 meses) | **+0,28** (Lizio: −0,15, peor que la media) | **+0,14** |
 | **¿Sus números son verdad?** Riesgo medio a 6 meses | Predice **10,3 %**, pasan **10,2 %** | Predice 18,3 %, pasan 15,1 %: en el examen hubo menos VNI que en el entrenamiento (17 %) |
-| **Semáforo** (umbrales de la sección 6 bis) | Rojo: avisa a **67** de cada 100 que la necesitarán; rojo + amarillo: a **91**. En verde, 98 de cada 100 no la necesitan en 6 meses | Aviso respiratorio: detecta a **86** de cada 100; salta en el 47 % de las visitas |
+| **Nivel de alerta** (umbrales de la sección 6 bis) | Rojo: avisa a **67** de cada 100 que la necesitarán; rojo + amarillo: a **91**. En verde, 98 de cada 100 no la necesitan en 6 meses | Aviso respiratorio: detecta a **86** de cada 100; salta en el 47 % de las visitas |
 
 **Aviso temprano** (simulación con los pacientes del examen que llegaron a la sonda): el rojo se
 habría encendido de media **4,4 meses antes**, con la FVC al **68 %**; en la realidad la sonda llegó
@@ -130,6 +130,19 @@ avisar a todos o a nadie entre el 2 % y el 56 % en sonda, y el 48 % en VNI). Tod
 validación cruzada en el entrenamiento; el examen solo mide. Las alternativas (2:1, 3:1, sensibilidad
 ≥ 90 %…) y lo que daría cada una están en [umbrales_proact.md](../reports/umbrales_proact.md), y en
 la app se puede cambiar la relación de daños con un número.
+
+**¿Llega el aviso a tiempo?** La pregunta que de verdad importa no es «¿acierta en esta visita?», sino «¿avisa a
+cada paciente **mientras la gastrostomía aún es segura** (FVC ≥ 50 %)?». Paciente a paciente, en el examen:
+
+| | Rojo solo (20 %) | **Rojo + amarillo (20 % y 10 %)** |
+|---|---|---|
+| Avisados **a tiempo** (≥ 1 mes antes y con FVC ≥ 50 %) | 57 de cada 100 | **78 de cada 100** (el máximo posible es 84) |
+| Detectados con ≥ 1 mes de margen | 79 | **94** |
+| Antelación mediana | 4,7 meses | **6,3 meses** |
+
+Los 16 que nunca se pueden avisar a tiempo ya llegan a la primera visita con la FVC < 50 % o sin margen. En **inicio
+espinal** el rojo solo llega a tiempo a 40 de cada 100: la respiración cae antes de que suba el riesgo de sonda, y
+quien los avisa es el amarillo con la ventana segura. Detalle en [umbrales_a_tiempo_proact.md](../reports/umbrales_a_tiempo_proact.md).
 
 ## 7 · Comprobaciones de que lo que enseña es verdad
 
@@ -181,5 +194,5 @@ intervención llegó antes, el paciente cuenta como «seguido hasta ese día», 
 
 ## 9 · Lo que haríamos después
 
-Validación externa con los datos del IDIBELL; horizontes más largos (18 meses); criterios de El
-Escorial; recalibración local automática con los primeros 50-100 pacientes del hospital.
+Validación externa con los datos del IDIBELL; horizontes más largos (18 meses); añadir la frecuencia
+respiratoria y el pulso (mejoran algo la VNI en validación cruzada, M29); recalibración local automática con los primeros 50-100 pacientes del hospital.

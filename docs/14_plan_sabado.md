@@ -86,7 +86,7 @@ guidelines.check(features: dict) -> {
                   "value_text": "ítem 3 = 3", "source": "AAN/EFNS"}, ...],  # dysphagia, weight_loss, bmi, fvc_safe
     "indicated": bool,          # las guías ya indican plantear la PEG
     "safe_now": bool | None,    # FVC > 50 %
-    "summary": "Las guías aún no lo indican, pero …",   # cruza guías y semáforo del modelo
+    "summary": "Las guías aún no lo indican, pero …",   # cruza guías y nivel de alerta del modelo
 }
 guidelines.next_review_weeks(traffic_light: str, safe_window_months: float | None) -> int
 

@@ -1,5 +1,5 @@
 """
-Semáforo con dos umbrales: elige el AMARILLO en entrenamiento y mide el semáforo en prueba.
+Nivel de alerta con dos umbrales: elige el AMARILLO en entrenamiento y mide el nivel de alerta en prueba.
 
   🔴 Rojo     relación de daños (4:1 → 20 %): «es el momento de plantear la gastrostomía».
   🟡 Amarillo el umbral más alto con el que rojo + amarillo detecta ≥ 90 % de quienes
@@ -58,7 +58,7 @@ def main():
         thr_yellow = thr_red / 2
     print(f"  rojo {thr_red:.3f} · amarillo (elegido en entrenamiento) {thr_yellow:.3f}")
 
-    before = S.evaluate(test, c_test, thr_red, thr_red / 2, S.lights_v1(c_test, thr_red))   # semáforo anterior
+    before = S.evaluate(test, c_test, thr_red, thr_red / 2, S.lights_v1(c_test, thr_red))   # nivel de alerta anterior
     after = S.evaluate(test, c_test, thr_red, thr_yellow)
     train_ev = S.evaluate(train, c_train, thr_red, thr_yellow)
 
@@ -91,7 +91,7 @@ def main():
     registry._write(registry._dir() / version / "metrics.json", metrics)
 
     g, g0 = after["grupos"], before["grupos"]
-    md = f"""# Semáforo con dos umbrales · modelo {version} · datos: {args.data}
+    md = f"""# Nivel de alerta con dos umbrales · modelo {version} · datos: {args.data}
 
 Cada color tiene una misión:
 
@@ -114,12 +114,12 @@ una sola vez en prueba (partición por paciente). Sensibilidad y valores predict
 - **«aciertan los rojos»**: de las visitas en rojo, cuántas necesitaron sonda en 6 meses.
 - **«verde sin sonda a 6 m»**: de las visitas en verde, cuántas no la necesitaron (tranquilidad del verde).
 
-**En una frase:** el rojo detecta al {pct(g['Todos']['sens_rojo'])} y el semáforo completo (rojo + amarillo) al
+**En una frase:** el rojo detecta al {pct(g['Todos']['sens_rojo'])} y el nivel de alerta completo (rojo + amarillo) al
 **{pct(g['Todos']['sens_rojo_amarillo'])}** (inicio espinal {pct(g['Inicio espinal']['sens_rojo_amarillo'])}, bulbar
 {pct(g['Inicio bulbar']['sens_rojo_amarillo'])}); en verde quedan el {g['Todos']['%_verde']:.0f} % de las visitas, y
 el {pct(g['Todos']['vpn_verde'])} de ellas no necesitó sonda en 6 meses.
 
-## Antes: el semáforo anterior
+## Antes: el nivel de alerta anterior
 
 Amarillo = riesgo ≥ {100 * thr_red / 2:.0f} % (la mitad del rojo), o riesgo a 12 m ≥ {100 * thr_red:.0f} %, o ventana ≤ 6 meses,
 o «la respiración llegará antes» con ventana ≤ 12 meses. Esta última regla, por sí sola, ponía en amarillo
@@ -140,7 +140,7 @@ antes?» se explica en la ficha y no cambia el color.
 
 Usar el modelo aporta más que «plantearla a todos» o «a nadie» con umbrales entre
 **{100 * rng[0]:.0f} %** y **{100 * rng[1]:.0f} %** (riesgo de sonda a 6 meses, prueba). Los dos umbrales del
-semáforo ({100 * thr_yellow:.1f} % y {100 * thr_red:.0f} %) {'caen dentro' if rng[0] <= thr_yellow and thr_red <= rng[1] else 'no caen los dos dentro'} de ese rango.
+nivel de alerta ({100 * thr_yellow:.1f} % y {100 * thr_red:.0f} %) {'caen dentro' if rng[0] <= thr_yellow and thr_red <= rng[1] else 'no caen los dos dentro'} de ese rango.
 
 {dc.round(4).to_markdown(index=False)}
 """

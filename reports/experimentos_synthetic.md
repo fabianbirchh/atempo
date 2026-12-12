@@ -58,7 +58,7 @@ Opciones: interactions
 
 {"main_N_c": 0.9731649069884364, "lizio_N_c": 0.9252136752136753, "baseline_N_c": 0.9385055304172951}
 
-### Semáforo en el umbral (elegido en entrenamiento)
+### Nivel de alerta en el umbral (elegido en entrenamiento)
 
 |    |   umbral |   sensibilidad |   especificidad |   VPP |   VPN |   positivos_% |
 |:---|---------:|---------------:|----------------:|------:|------:|--------------:|

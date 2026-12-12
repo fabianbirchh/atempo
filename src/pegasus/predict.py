@@ -40,7 +40,7 @@ def _traffic_light(p_n6: float, p_n12: float, window: float | None, thr: float,
     thr_yellow = thr / 2 if thr_yellow is None else min(thr_yellow, thr)
     if has_n:
         return "gris"   # ya lleva sonda: la pregunta de la PEG ya está respondida
-    # Si ya usa VNI la "ventana" ya se ha cerrado: el semáforo depende solo del riesgo nutricional
+    # Si ya usa VNI la "ventana" ya se ha cerrado: el nivel de alerta depende solo del riesgo nutricional
     w = 99 if (window is None or has_r) else window
     if p_n6 >= thr or w <= config.RED_WINDOW_MONTHS:
         return "rojo"
@@ -65,7 +65,7 @@ def _message_key(light: str, p_r_first: float, has_r: bool) -> str:
 
 
 def semaphore_threshold(metrics: dict, harm_ratio: float | None = None) -> float:
-    """Umbral del semáforo para P(N a 6 m). Con la regla de daños: 1 / (1 + relación)."""
+    """Umbral del nivel de alerta para P(N a 6 m). Con la regla de daños: 1 / (1 + relación)."""
     if harm_ratio is not None:
         return config.threshold_from_harm(harm_ratio)
     if metrics.get("threshold_rule", config.THRESHOLD_RULE) == "harm":
@@ -113,7 +113,7 @@ def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = N
 
     `safe_risk`: riesgo de VNI que cierra la ventana segura (por defecto config.SAFE_WINDOW_R_RISK).
     Es un supuesto clínico ajustable, no un resultado del modelo.
-    `harm_ratio`: cuántas veces peor es llegar tarde que adelantarse (umbral del semáforo).
+    `harm_ratio`: cuántas veces peor es llegar tarde que adelantarse (umbral del nivel de alerta).
     """
     a = frames["alsfrs"]
     if a.empty:

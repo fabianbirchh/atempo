@@ -231,13 +231,13 @@ def main() -> None:
     if len(ci):
         L += ["### Intervalos de confianza 95 % (bootstrap por paciente)", "", ci.round(3).to_markdown(index=False), ""]
     L += [f"![Calibración]({rel(figs['calibracion'])})", "",
-          f"## Semáforo: relación de daños (por defecto {harm:g}:1 → umbral {config.threshold_from_harm(harm):.0%})", "",
+          f"## Nivel de alerta: relación de daños (por defecto {harm:g}:1 → umbral {config.threshold_from_harm(harm):.0%})", "",
           "*Llegar tarde a la gastrostomía es N veces peor que plantearla antes de tiempo* → umbral = 1 / (1 + N).", ""]
     for ev in ["N", "R"]:
         L += [f"### {EV_NAME[ev]} a 6 meses", "", ht[ev].round(3).to_markdown(index=False), ""]
     L += [f"![Curva de decisión]({rel(figs['decision'])})", "",
           "## Equidad: ¿funciona igual en todos? (#30)", "",
-          "C-index, riesgo medio predicho frente a observado a 6 meses (Aalen-Johansen) y sensibilidad del semáforo "
+          "C-index, riesgo medio predicho frente a observado a 6 meses (Aalen-Johansen) y sensibilidad del nivel de alerta "
           "por subgrupo. Si un subgrupo va claramente peor, se dice en la app (nivel de confianza).", "",
           subgroup_table(test, p, config.threshold_from_harm(harm)).round(3).to_markdown(index=False), "",
           "## Qué ha aprendido el modelo", "",
