@@ -151,7 +151,7 @@ def _template(pl: dict) -> str:
         return "No tienes visitas programadas este día."
     head = f"**Tienes {pl['n_visitas']} visitas.**"
     if pl["n_rojo"]:
-        head += (f" {pl['n_rojo']} {'requiere' if pl['n_rojo'] == 1 else 'requieren'} hablar hoy de la "
+        head += (f" {pl['n_rojo']} {'requiere' if pl['n_rojo'] == 1 else 'requieren'} hablar de la "
                  f"gastrostomía: empieza por {'ese paciente' if pl['n_rojo'] == 1 else 'ellos'}.")
     elif pl["n_amarillo"]:
         head += " Ninguna urgente, pero conviene abrir la conversación sobre la gastrostomía en algunas."

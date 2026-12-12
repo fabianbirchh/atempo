@@ -7,6 +7,7 @@ predict.py / explain.py tal cual.
 from __future__ import annotations
 
 import html
+import re
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -137,6 +138,65 @@ def dot(light, size: int = 9) -> str:
     return f'<span class="pg-dot" style="background:{c};width:{size}px;height:{size}px;"></span>'
 
 
+
+# ── ALSFRS-R: qué significa cada respuesta (resumen en lenguaje llano) ──
+ALS_ITEMS = {
+    "q1": ("1 · Habla", {4: "Normal", 3: "Alteración que se nota", 2: "Se entiende si repite",
+                         1: "Necesita apoyo no verbal", 0: "Sin habla útil"}),
+    "q2": ("2 · Salivación", {4: "Normal", 3: "Algo de exceso, babeo nocturno", 2: "Exceso moderado, algo de babeo",
+                              1: "Exceso claro con babeo", 0: "Babeo constante"}),
+    "q3": ("3 · Deglución", {4: "Normal", 3: "Se atraganta a veces", 2: "Ha cambiado la textura de la dieta",
+                             1: "Necesita complemento por sonda", 0: "Nada por boca: solo sonda"}),
+    "q4": ("4 · Escritura", {4: "Normal", 3: "Lenta o irregular, legible", 2: "No todas las palabras se leen",
+                             1: "Coge el bolígrafo, no escribe", 0: "No puede coger el bolígrafo"}),
+    "q5a": ("5a · Cortar la comida", {4: "Normal", 3: "Lento y torpe, sin ayuda", 2: "Corta casi todo, a veces con ayuda",
+                                      1: "Se la cortan, come solo", 0: "Necesita que le den de comer"}),
+    "q5b": ("5b · Manejo con gastrostomía", {4: "Normal", 3: "Torpe, pero lo hace todo", 2: "Necesita algo de ayuda",
+                                             1: "Ayuda mínima del cuidador", 0: "No puede hacer nada"}),
+    "q6": ("6 · Vestido e higiene", {4: "Normal", 3: "Solo, con esfuerzo", 2: "Ayuda a ratos o adaptaciones",
+                                     1: "Necesita ayuda de otra persona", 0: "Dependiente total"}),
+    "q7": ("7 · Girarse en la cama", {4: "Normal", 3: "Lento y torpe, sin ayuda", 2: "Solo, con mucha dificultad",
+                                      1: "Empieza, pero no lo completa", 0: "No puede"}),
+    "q8": ("8 · Caminar", {4: "Normal", 3: "Algo de dificultad", 2: "Camina con ayuda",
+                           1: "Se mueve, pero no camina", 0: "Sin movimiento útil de piernas"}),
+    "q9": ("9 · Subir escaleras", {4: "Normal", 3: "Lento", 2: "Inestable o se cansa",
+                                   1: "Necesita ayuda", 0: "No puede"}),
+    "r1_dyspnea": ("10 · Disnea", {4: "Ninguna", 3: "Al caminar", 2: "Al comer, vestirse o asearse",
+                                   1: "En reposo", 0: "Dificultad importante"}),
+    "r2_orthopnea": ("11 · Ortopnea", {4: "Ninguna", 3: "Algo al dormir, sin más almohadas", 2: "Necesita más de 2 almohadas",
+                                       1: "Solo duerme incorporado", 0: "No puede dormir"}),
+    "r3_resp_insufficiency": ("12 · Insuficiencia respiratoria", {4: "Ninguna", 3: "VNI a ratos",
+                                                                   2: "VNI continua por la noche", 1: "VNI día y noche",
+                                                                   0: "Ventilación invasiva"}),
+}
+
+
+_ICO_PERSON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+               'stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>')
+_ICO_PLUS = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+             'stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M2 21c0-4.4 3.6-7 8-7 1.4 0 2.7.3 3.8.8"/>'
+             '<path d="M19 14v6M16 17h6"/></svg>')
+
+
+def visit_choice_html() -> str:
+    """Las dos tarjetas de «Nueva visita»: paciente ya registrado o paciente nuevo."""
+    def card(href, cls, ico, title, text):
+        return (f'<a class="nv-card {cls}" href="{href}" target="_self"><div class="nv-ico">{ico}</div>'
+                f'<div class="nv-ct">{title}</div><div class="nv-cs">{text}</div>'
+                f'<div class="nv-go">Empezar <i>→</i></div></a>')
+    return ('<div class="nv-choice">'
+            + card("?nv=registrado&s=clinico", "", _ICO_PERSON, "Paciente ya registrado",
+                   "Viene a revisión. Todo llega relleno con su última visita.")
+            + card("?nv=nuevo&s=clinico", "nv-card-new", _ICO_PLUS, "Paciente nuevo",
+                   "Primera vez en la unidad. Alta y primera visita en un solo paso.")
+            + '</div>')
+
+
+def md_inline(text: str) -> str:
+    """Markdown mínimo (solo **negrita**) a HTML seguro."""
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", esc(text))
+
+
 def page_header(kicker: str, title: str, sub: str | None = None) -> None:
     s = f'<div class="pg-kicker">{esc(kicker)}</div><div class="pg-title">{esc(title)}</div>'
     if sub:
@@ -216,9 +276,6 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"],
 .st-key-topbar [data-testid="stPopover"] button:hover { opacity:1; }
 .st-key-topbar [data-testid="stPopover"] button p { font-size:.86rem; }
 .st-key-topbar [data-testid="stColumn"]:last-child [data-testid="stVerticalBlock"] { align-items:flex-end; }
-/* La agenda se estira a la altura de la pantalla */
-.cal td { height:calc((100vh - 250px) / var(--weeks, 6)) !important; min-height:68px; }
-.st-key-daybox { height:calc(100vh - 414px) !important; min-height:190px; }
 </style>
 """
 
@@ -380,11 +437,11 @@ CAL_CSS = """
 .row-name { font-weight:600; color:#0F172A; font-size:.92rem; }
 .row-sub { color:#64748B; font-size:.8rem; margin-top:2px; }
 .row-chev { color:#CBD5E1; font-size:1.1rem; }
-.u-card { background:#fff; border:1px solid #E8EBF0; border-radius:16px; padding:12px 16px 10px; margin-bottom:10px;
+.u-card { background:#fff; border:1px solid #E8EBF0; border-radius:16px; padding:12px 16px 10px; margin-bottom:16px;
   box-shadow:0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.04); }
 .u-head { display:flex; justify-content:space-between; align-items:baseline; font-weight:700; color:#0F172A;
   font-family:'Plus Jakarta Sans',Inter,sans-serif; font-size:1.02rem; }
-.u-n { font-family:Inter,sans-serif; font-weight:500; font-size:.8rem; color:#94A3B8; }
+.u-n { font-family:Inter,sans-serif; font-weight:500; font-size:.78rem; color:#94A3B8; margin-top:1px; }
 .u-t { font-size:.72rem; font-weight:600; color:#64748B; text-transform:uppercase; letter-spacing:.05em; margin:10px 0 5px; }
 .u-bar { display:flex; height:12px; border-radius:6px; overflow:hidden; gap:2px; background:#F1F5F9; }
 .u-bar span { display:block; min-width:4px; }
@@ -396,6 +453,16 @@ CAL_CSS = """
 .u-prep > div { flex:1; background:#F8FAFC; border-radius:10px; padding:7px 9px; }
 .u-prep b { display:block; font-size:1.05rem; color:#0F172A; }
 .u-prep span { font-size:.7rem; color:#64748B; line-height:1.2; display:block; }
+.u-t em { font-style:normal; color:#A6322D; margin-left:4px; }
+.u-who { display:flex; align-items:center; gap:10px; padding:7px 8px; margin:0 -8px; border-radius:8px;
+  text-decoration:none !important; color:inherit; transition:background .15s ease; }
+.u-who:hover { background:#F8FAFC; }
+.u-who b { font-size:.86rem; color:#0F172A; width:48px; flex:none; }
+.u-who span { font-size:.76rem; color:#64748B; flex:1; min-width:0; }
+.u-who i { font-style:normal; color:#CBD5E1; }
+.u-more { font-size:.72rem; color:#94A3B8; padding:2px 0 0; }
+.u-ok { font-size:.8rem; color:#475569; background:#F8FAFC; border-radius:10px; padding:9px 11px; margin-top:10px; }
+.u-prep small { display:block; font-size:.66rem; color:#94A3B8; margin-top:2px; }
 .u-alert { margin-top:10px; background:#FBEFEE; border-radius:10px; padding:8px 10px; font-size:.78rem; color:#7E2420; }
 .u-alert b { display:block; margin-bottom:2px; }
 .u-alert a { color:#A6322D !important; font-weight:600; text-decoration:none; margin-right:4px; }
@@ -418,6 +485,189 @@ a.pl-row:hover { background:#F8FAFC; }
   vertical-align:middle; margin-right:8px; }
 .pl-mb span { display:block; height:100%; border-radius:3px; }
 .pl-pct, .pl-na { font-size:.8rem; color:#334155; font-variant-numeric:tabular-nums; }
+/* Agenda: visitas del día */
+.dl-row { grid-template-columns: 4px 44px minmax(150px,1.5fr) minmax(160px,1.2fr) minmax(80px,.7fr) minmax(140px,1.1fr) 40px;
+  position:relative;
+  padding:12px 8px; }
+.dl-row > span { min-width:0; }
+div.dl-row:not(.pl-head):hover { background:#F8FAFC; }
+.dl-row .dl-go { position:absolute; inset:0; border-radius:10px; z-index:1; }
+.dl-row .dl-ficha { position:relative; z-index:2; font-size:.74rem; font-weight:600; color:#94A3B8 !important;
+  text-decoration:none !important; padding:4px 6px; border-radius:6px; justify-self:end; }
+.dl-row .dl-ficha:hover { color:#A6322D !important; background:#FBEFEE; }
+.dl-row .row-chev { justify-self:end; padding-right:6px; }
+.dl-row.pl-head > span { white-space:nowrap; }
+.dl-row .row-time { width:auto; }
+.dl-row .row-sub, .dl-row .pl-s, .dl-win { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dl-row .pl-s { font-size:.8rem; }
+.dl-past .row-name, .dl-past .row-time { color:#94A3B8; }
+.dl-risk { display:flex; align-items:center; gap:8px; font-size:.76rem; color:#64748B; line-height:1.5; }
+.dl-risk .dl-rl { width:38px; flex:none; }
+.dl-risk .pl-mb { width:auto; flex:1; max-width:90px; margin:0; }
+.dl-risk b { font-weight:600; color:#334155; width:34px; text-align:right; font-variant-numeric:tabular-nums; flex:none; }
+/* La lista del día llega hasta abajo, igual que la columna de la derecha */
+[data-testid="stLayoutWrapper"]:has(> .st-key-dayleft) { flex:1 1 auto; }
+.st-key-dayleft { height:100%; }
+.st-key-dayleft > [data-testid="stElementContainer"]:has(.plist) { flex:1; }
+.st-key-dayleft [data-testid="stMarkdown"]:has(.plist), .st-key-dayleft [data-testid="stMarkdownContainer"]:has(.plist) { height:100%; margin:0; }
+.st-key-dayleft .plist { height:100%; display:flex; flex-direction:column; }
+.dl-foot { margin-top:auto; padding:12px 8px 6px; font-size:.76rem; color:#94A3B8; }
+.day-brief { background:#fff; border:1px solid #E8EBF0; border-left:4px solid #A6322D; border-radius:12px;
+  padding:12px 16px; margin-bottom:12px; font-size:.92rem; color:#334155; line-height:1.45; }
+.day-brief b { color:#0F172A; }
+/* Agenda: calendario pequeño para cambiar de día */
+.mc-title { font:700 1rem 'Plus Jakarta Sans',Inter,sans-serif; color:#0F172A; letter-spacing:-.01em; white-space:nowrap; }
+.st-key-minical [data-testid="stColumn"]:not(:first-child) { display:flex; justify-content:center; }
+.st-key-minical .stButton > button { min-height:0; padding:2px 6px; color:#475569; border:none !important; background:transparent !important; box-shadow:none !important; }
+.st-key-minical .stButton > button:hover { color:#A6322D; }
+.mcal { width:100% !important; border-collapse:separate !important; border-spacing:0 2px; table-layout:fixed;
+  border:none !important; margin:2px 0 0 !important; }
+.mcal tr, .mcal th, .mcal td { border:none !important; background:transparent !important; }
+.mcal th { font-size:.66rem; font-weight:600; color:#94A3B8; text-align:center; padding:0 0 4px !important; }
+.mcal td { padding:0 !important; text-align:center; }
+.mcal a { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; height:40px; padding-top:3px;
+  border-radius:10px; text-decoration:none !important; color:#0F172A; transition:background .15s ease; }
+.mcal a:hover { background:#F1F5F9; }
+.mcal .mc-d { font-size:.8rem; font-weight:600; width:24px; height:24px; line-height:24px; border-radius:50%; }
+.mcal .out a { color:#CBD5E1; }
+.mcal .sel a { background:#FBEFEE; }
+.mcal .today .mc-d { background:#A6322D; color:#fff; }
+.mc-n { font-size:.62rem; font-weight:600; color:#64748B; line-height:1; margin-top:1px; }
+.mc-n.hot { color:#A6322D; }
+.mc-n.hot::before { content:""; display:inline-block; width:5px; height:5px; border-radius:50%; background:#A6322D;
+  margin-right:3px; vertical-align:1px; }
+.mc-leg { font-size:.7rem; color:#94A3B8; margin-top:6px; }
+/* Nueva visita */
+/* Nueva visita: el formulario (una columna centrada, tarjetas limpias, barra fija abajo) */
+.st-key-nv_form { max-width:860px; width:100%; margin:0 auto; }
+.st-key-nv_pac, .st-key-nv_datos, .st-key-nv_als { background:#fff; border:1px solid #E8EBF0; border-radius:18px;
+  padding:22px 26px 24px; gap:.7rem; }
+.nv-h { font:650 1.06rem/1.3 'Plus Jakarta Sans',Inter,sans-serif; color:#0F172A; letter-spacing:-.01em; }
+.nv-sub { font-size:.84rem; color:#64748B; margin:2px 0 8px; }
+.st-key-nv_form [data-testid="stWidgetLabel"] p { font-size:.8rem; color:#475569; font-weight:500; }
+/* opciones (sexo, inicio, riluzol, gastrostomía): ocupan su columna entera, misma altura que las casillas */
+.st-key-np_sex, .st-key-np_site, .st-key-np_rilu, [class*="st-key-nv_gas_"] { width:100% !important; }
+.st-key-nv_pac [data-testid="stButtonGroup"], .st-key-nv_datos [data-testid="stButtonGroup"],
+.st-key-nv_pac [data-testid="stButtonGroup"] > div, .st-key-nv_datos [data-testid="stButtonGroup"] > div { width:100%; }
+.st-key-nv_pac [data-testid="stButtonGroup"] > div, .st-key-nv_datos [data-testid="stButtonGroup"] > div {
+  display:grid !important; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0 !important; }
+.st-key-nv_pac [data-testid="stButtonGroup"] > div::before, .st-key-nv_pac [data-testid="stButtonGroup"] > div::after,
+.st-key-nv_datos [data-testid="stButtonGroup"] > div::before, .st-key-nv_datos [data-testid="stButtonGroup"] > div::after {
+  display:none !important; }
+.st-key-nv_pac [data-testid="stButtonGroup"] button, .st-key-nv_datos [data-testid="stButtonGroup"] button {
+  width:100% !important; max-width:none !important; height:42px; min-height:42px; padding:0 8px; }
+/* todas las casillas, 42 px */
+.st-key-nv_pac [data-baseweb="input"], .st-key-nv_datos [data-baseweb="input"],
+.st-key-nv_pac [data-testid="stNumberInputContainer"], .st-key-nv_datos [data-testid="stNumberInputContainer"] {
+  height:42px; min-height:42px; box-sizing:border-box; }
+.nv-d { font-size:.76rem; color:#A6322D; font-weight:600; margin-top:-6px; }
+.st-key-nv_pac [data-baseweb="input"], .st-key-nv_datos [data-baseweb="input"] { background:#F5F7FA !important;
+  border:1px solid #E6E9EF !important; border-radius:10px !important; min-height:42px; }
+.st-key-nv_pac [data-baseweb="input"]:focus-within, .st-key-nv_datos [data-baseweb="input"]:focus-within {
+  border-color:#D9A5A1 !important; background:#fff !important; }
+.st-key-nv_pac [data-baseweb="input"] > div, .st-key-nv_datos [data-baseweb="input"] > div,
+.st-key-nv_pac input, .st-key-nv_datos input { background:transparent !important; }
+.st-key-nv_pac [data-testid="stNumberInputContainer"], .st-key-nv_datos [data-testid="stNumberInputContainer"] {
+  background:#F5F7FA; border:1px solid #E6E9EF; border-radius:10px; }
+.st-key-nv_pac [data-testid="stNumberInputContainer"] [data-baseweb="input"],
+.st-key-nv_datos [data-testid="stNumberInputContainer"] [data-baseweb="input"] { border:none !important; background:transparent !important; }
+.st-key-nv_pac [data-testid="stNumberInputContainer"] button, .st-key-nv_datos [data-testid="stNumberInputContainer"] button {
+  background:transparent !important; }
+.nv-h { margin-bottom:2px; }
+.nv-banner { background:#F3F6FA; border-radius:16px; padding:14px 26px; font-size:.9rem; color:#475569; line-height:1.5;
+  display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; justify-content:space-between; }
+.nv-banner b { color:#0F172A; }
+.nv-banner.nv-new { background:#FBEFEE; }
+.nv-chips { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.nv-chip { font-size:.76rem; color:#475569; background:#fff; border-radius:999px; padding:3px 10px; }
+/* ALSFRS-R: una pregunta por fila */
+.nv-dom { font-size:.72rem; font-weight:700; color:#94A3B8; text-transform:uppercase; letter-spacing:.06em; margin:14px 0 0; }
+.st-key-nv_als [data-testid="stHorizontalBlock"] { border-top:1px solid #F1F5F9; padding-top:10px; }
+.nv-item b { display:flex; align-items:baseline; gap:8px; font-size:.95rem; color:#0F172A; font-weight:600; }
+.nv-item span { display:block; font-size:.84rem; color:#64748B; margin-top:2px; }
+.nv-item span.nv-low { color:#A6322D; }
+.nv-item em { font-style:normal; font-size:.74rem; color:#2F5D8A; background:#EEF3F8; border-radius:999px; padding:1px 8px; margin-left:8px; }
+.st-key-nv_als [data-testid="stColumn"] [data-testid="stElementContainer"],
+.st-key-nv_als [data-testid="stButtonGroup"] { width:100% !important; }
+.st-key-nv_als [data-testid="stButtonGroup"] > div { justify-content:flex-end; }
+.st-key-nv_als [data-testid="stButtonGroup"] > div::before, .st-key-nv_als [data-testid="stButtonGroup"] > div::after {
+  display:none !important; }
+.st-key-nv_als [data-testid="stButtonGroup"] > div { flex-wrap:nowrap !important; gap:6px; }
+.st-key-nv_als [data-testid="stButtonGroup"] button { width:40px; min-width:40px; height:40px; min-height:40px; padding:0;
+  border-radius:12px !important; border:1px solid #E2E8F0 !important; background:#fff; margin:0 !important; }
+.st-key-nv_als [data-testid="stButtonGroup"] button p { font-size:.95rem; font-weight:600; color:#475569; }
+.st-key-nv_als [data-testid="stButtonGroup"] button:hover { border-color:#CBD5E1 !important; background:#F8FAFC; }
+.st-key-nv_als [data-testid="stBaseButton-segmented_controlActive"] { background:#A6322D !important; border-color:#A6322D !important; }
+.st-key-nv_als [data-testid="stBaseButton-segmented_controlActive"] p { color:#fff !important; }
+/* barra fija abajo: total y guardar */
+.st-key-nv_bar { position:sticky; bottom:14px; z-index:30; background:rgba(255,255,255,.97); backdrop-filter:blur(8px);
+  border:1px solid #E6E9EF; border-radius:18px; padding:12px 26px; margin-top:4px;
+  box-shadow:0 18px 40px -20px rgba(15,23,42,.35); }
+.nv-tot { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.nv-tot span { font-size:.72rem; font-weight:700; color:#94A3B8; text-transform:uppercase; letter-spacing:.06em; }
+.nv-tot b { font:700 1.6rem/1 'Plus Jakarta Sans',Inter,sans-serif; color:#0F172A; }
+.nv-tot small { color:#94A3B8; font-size:.9rem; }
+.nv-tot em { font-style:normal; font-size:.84rem; color:#64748B; margin-left:6px; }
+.nv-tot em b { font:600 .84rem Inter,sans-serif; }
+.nv-tot em b.nv-down { color:#A6322D; }
+.nv-tot em b.nv-up { color:#2F5D8A; }
+.st-key-nv_save button { min-height:46px; border-radius:12px; }
+.st-key-nv_save button p { font-weight:600; }
+.nv-foot { color:#94A3B8; font-size:.8rem; text-align:center; margin:2px 0 10px; }
+/* buscador de «¿Qué paciente viene?»: todo el ancho */
+.st-key-nv_search { margin-top:8px; }
+.st-key-nv_search [data-baseweb="input"] { min-height:46px; border-radius:12px; background:#fff; }
+.st-key-nv_search input { font-size:.98rem; }
+
+/* Nueva visita: las dos tarjetas para elegir (cada una es un enlace entero) */
+.nv-choice { display:grid; grid-template-columns:repeat(2, minmax(0, 360px)); gap:20px; justify-content:center; margin:28px 0 8px; }
+.nv-card { display:flex; flex-direction:column; gap:6px; background:#fff; border:1px solid #E6E9EF; border-radius:18px;
+  padding:26px 26px 22px; text-decoration:none !important; color:inherit !important;
+  box-shadow:0 1px 2px rgba(15,23,42,.04); transition:all .22s cubic-bezier(.2,.8,.2,1); }
+.nv-card:hover { border-color:#E7C3C0; transform:translateY(-2px); box-shadow:0 16px 36px -20px rgba(166,50,45,.35); }
+.nv-card .nv-ico { width:46px; height:46px; border-radius:14px; display:flex; align-items:center; justify-content:center;
+  margin-bottom:10px; background:#EEF3F8; color:#2F5D8A; }
+.nv-card.nv-card-new .nv-ico { background:#FBEFEE; color:#A6322D; }
+.nv-card .nv-ico svg { width:22px; height:22px; }
+.nv-card .nv-ct { font:650 1.12rem/1.3 'Plus Jakarta Sans',Inter,sans-serif; color:#0F172A; letter-spacing:-.01em; }
+.nv-card .nv-cs { font-size:.9rem; line-height:1.5; color:#64748B; }
+.nv-card .nv-go { margin-top:12px; font-size:.86rem; font-weight:600; color:#A6322D; }
+.nv-card .nv-go i { font-style:normal; display:inline-block; transition:transform .2s ease; }
+.nv-card:hover .nv-go i { transform:translateX(3px); }
+.nv-mode { display:inline-block; font-size:.76rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em;
+  color:#2F5D8A; background:#EEF3F8; border-radius:999px; padding:5px 12px; white-space:nowrap; }
+.nv-mode.nv-mode-new { color:#A6322D; background:#FBEFEE; }
+/* Flecha de volver: discreta, gris, se aviva al pasar el ratón */
+.st-key-nv_back, .st-key-fi_back { margin:-8px 0 -12px; width:max-content !important; max-width:100%; }
+.st-key-nv_back button, .st-key-fi_back button { width:max-content !important; white-space:nowrap; }
+.st-key-nv_back button p, .st-key-fi_back button p { white-space:nowrap; }
+.st-key-nv_back button, .st-key-fi_back button { color:#64748B !important; min-height:0 !important; padding:3px 10px 3px 6px !important;
+  margin-left:-6px; border:none !important; background:transparent !important; box-shadow:none !important;
+  border-radius:999px !important; gap:4px; transition:background .15s ease, color .15s ease; }
+.st-key-nv_back button p, .st-key-fi_back button p { font-size:.84rem; font-weight:500; }
+.st-key-nv_back button [data-testid="stIconMaterial"], .st-key-fi_back button [data-testid="stIconMaterial"] {
+  font-size:17px !important; transition:transform .15s ease; }
+.st-key-nv_back button:hover, .st-key-fi_back button:hover { color:#0F172A !important; background:#EEF1F5 !important; }
+.st-key-nv_back button:hover [data-testid="stIconMaterial"], .st-key-fi_back button:hover [data-testid="stIconMaterial"] {
+  transform:translateX(-2px); }
+/* Nueva visita: elegir paciente */
+.pk-h { font-size:.72rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:.05em; margin:18px 0 8px; }
+.pk-list { padding:4px 8px; }
+.pk-row { display:grid; grid-template-columns:52px minmax(160px,1.6fr) minmax(170px,1.2fr) minmax(120px,.9fr) 14px; gap:12px;
+  align-items:center; padding:11px 8px; border-bottom:1px solid #F1F5F9; text-decoration:none !important; color:inherit;
+  border-radius:10px; transition:background .15s ease; }
+.pk-row:last-child { border-bottom:none; }
+.pk-row:hover { background:#F8FAFC; }
+.pk-row .pg-pill { white-space:nowrap; font-size:.76rem; }
+.pk-time { font-variant-numeric:tabular-nums; font-weight:600; color:#0F172A; font-size:.9rem; }
+/* Ficha: tarjeta al volver de guardar una visita */
+.vs-card { background:#fff; border:1px solid #E8EBF0; border-left:4px solid #2F5D8A; border-radius:12px;
+  padding:14px 18px; margin:6px 0 14px; color:#334155; font-size:.9rem; }
+.vs-h { font-weight:700; color:#0F172A; font-size:1rem; }
+.vs-sub { color:#64748B; font-size:.82rem; margin:2px 0 6px; }
+.vs-card ul { margin:4px 0 0 18px; padding:0; }
+.vs-card li { margin:2px 0; }
+.vs-card li.vs-w { color:#A6322D; }
 </style>
 """
 
@@ -500,9 +750,10 @@ def next_review_weeks(light, window) -> int:
     return 12
 
 
-def change_rows(changes: list[dict]) -> str:
+def change_rows(changes: list[dict], first: bool = True) -> str:
     if not changes:
-        return "<div class='pg-note'>Primera visita: aún no hay con qué comparar.</div>"
+        return ("<div class='pg-note'>Primera visita: aún no hay con qué comparar.</div>" if first else
+                "<div class='pg-note'>Ningún cambio que mueva el pronóstico respecto a la visita anterior.</div>")
     rows = []
     for c in changes:
         worse = c.get("direction") == "+"
