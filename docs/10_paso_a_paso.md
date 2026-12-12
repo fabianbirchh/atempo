@@ -69,14 +69,14 @@ El código ya está en el repo (commit `d95226c`), pero **lo vamos a recorrer pa
 - [ ] **5.1 Discriminación:** C-index y AUC a 3, 6 y 12 meses. Responde a: ¿ordena bien quién va antes?
 - [ ] **5.2 Calibración:** cuando dice 30 %, ¿pasa en el 30 % de los casos? Se mira con el gráfico de calibración.
 - [ ] **5.3 Utilidad clínica:** con la curva de decisión, ¿usar el modelo es mejor que intervenir a todos o a nadie?
-- [ ] **5.4 Umbral del semáforo:** se elige en entrenamiento para tener sensibilidad ≥ 85 % (preferimos no dejarnos a nadie) y se mide en prueba la sensibilidad, la especificidad y los valores predictivos (VPP y VPN).
+- [ ] **5.4 Umbral del nivel de alerta:** se elige en entrenamiento para tener sensibilidad ≥ 85 % (preferimos no dejarnos a nadie) y se mide en prueba la sensibilidad, la especificidad y los valores predictivos (VPP y VPN).
 - [ ] **5.5 🔒 Entrenar con datos reales** (y la sensibilidad `--r-def item12_or_fvc`): `python tools/train.py --data raw --tune --promote`. Hecho cuando: tenemos la tabla de resultados reales, que es agregada y se puede compartir.
 
 ## Paso 6 · La app del médico (pantalla a pantalla)
 
 `streamlit run app/app.py`. Al principio trae 40 pacientes de demo sintéticos.
 
-- [ ] **6.1 📋 Pacientes:** lista ordenada por urgencia, con el semáforo.
+- [ ] **6.1 📋 Pacientes:** lista ordenada por urgencia, con el nivel de alerta.
 - [ ] **6.2 🧑‍⚕️ Ficha:** evolución, curvas de riesgo, ventana segura y "¿por qué?".
 - [ ] **6.3 ➕ Nueva visita:** al guardar, el pronóstico se recalcula con toda la historia.
 - [ ] **6.4 👤 Nuevo paciente:** solo con un alias, nunca datos identificativos.
@@ -113,7 +113,7 @@ Detalle y porqués en [13_producto_explicabilidad.md](13_producto_explicabilidad
 
 ## Paso 9 · Demo y entrega (domingo antes de las 12:00)
 
-- [ ] **9.1 Elegir 1–2 pacientes de demo** que cuenten la historia (por ejemplo, el semáforo pasa a rojo porque la respiración llega antes).
+- [ ] **9.1 Elegir 1–2 pacientes de demo** que cuenten la historia (por ejemplo, el nivel de alerta pasa a rojo porque la respiración llega antes).
 - [ ] **9.2 Diapositiva de resultados:** línea base frente a Lizio frente a Atempo, con calibración.
 - [ ] **9.3 Guion de 3 minutos y ensayarlo tres veces.** Cada uno explica su parte (datos, modelo, app).
 - [ ] **9.4 Vídeo de respaldo** por si algo falla en directo.

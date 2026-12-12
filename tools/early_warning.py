@@ -3,7 +3,7 @@
 
 Recorremos la historia real de cada paciente de prueba (que el modelo no ha visto), visita a visita,
 como si Atempo hubiera estado en la consulta: en cada visita el modelo solo ve el pasado. Anotamos
-la primera visita en la que el semáforo se habría puesto en rojo (riesgo de sonda a 6 meses ≥ umbral)
+la primera visita en la que el nivel de alerta se habría puesto en rojo (riesgo de sonda a 6 meses ≥ umbral)
 y lo comparamos con lo que pasó de verdad:
 
   A · gastrostomía REAL (fecha de la tabla de acontecimientos adversos de PRO-ACT)

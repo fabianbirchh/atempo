@@ -112,7 +112,7 @@ def restore_from_url() -> None:
 
 
 def logout() -> None:
-    for k in ("auth", "gate_role", "gate_err"):
+    for k in ("auth", "gate_role", "gate_err", "page", "nav", "came_from", "nv_mode", "nv_pid", "nv_direct"):
         st.session_state.pop(k, None)
     if "s" in st.query_params:
         del st.query_params["s"]
@@ -152,6 +152,7 @@ def _login_screen(role: str) -> None:
             auth = check(user, pwd, role)
             if auth:
                 st.session_state["auth"] = auth
+                st.session_state["page"] = "Pacientes"      # al entrar, siempre la lista de pacientes
                 st.session_state.pop("gate_err", None)
                 st.query_params["s"] = role
                 st.rerun()

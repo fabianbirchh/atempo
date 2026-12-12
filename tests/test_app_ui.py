@@ -21,7 +21,12 @@ sys.path.insert(0, str(ROOT / "app"))
 # AppTest recorre letra a letra el valor de un segmented_control de selección única: lo corregimos
 def _indices(self):
     v = self.value
-    vals = [v] if isinstance(v, str) else (v or [])
+    if v is None:
+        vals = []
+    elif isinstance(v, (list, tuple)):
+        vals = list(v)
+    else:                                   # un solo valor: texto o número (p. ej. los ítems 0-4)
+        vals = [v]
     return [self.options.index(self.format_func(x)) for x in vals]
 
 
@@ -84,7 +89,7 @@ def test_agenda_navega_por_meses():
 def test_ficha_botones_de_accion():
     at = fresh("Ficha")
     at.run()
-    btn(at, "←  Pacientes").click().run()
+    btn(at, "Volver a pacientes").click().run()
     assert at.session_state["page"] == "Pacientes"
     at = fresh("Ficha")
     at.run()
@@ -95,7 +100,7 @@ def test_ficha_botones_de_accion():
 def test_ficha_maquina_del_tiempo_y_simulador():
     at = fresh("Ficha")
     at.run()
-    mt = [s for s in at.select_slider if s.label.startswith("Máquina del tiempo")]
+    mt = [s for s in at.select_slider if s.label.startswith("Ver el pronóstico")]
     if mt:
         mt[0].set_value(0).run()
         ok(at)
@@ -105,12 +110,27 @@ def test_ficha_maquina_del_tiempo_y_simulador():
         ok(at)
 
 
-def test_nueva_visita_se_guarda():
+def test_nueva_visita_se_guarda_y_abre_la_ficha():
     at = fresh("Nueva visita")
     at.run()
-    btn(at, "Guardar visita y citar").click().run()
     ok(at)
-    assert any(b.label.startswith("Ver la ficha") for b in at.button)
+    txt = " ".join(m.value for m in at.markdown)
+    assert "Paciente ya registrado" in txt and "Paciente nuevo" in txt   # primero se elige quién viene
+    at = fresh("Nueva visita", nv_mode="Paciente ya registrado")
+    at.run()
+    ok(at)
+    txt = " ".join(m.value for m in at.markdown)
+    assert "¿Qué paciente viene?" in txt and "?nvp=" in txt               # después, qué paciente
+    at = fresh("Nueva visita", nv_mode="Paciente ya registrado", nv_pid=1)
+    at.run()
+    ok(at)
+    txt = " ".join(m.value for m in at.markdown)
+    assert "seguimiento" in txt or "Primera visita" in txt         # dice qué tipo de visita es
+    btn(at, "Guardar").click().run()
+    ok(at)
+    assert at.session_state["page"] == "Ficha"
+    txt = " ".join(m.value for m in at.markdown)
+    assert "guardada" in txt                                        # la ficha explica qué ha pasado
 
 
 def test_interfaz_paciente_carga_y_muestra_numeros_si_se_piden():
@@ -181,4 +201,27 @@ def test_agenda_incluye_lo_de_la_unidad():
     at.run()
     ok(at)
     txt = " ".join(m.value for m in at.markdown)
-    assert "Tu unidad" in txt and "Gastrostomía hecha" in txt
+    assert "Próximos 3 meses" in txt and "Gastrostomía hecha" in txt
+
+
+def test_nueva_visita_paciente_nuevo_muestra_sus_datos():
+    at = fresh("Nueva visita", nv_mode="Paciente nuevo")
+    at.run()
+    ok(at)
+    txt = " ".join(m.value for m in at.markdown)
+    assert "Datos del paciente" in txt
+    assert any(b.label.startswith("Crear paciente") for b in at.button)
+    at.text_input(key="np_alias").set_value("PRUEBA-T").run()
+    btn(at, "Crear paciente").click().run()
+    ok(at)
+    assert at.session_state["page"] == "Ficha"                     # alta + primera visita y abre su ficha
+
+
+def test_pagina_modelo_y_su_boton():
+    at = fresh("Pacientes")
+    at.run()
+    btn(at, "Modelo").click().run()                                 # botón arriba a la derecha
+    ok(at)
+    txt = " ".join(m.value for m in at.markdown)
+    assert "El modelo" in txt and "¿Mejor que lo publicado?" in txt  # comparaciones con su «i»
+    assert "Pacientes de este hospital" in txt                       # «Cómo aprende»

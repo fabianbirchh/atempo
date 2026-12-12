@@ -195,7 +195,7 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
         "baseline_N_c": E.c_index(first, base.predict_cumulative_incidence(first)["p_N_6m"], "N"),
     }
 
-    # Umbral del semáforo: elegido en ENTRENAMIENTO priorizando sensibilidad; medido en prueba
+    # Umbral del nivel de alerta: elegido en ENTRENAMIENTO priorizando sensibilidad; medido en prueba
     # Dos reglas, medidas en prueba: (1) relación de daños (la que usa la app por defecto);
     # (2) sensibilidad ≥ objetivo elegida en ENTRENAMIENTO (comprobación).
     p_tr = main.predict_cumulative_incidence(train)
@@ -213,7 +213,7 @@ def train_and_evaluate(lm: pd.DataFrame, data_source: str, penalizer: float | No
     harm_table = {ev: [E.threshold_metrics(test, p_main[f"p_{ev}_6m"], ev, 6, config.threshold_from_harm(r))
                        | {"relacion_danos": r} for r in (2, 3, 4, 6, 9)] for ev in ["N", "R"]}
 
-    # Semáforo con dos umbrales: el amarillo se elige en entrenamiento (≥ 90 % con rojo + amarillo)
+    # Nivel de alerta con dos umbrales: el amarillo se elige en entrenamiento (≥ 90 % con rojo + amarillo)
     thr_red = config.threshold_from_harm(config.HARM_RATIO)
     c_train, c_test = semaforo.components(main, train), semaforo.components(main, test)
     thresholds["N_6m_yellow"] = semaforo.choose_yellow(train, c_train, thr_red)
@@ -528,7 +528,7 @@ def write_report(metrics: dict, path: Path) -> None:
         "",
         f"- C-index N · Atempo: {fv['main_N_c']:.3f} · Lizio: {fv['lizio_N_c']:.3f} · línea base: {fv['baseline_N_c']:.3f}",
         "",
-        f"## Semáforo: umbral por relación de daños ({metrics.get('harm_ratio', config.HARM_RATIO):g} : 1 "
+        f"## Nivel de alerta: umbral por relación de daños ({metrics.get('harm_ratio', config.HARM_RATIO):g} : 1 "
         f"→ umbral {config.threshold_from_harm(metrics.get('harm_ratio', config.HARM_RATIO)):.0%}), medido en prueba",
         "",
         "\"Llegar tarde a la gastrostomía es N veces peor que plantearla antes de tiempo\" → "

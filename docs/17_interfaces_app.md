@@ -4,18 +4,18 @@ La app tiene **dos interfaces**, que se eligen arriba en la barra lateral:
 
 | Interfaz | Para quién | Dónde está el código | Qué muestra |
 |---|---|---|---|
-| **Equipo clínico** | Neuróloga, enfermera gestora de casos, unidad | `app/app.py` (+ `app/ui.py`, `app/agenda.py`) | Menú arriba: Agenda (con «Tu unidad»), Pacientes (la ficha se abre al pulsar un paciente), Nueva visita |
+| **Equipo clínico** | Neuróloga, enfermera gestora de casos, unidad | `app/app.py` (+ `app/ui.py`, `app/agenda.py`) | Menú arriba: Agenda (visitas del día y «Próximos 3 meses»), Pacientes (pantalla inicial; la ficha se abre al pulsar un paciente), Nueva visita |
 | **Paciente** | La persona y su familia, **en la consulta** (D1) | `app/vista_paciente.py` | Qué significa, cuándo hablarlo, qué es la gastrostomía, preguntas, qué observar, números solo si los pide (pictograma, D3), texto para la familia, hoja para casa |
 
 Desde la ficha, el botón **«Vista del paciente»** abre la misma persona en la interfaz del paciente.
 
 ## Recorrido de la consulta (basado en cómo trabaja una unidad de ELA)
 
-1. **Agenda**: qué pacientes vienen hoy, ordenados por prioridad.
+1. **Pacientes** (al entrar) y **Agenda**: toda la unidad por urgencia, y quién viene hoy.
 2. **Ficha**: recomendación, qué ha cambiado, fiabilidad, riesgo de la gastrostomía según la FVC (> 50 % bajo · 30-50 % moderado · < 30 % alto), retraso diagnóstico.
-3. **Nueva visita** en el orden de la consulta: ① ALSFRS-R ② función respiratoria ③ nutrición (IMC y cambio de peso) ④ plan: decisión, derivaciones y **próxima revisión, que se cita sola en la agenda** (4, 6 o 12 semanas según el semáforo, o la que elija el médico).
+3. **Nueva visita** (desde «Nueva cita» de la agenda, el menú, una cita de hoy o la ficha): primero se elige *paciente ya registrado* (buscador, con los citados hoy arriba) o *paciente nuevo* (alta y primera visita a la vez); siempre hay una flecha para volver. Después, en el orden de la consulta: ① medidas de hoy (fecha, FVC, peso) ② ALSFRS-R, con lo que significa cada respuesta. Al guardar, **la próxima revisión se cita sola en la agenda** (4, 6 o 12 semanas según el nivel de alerta) y se abre la ficha con lo que ha cambiado.
 4. **Vista del paciente** para explicárselo.
-5. **Próximas semanas** (debajo de la agenda): a quién adelantar la visita y cuántas gastrostomías y VNI habrá que preparar. La pantalla Modelo ya no está en el menú (`?vista=modelo`).
+5. **Próximos 3 meses** (en la agenda): quién necesita cita o adelantarla, cuántas gastrostomías y VNI habrá que preparar y cómo están hoy los pacientes. La pantalla Modelo ya no está en el menú (`?vista=modelo`).
 
 ## Enganches para Guillem (`app/ui_clinico.py` y `src/pegasus/db.py`)
 

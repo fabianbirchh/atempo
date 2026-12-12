@@ -9,7 +9,7 @@
 
 | Error | Qué le pasa a la persona | Cómo lo evitamos |
 |---|---|---|
-| **Avisar tarde** (falso negativo) | Llega a la gastrostomía desnutrida o con la FVC < 50 %: el procedimiento es más arriesgado o ya no se puede hacer por endoscopia | Semáforo con dos umbrales: el **amarillo** se elige en entrenamiento para que rojo + amarillo detecte ≥ 90 % (en prueba: 94 %, inicio espinal 90 %), y la ventana segura pone amarillo o rojo aunque la deglución aún aguante. Ver `reports/semaforo_proact.md` |
+| **Avisar tarde** (falso negativo) | Llega a la gastrostomía desnutrida o con la FVC < 50 %: el procedimiento es más arriesgado o ya no se puede hacer por endoscopia | Nivel de alerta con dos umbrales: el **amarillo** se elige en entrenamiento para que rojo + amarillo detecte ≥ 90 % (en prueba: 94 %, inicio espinal 90 %), y la ventana segura pone amarillo o rojo aunque la deglución aún aguante. Ver `reports/semaforo_proact.md` |
 | **Avisar pronto** (falso positivo) | Ansiedad, una conversación difícil antes de tiempo, quizá ocupar un hueco de endoscopia que otro necesitaba | El amarillo significa "abrir la conversación", no "operar". El rojo exige riesgo alto. La decisión es siempre humana |
 | **Parecer más seguro de lo que es** | El equipo se fía de un número que no lo merece: datos incompletos o un paciente distinto a los de los ensayos | **Propuesta P0-4:** mostrar qué datos faltan y lo fiable que es la predicción |
 | **Hablar como una máquina** | Un paciente lee "94 %" o "riesgo" sin contexto y se hunde | Las vistas de paciente y familia no muestran cifras por defecto, se centran en qué hacer y llevan a la conversación con el equipo |
@@ -46,7 +46,7 @@ Se recorrieron las 5 pantallas con los pacientes de demo.
 | H12 | **No hay ningún criterio clínico "de guía"** al lado del modelo: el equipo tiene que fiarse solo del modelo | 🔴 Alta | P0-0 |
 | H13 | **La vista del paciente nunca enseña cifras**, aunque haya personas que las quieren | 🟡 Media | P1-3 |
 
-Lo que **funciona bien** y se mantiene: el semáforo con un mensaje accionable, la máquina del tiempo, la regla "la respiración llega antes", el simulador "¿y si…?", el narrador con control de cifras, la trazabilidad (cada predicción guarda la versión del modelo) y la promoción humana de modelos nuevos.
+Lo que **funciona bien** y se mantiene: el nivel de alerta con un mensaje accionable, la máquina del tiempo, la regla "la respiración llega antes", el simulador "¿y si…?", el narrador con control de cifras, la trazabilidad (cada predicción guarda la versión del modelo) y la promoción humana de modelos nuevos.
 
 ## 3. Principios de diseño
 
@@ -55,7 +55,7 @@ Lo que **funciona bien** y se mantiene: el semáforo con un mensaje accionable, 
 3. **Cada cifra con su contexto:** frente a qué se compara, con qué datos y lo fiable que es.
 4. **Explicar en lenguaje clínico, no estadístico:** dominios (deglución, respiración, nutrición, velocidad), no "β·(x − media)".
 5. **Nada de cajas negras:** Cox penalizado, reglas visibles; el LLM solo redacta.
-6. **La persona decide y la herramienta lo respeta.** Las decisiones se registran y el semáforo deja de insistir.
+6. **La persona decide y la herramienta lo respeta.** Las decisiones se registran y el nivel de alerta deja de insistir.
 7. **Menos alertas, mejores alertas:** destacar solo los **cambios** de color; nada de avisos constantes.
 8. **Accesible para la ELA:** pocas acciones, botones grandes, nada de escribir en las vistas de paciente, modo cuidador.
 9. **Bilingüe (castellano y catalán) y en lectura fácil** para paciente y familia.
@@ -71,10 +71,10 @@ Lo que **funciona bien** y se mantiene: el semáforo con un mensaje accionable, 
 | D4 | "Respiración antes" solo se muestra si hay riesgo real (N o R ≥ 20 % a 12 meses) y con otra etiqueta | Evita leer una probabilidad condicionada como absoluta (H1) | Dejarla como está |
 | D5 | Explicaciones **frente al "paciente típico en el mismo momento de la enfermedad"**, agrupadas por dominio y sin duplicados | Es como razona un clínico: "peor de lo esperado para su estadio" | Contribuciones frente a la media global (H2) |
 | D6 | **Confianza visible** (alta, media o baja) según los datos que faltan, el parecido con los pacientes de entrenamiento y la calibración de su subgrupo | Un número sin contexto da una falsa seguridad (H4, H5) | Intervalos bootstrap por paciente (más caros: P2) |
-| D7 | **Registrar la decisión** del equipo y la persona. Si rechaza, el semáforo pasa a ⚪ "decisión registrada" y solo vuelve a avisar si cambia algo importante | Respeto a la autonomía. Además, sirve de dato para aprender | Seguir mostrando rojo |
+| D7 | **Registrar la decisión** del equipo y la persona. Si rechaza, el nivel de alerta pasa a ⚪ "decisión registrada" y solo vuelve a avisar si cambia algo importante | Respeto a la autonomía. Además, sirve de dato para aprender | Seguir mostrando rojo |
 | D8 | Proponer la **próxima revisión** (en semanas) según la ventana y la velocidad de cambio | Es la acción más útil cuando aún no toca decidir: no perder la ventana entre visitas | Revisión fija cada 3 meses |
 | D9 | Vista de **unidad con la carga esperada de gastrostomías** | Responde a la preocupación de la presentación: no ocupar huecos sin necesidad y no llegar tarde | Solo lista individual |
-| D10 | El modelo de voz (VOC-ALS) **no entra en el producto**; queda como línea futura de seguimiento en casa | Una sola visita por persona: no permite predecir cuándo | Meterlo en el semáforo |
+| D10 | El modelo de voz (VOC-ALS) **no entra en el producto**; queda como línea futura de seguimiento en casa | Una sola visita por persona: no permite predecir cuándo | Meterlo en el nivel de alerta |
 | D11 | Nunca mostrar supervivencia ni muerte en las vistas de paciente y familia | Fuera del alcance del reto y de una herramienta de este tipo | — |
 | D12 | El LLM sigue siendo opcional: plantillas por defecto | Para la demo, fiabilidad antes que fluidez | LLM obligatorio |
 
@@ -109,14 +109,14 @@ Lo que **funciona bien** y se mantiene: el semáforo con un mensaje accionable, 
   - rechazada por la persona;
   - realizada.
 
-  Se muestra en la lista y en la ficha. Si fue rechazada, semáforo ⚪ con el texto *"Decisión registrada: la persona prefiere no hacerla (fecha). Revisar si cambia la situación"*.
+  Se muestra en la lista y en la ficha. Si fue rechazada, nivel de alerta ⚪ con el texto *"Decisión registrada: la persona prefiere no hacerla (fecha). Revisar si cambia la situación"*.
 - **P0-6 ([#26](https://github.com/fabianbirchh/atempo/issues/26)) · Pulido de la ficha (H7, H8, H10, H11, D8).**
   - Pestañas: **Resumen · Evolución · Por qué · Explicar · Simular**.
   - Rotular 3, 6 y 12 meses en el gráfico.
   - El umbral de la ventana también recalcula la lista.
   - Lenguaje neutro.
   - **Próxima revisión recomendada:**
-    - ≤ 4 semanas si la ventana es ≤ 3 meses o el semáforo es rojo;
+    - ≤ 4 semanas si la ventana es ≤ 3 meses o el nivel de alerta es rojo;
     - 6-8 semanas si es amarillo;
     - 12 semanas si es verde.
 
@@ -172,7 +172,7 @@ Lo que **funciona bien** y se mantiene: el semáforo con un mensaje accionable, 
 ## 8. Cómo encaja en la demo (3 minutos)
 
 1. **El problema, con una persona:** el caso C real (sin identificarlo): la FVC cae al 41 % en el mes 4, VNI en el mes 6 y la deglución no falla hasta el mes 15. *"Si esperamos a que no pueda tragar, llegamos tarde"*.
-2. **La ficha:** semáforo amarillo, doble llave (*"las guías aún no lo indican; el modelo sí"*), qué ha cambiado, confianza.
+2. **La ficha:** nivel de alerta amarillo, doble llave (*"las guías aún no lo indican; el modelo sí"*), qué ha cambiado, confianza.
 3. **Máquina del tiempo:** en la visita 2, Atempo ya habría avisado.
 4. **Explicar para el paciente:** el mismo mensaje, humano, y la hoja para llevarse a casa.
 5. **Registrar la decisión:** "pospuesta, revisar en 6 semanas"; la lista lo respeta.

@@ -384,7 +384,7 @@ def write_report(r: dict, path: Path) -> None:
           "### Prueba (una sola vez)", "", md(r["final_test"]), "",
           "### Intervalos de confianza 95 % (bootstrap por paciente)", "", md(r["final_ci"]), "",
           "### Primera visita de cada paciente", "", json.dumps(r["final_first_visit"]), "",
-          "### Semáforo en el umbral (elegido en entrenamiento)", "",
+          "### Nivel de alerta en el umbral (elegido en entrenamiento)", "",
           pd.DataFrame(r["final_at_threshold"]).T.round(3).to_markdown(), "",
           "### Comprobación de signos clínicos", "", md(r["sign_check"]) if r["sign_check"] else "—", "",
           "### Variables del modelo final", "",

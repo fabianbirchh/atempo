@@ -96,7 +96,7 @@ Ajustar una curva por paciente (lineal o por tramos) a la FVC y al ítem 3, y **
 | Discriminación | C-index; **AUC dependiente del tiempo** a 3, 6 y 12 meses |
 | **Calibración** | Gráfico de calibración **en cada horizonte** (3, 6, 12 meses), pendiente de calibración y Brier: si dice 30 %, ¿pasa ~30 % de las veces? |
 | Utilidad clínica | **Curva de decisión** (*decision curve analysis*): ¿mejor que "operar a todos" o "a nadie"? |
-| Umbral del semáforo | **Sensibilidad** (prioritaria), especificidad, VPP y VPN en el umbral elegido |
+| Umbral del nivel de alerta | **Sensibilidad** (prioritaria), especificidad, VPP y VPN en el umbral elegido |
 
 > **Por qué no *accuracy*:** es un pronóstico en el tiempo con censura, no una clasificación. La mayoría de visitas no tienen evento en 6 meses: un modelo que siempre dijera "no" sacaría buena *accuracy* y no serviría para nada. Y no es un **diagnóstico** (¿tiene la enfermedad?) sino un **pronóstico** (¿cuándo necesitará X?).
 | Equidad | Rendimiento por sexo, edad y tipo de inicio |

@@ -183,7 +183,7 @@ def get_patient_history(conn: sqlite3.Connection, patient_id: int) -> dict:
 
 
 def list_patients(conn: sqlite3.Connection) -> pd.DataFrame:
-    """Pacientes con su última visita y su último semáforo, para la pantalla 📋."""
+    """Pacientes con su última visita y su último nivel de alerta, para la pantalla 📋."""
     return pd.read_sql_query("""
         WITH last_visit AS (
             SELECT patient_id, MAX(visit_date) AS last_visit, COUNT(*) AS n_visits

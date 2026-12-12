@@ -31,7 +31,7 @@ Opciones del modelo: interactions · penalización 0.05 · pacientes de prueba: 
 
 ![Calibración](figures/final_calibracion_synthetic.png)
 
-## Semáforo: relación de daños (por defecto 4:1 → umbral 20%)
+## Nivel de alerta: relación de daños (por defecto 4:1 → umbral 20%)
 
 *Llegar tarde a la gastrostomía es N veces peor que plantearla antes de tiempo* → umbral = 1 / (1 + N).
 
@@ -59,7 +59,7 @@ Opciones del modelo: interactions · penalización 0.05 · pacientes de prueba: 
 
 ## Equidad: ¿funciona igual en todos? (#30)
 
-C-index, riesgo medio predicho frente a observado a 6 meses (Aalen-Johansen) y sensibilidad del semáforo por subgrupo. Si un subgrupo va claramente peor, se dice en la app (nivel de confianza).
+C-index, riesgo medio predicho frente a observado a 6 meses (Aalen-Johansen) y sensibilidad del nivel de alerta por subgrupo. Si un subgrupo va claramente peor, se dice en la app (nivel de confianza).
 
 | subgrupo       |   pacientes |   C_N |   predicho_N_6m |   observado_N_6m |   C_R |   predicho_R_6m |   observado_R_6m |   sensibilidad_N |
 |:---------------|------------:|------:|----------------:|-----------------:|------:|----------------:|-----------------:|-----------------:|

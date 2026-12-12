@@ -32,7 +32,7 @@ En cada visita:
    - el modelo **se recalibra** con los pacientes del propio hospital;
    - **se reentrena** cuando se conocen resultados nuevos, con **versiones** y una **puerta de calidad**: la versión nueva solo sustituye a la vigente si no empeora, y lo aprueba un humano.
 
-Lo evaluamos con **métricas clínicas, no *accuracy***: discriminación (C-index, AUC a 3/6/12 meses), **calibración** y **utilidad clínica** (curva de decisión), priorizando la **sensibilidad** en el semáforo.
+Lo evaluamos con **métricas clínicas, no *accuracy***: discriminación (C-index, AUC a 3/6/12 meses), **calibración** y **utilidad clínica** (curva de decisión), priorizando la **sensibilidad** en el nivel de alerta.
 
 ```
 📋 Pacientes ─► 🧑‍⚕️ Ficha: evolución + pronóstico + ventana segura + explicación
@@ -124,7 +124,7 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-pytest -q                          # 37 tests: eventos, sin fugas, probabilidades válidas, cono FVC, app, narrador
+pytest -q                          # 42 tests: eventos, sin fugas, probabilidades válidas, cono FVC, app, narrador
 python tools/train.py --tune       # entrena con datos sintéticos (~1 min) → models/v1 + reports/
 streamlit run app/app.py           # la app del médico (si no hay modelo, lo entrena sola)
 ```
@@ -148,7 +148,7 @@ La app sigue mostrando pacientes **sintéticos** de demo; el modelo que predice 
 | Modelos | `models.py` | **Cox por causa + LASSO** (riesgos competitivos N/R/muerte) · línea base ΔFS · **Lizio 2026 AF-PM** |
 | Evaluación | `evaluate.py` | C-index, AUC dependiente del tiempo, Brier IPCW e IPA, calibración (Aalen–Johansen), curva de decisión, sensibilidad/VPP/VPN en el umbral |
 | Versiones | `registry.py`, `retrain.py` | v1, v2… con métricas; recalibración, reentreno, **puerta de calidad**, promoción humana, vuelta atrás, deriva |
-| App | `db.py`, `predict.py`, `app/app.py` | Pacientes (SQLite), visitas, semáforo, ventana segura, máquina del tiempo, simulador "¿y si…?" |
+| App | `db.py`, `predict.py`, `app/app.py` | Pacientes (SQLite), visitas, nivel de alerta, ventana segura, máquina del tiempo, simulador "¿y si…?" |
 | Explicación | `explain.py`, `narrator.py` | Plantillas es/ca para médico, paciente y familia; Gemini u Ollama con control de cifras |
 
 ## Datos

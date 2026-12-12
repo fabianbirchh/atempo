@@ -166,7 +166,7 @@ def scaled_brier(df_test, p, event, horizon_months) -> float:
     return float(1 - brier_at_horizon(df_test, p, event, horizon_months) / b0) if b0 > 0 else float("nan")
 
 
-# ── Utilidad clínica y umbral del semáforo ────────────────────────────
+# ── Utilidad clínica y umbral del nivel de alerta ────────────────────────────
 def _split_risk(t, s, pp, thr, h):
     pos = pp >= thr
     frac = pos.mean()
