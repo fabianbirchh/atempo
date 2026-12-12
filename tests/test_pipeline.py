@@ -176,3 +176,9 @@ def test_templates_with_new_fields(tmp_path, fitted):
             assert text and narrator.numbers_match(text, pl), text
             if aud != "medico":
                 assert "%" not in text
+
+
+def test_interaction_goes_to_continuous_variable():
+    assert insights.base_variable("bulbar_onset__x__q3") == "q3"
+    assert insights.group_of("fvc_last__x__fvc_slope") == "fvc"
+    assert insights.group_of("fvc_last__rcs") == "fvc"

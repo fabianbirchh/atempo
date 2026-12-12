@@ -63,8 +63,9 @@ def base_variable(col: str) -> str:
     """Variable original de una columna del modelo (parte curva o interacción incluidas)."""
     if col.endswith("__rcs"):
         return col[:-5]
-    if "__x__" in col:
-        return col.split("__x__")[0]   # la interacción se cuenta en su primera variable
+    if "__x__" in col:   # la interacción se cuenta en su variable continua (no en la binaria)
+        parts = col.split("__x__")
+        return next((v for v in parts if v not in BINARY), parts[0])
     return col
 
 
@@ -254,7 +255,8 @@ def what_changed(model, prev: pd.DataFrame | None, now: pd.DataFrame, k: int = 3
             break
         var = _display_var(grp)
         before, after = (_num(a.get(var)), _num(b.get(var))) if var else (None, None)
-        if grp in TIME_ONLY or (before is None and "slope" in (var or "")):
+        if grp in TIME_ONLY or (before is None and "slope" in (var or "")) \
+                or (before is not None and after is not None and abs(after - before) < 1e-9):
             continue   # la pendiente solo «aparece» al tener 2 visitas: no es un cambio clínico
         if before is not None and after is not None:
             text = f"{_fmt(before)} → {_fmt(after)} ({_fmt_delta(after - before)})"
