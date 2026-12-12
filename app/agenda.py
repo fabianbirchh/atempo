@@ -22,7 +22,7 @@ import pandas as pd
 from pegasus import config, explain, narrator
 
 SLOTS = [f"{h:02d}:{m:02d}" for h in range(9, 14) for m in (0, 30)]
-SEED_VERSION = "3"
+SEED_VERSION = "4"   # 4: visitas de otros especialistas (nutrición, neumología, enfermería)
 PRIORITY = {"rojo": 0, "amarillo": 1, "gris": 2, "verde": 3}
 
 
@@ -86,6 +86,15 @@ def seed_demo(conn, patients: pd.DataFrame, today: date | None = None) -> None:
     for _, r in rest.iterrows():
         lo, hi = horizon.get(r["traffic_light"], (10, 40))
         book(r["patient_id"], days[min(rng.randint(lo, hi), len(days) - 1)], "Revisión")
+    # Unidad multidisciplinar: cada paciente tiene también visitas con otros especialistas (desde mañana).
+    # Con sonda: enfermería (cuidado de la sonda) y neumología; sin sonda: nutrición y neumología.
+    extra = {"rojo": (("Nutrición", 2, 10), ("Neumología", 5, 15)),
+             "amarillo": (("Nutrición", 4, 20), ("Neumología", 10, 30)),
+             "verde": (("Nutrición", 15, 45), ("Neumología", 25, 59)),
+             "gris": (("Enfermería", 3, 20), ("Neumología", 10, 40))}
+    for _, r in p.iterrows():
+        for kind, lo, hi in extra.get(r["traffic_light"], extra["verde"]):
+            book(r["patient_id"], days[min(rng.randint(lo, hi), len(days) - 1)], kind)
     conn.commit()
 
 

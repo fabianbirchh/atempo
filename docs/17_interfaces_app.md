@@ -5,9 +5,11 @@ La app tiene **dos interfaces**, que se eligen arriba en la barra lateral:
 | Interfaz | Para quién | Dónde está el código | Qué muestra |
 |---|---|---|---|
 | **Equipo clínico** | Neuróloga, enfermera gestora de casos, unidad | `app/app.py` (+ `app/ui.py`, `app/agenda.py`) | Menú arriba: Agenda (con «Tu unidad»), Pacientes (la ficha se abre al pulsar un paciente), Nueva visita |
-| **Paciente** | La persona y su familia, **en la consulta** (D1) | `app/vista_paciente.py` | Qué significa, cuándo hablarlo, qué es la gastrostomía, preguntas, qué observar, números solo si los pide (pictograma, D3), texto para la familia, hoja para casa |
+| **Paciente** | La persona y su familia, **en la consulta** (D1) | `app/vista_paciente.py` | Cuatro pestañas: **Tu situación** (mensaje con el color del estado, cuándo hablarlo, números solo si los pide con pictograma (D3), próxima cita con mini calendario y lista de visitas, a quién llamar y cuándo es del 112) · **La gastrostomía** (qué es y el proceso paso a paso; con sonda: **Tu sonda**, sus cuidados) · **Preparar la visita** (preguntas, «qué es importante para ti», cómo te sientes, notas propias, qué observar) · **Para la familia** (texto, recursos y hoja para casa en HTML imprimible). Botón **Escuchar** con la voz del navegador |
 
 Desde la ficha, el botón **«Vista del paciente»** abre la misma persona en la interfaz del paciente.
+
+La agenda de demo (`app/agenda.py`) incluye también visitas de **nutrición**, **neumología** y, con sonda, **enfermería**, que el paciente ve en su calendario. Los datos de contacto de la unidad son **ficticios** (`vista_paciente.CONTACT`) y los textos de urgencias y cuidados de la sonda están pendientes de revisión clínica.
 
 ## Recorrido de la consulta (basado en cómo trabaja una unidad de ELA)
 
