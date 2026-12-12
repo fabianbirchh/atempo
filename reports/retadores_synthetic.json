@@ -1,0 +1,358 @@
+{
+ "data": "synthetic",
+ "spec": "L",
+ "pen": 0.005,
+ "boot_models": 4,
+ "grid": {
+  "boosting": [
+   {
+    "learning_rate": 0.05,
+    "max_leaf_nodes": 15,
+    "max_iter": 60,
+    "l2_regularization": 1.0
+   },
+   {
+    "learning_rate": 0.05,
+    "max_leaf_nodes": 31,
+    "max_iter": 60,
+    "l2_regularization": 1.0
+   }
+  ],
+  "bosque": [
+   {
+    "n_estimators": 30,
+    "min_samples_leaf": 15,
+    "max_features": "sqrt"
+   },
+   {
+    "n_estimators": 30,
+    "min_samples_leaf": 50,
+    "max_features": 0.33
+   }
+  ]
+ },
+ "tuning": [
+  {
+   "kind": "boosting",
+   "i": 0,
+   "event": "N",
+   "c_val": 0.9530595183037461,
+   "seconds": 0.3489809036254883
+  },
+  {
+   "kind": "boosting",
+   "i": 0,
+   "event": "R",
+   "c_val": 0.9189800508171955,
+   "seconds": 0.4548039436340332
+  },
+  {
+   "kind": "boosting",
+   "i": 1,
+   "event": "N",
+   "c_val": 0.9511989042655378,
+   "seconds": 0.3440101146697998
+  },
+  {
+   "kind": "boosting",
+   "i": 1,
+   "event": "R",
+   "c_val": 0.9163876871308886,
+   "seconds": 0.42493271827697754
+  },
+  {
+   "kind": "bosque",
+   "i": 0,
+   "event": "N",
+   "c_val": 0.9585648724607777,
+   "seconds": 12.577095746994019
+  },
+  {
+   "kind": "bosque",
+   "i": 0,
+   "event": "R",
+   "c_val": 0.925409456118665,
+   "seconds": 8.018716812133789
+  },
+  {
+   "kind": "bosque",
+   "i": 1,
+   "event": "N",
+   "c_val": 0.9571489558504394,
+   "seconds": 20.476556062698364
+  },
+  {
+   "kind": "bosque",
+   "i": 1,
+   "event": "R",
+   "c_val": 0.9284739390193655,
+   "seconds": 11.479370355606079
+  }
+ ],
+ "chosen": [
+  {
+   "kind": "boosting",
+   "event": "N",
+   "params": {
+    "learning_rate": 0.05,
+    "max_leaf_nodes": 15,
+    "max_iter": 600,
+    "l2_regularization": 1.0
+   },
+   "seconds": 0.41797399520874023
+  },
+  {
+   "kind": "boosting",
+   "event": "R",
+   "params": {
+    "learning_rate": 0.05,
+    "max_leaf_nodes": 15,
+    "max_iter": 600,
+    "l2_regularization": 1.0
+   },
+   "seconds": 0.30665016174316406
+  },
+  {
+   "kind": "bosque",
+   "event": "N",
+   "params": {
+    "n_estimators": 200,
+    "min_samples_leaf": 15,
+    "max_features": "sqrt"
+   },
+   "seconds": 31.829428911209106
+  },
+  {
+   "kind": "bosque",
+   "event": "R",
+   "params": {
+    "n_estimators": 200,
+    "min_samples_leaf": 50,
+    "max_features": 0.33
+   },
+   "seconds": 34.33533573150635
+  }
+ ],
+ "test": [
+  {
+   "modelo": "Atempo (Cox por causa + LASSO)",
+   "C_N": 0.9725846311480849,
+   "IPA_N_6m": 0.6480343582593124,
+   "pendiente_calib_N": 1.62458133898892,
+   "C_R": 0.8841486902927581,
+   "IPA_R_6m": 0.148264835212364,
+   "pendiente_calib_R": 1.0342920508914357,
+   "explicable": "s\u00ed (HR por variable)"
+  },
+  {
+   "modelo": "Gradient boosting de supervivencia",
+   "C_N": 0.9681463568722908,
+   "IPA_N_6m": 0.6547371480986534,
+   "pendiente_calib_N": 0.8441585238453949,
+   "C_R": 0.9049271849854477,
+   "IPA_R_6m": 0.3969112976306799,
+   "pendiente_calib_R": 0.8438029835174838,
+   "explicable": "no (cientos de \u00e1rboles)"
+  },
+  {
+   "modelo": "Bosque aleatorio de supervivencia",
+   "C_N": 0.9670075891304751,
+   "IPA_N_6m": 0.6051675595169196,
+   "pendiente_calib_N": 1.435208961780047,
+   "C_R": 0.9144035695942475,
+   "IPA_R_6m": 0.45147845358788574,
+   "pendiente_calib_R": 1.4417774203430598,
+   "explicable": "no (cientos de \u00e1rboles)"
+  }
+ ],
+ "ci": [
+  {
+   "metrica": "cox_c_N",
+   "IC_inf": 0.9625770529774593,
+   "IC_sup": 0.9803314906848853
+  },
+  {
+   "metrica": "cox_ipa_N",
+   "IC_inf": 0.5774575685615319,
+   "IC_sup": 0.6975591712461584
+  },
+  {
+   "metrica": "cox_c_R",
+   "IC_inf": 0.8559863495684366,
+   "IC_sup": 0.9093002635239397
+  },
+  {
+   "metrica": "cox_ipa_R",
+   "IC_inf": -0.02252044428729432,
+   "IC_sup": 0.2909976422311243
+  },
+  {
+   "metrica": "boosting_c_N",
+   "IC_inf": 0.9520581808693138,
+   "IC_sup": 0.9771914261629261
+  },
+  {
+   "metrica": "boosting_ipa_N",
+   "IC_inf": 0.5787454033686733,
+   "IC_sup": 0.7373743103688265
+  },
+  {
+   "metrica": "boosting_c_R",
+   "IC_inf": 0.8739730338026177,
+   "IC_sup": 0.9295274827414545
+  },
+  {
+   "metrica": "boosting_ipa_R",
+   "IC_inf": 0.24664363787190904,
+   "IC_sup": 0.5017172274787205
+  },
+  {
+   "metrica": "bosque_c_N",
+   "IC_inf": 0.9515431123516535,
+   "IC_sup": 0.9765553036881172
+  },
+  {
+   "metrica": "bosque_ipa_N",
+   "IC_inf": 0.539318413840116,
+   "IC_sup": 0.6663086209360611
+  },
+  {
+   "metrica": "bosque_c_R",
+   "IC_inf": 0.8945802310366302,
+   "IC_sup": 0.9338897733474788
+  },
+  {
+   "metrica": "bosque_ipa_R",
+   "IC_inf": 0.3448243441154553,
+   "IC_sup": 0.5324454952248869
+  },
+  {
+   "metrica": "dif_boosting_c_N",
+   "IC_inf": -0.01191040923770533,
+   "IC_sup": 0.0006018795164836266
+  },
+  {
+   "metrica": "dif_boosting_ipa_N",
+   "IC_inf": -0.044832399653423255,
+   "IC_sup": 0.06647384410551894
+  },
+  {
+   "metrica": "dif_boosting_c_R",
+   "IC_inf": 0.0016909873057320808,
+   "IC_sup": 0.038950064548355395
+  },
+  {
+   "metrica": "dif_boosting_ipa_R",
+   "IC_inf": 0.1514766697452786,
+   "IC_sup": 0.40437314687850334
+  },
+  {
+   "metrica": "dif_bosque_c_N",
+   "IC_inf": -0.012552431149768756,
+   "IC_sup": -0.000860154179406174
+  },
+  {
+   "metrica": "dif_bosque_ipa_N",
+   "IC_inf": -0.06560393200360648,
+   "IC_sup": -0.017197888821806846
+  },
+  {
+   "metrica": "dif_bosque_c_R",
+   "IC_inf": 0.015547494755513725,
+   "IC_sup": 0.04530105935138318
+  },
+  {
+   "metrica": "dif_bosque_ipa_R",
+   "IC_inf": 0.21057959917677302,
+   "IC_sup": 0.4286819076979583
+  }
+ ],
+ "band_width_6m": {
+  "N": 0.01941548434368701,
+  "R": 0.04442471451109764
+ },
+ "selection_frequency": {
+  "N": {
+   "months_since_onset": 1.0,
+   "dfs": 1.0,
+   "bulbar": 1.0,
+   "slope_bulbar": 1.0,
+   "kings_regions": 1.0,
+   "bulbar_onset": 1.0,
+   "fine": 0.75,
+   "weight_slope": 0.75,
+   "weight_missing": 0.75,
+   "diag_delay_months": 0.75,
+   "slope_total": 0.75,
+   "dyspnea": 0.5,
+   "bmi": 0.5,
+   "weight_loss_pct": 0.5,
+   "fvc_slope": 0.5,
+   "male": 0.5,
+   "old_scale": 0.5,
+   "orthopnea": 0.5,
+   "riluzole": 0.5,
+   "age": 0.5,
+   "gross": 0.25,
+   "q3": 0.25,
+   "slope_resp12": 0.25,
+   "fvc_last": 0.25,
+   "fvc_missing": 0.25
+  },
+  "R": {
+   "age": 1.0,
+   "dfs": 1.0,
+   "male": 1.0,
+   "fvc_last": 1.0,
+   "orthopnea": 1.0,
+   "fvc_slope": 1.0,
+   "diag_delay_months": 1.0,
+   "riluzole": 1.0,
+   "fine": 0.75,
+   "dyspnea": 0.75,
+   "kings_regions": 0.75,
+   "slope_total": 0.5,
+   "bulbar_onset": 0.5,
+   "weight_missing": 0.5,
+   "slope_bulbar": 0.5,
+   "bmi": 0.5,
+   "weight_slope": 0.5,
+   "weight_loss_pct": 0.25,
+   "months_since_onset": 0.25,
+   "slope_resp12": 0.25,
+   "fvc_missing": 0.25,
+   "fvc_min": 0.25
+  }
+ },
+ "boosting_importance": {
+  "N": {
+   "bulbar": 0.3863,
+   "months_since_onset": 0.0032,
+   "dfs": 0.002,
+   "slope_bulbar": 0.0016,
+   "diag_delay_months": 0.0008,
+   "bmi": 0.0006,
+   "dyspnea": 0.0004,
+   "fvc_slope": 0.0003,
+   "weight_loss_pct": 0.0003,
+   "bulbar_onset": 0.0001,
+   "gross": 0.0001,
+   "q3": 0.0
+  },
+  "R": {
+   "fvc_last": 0.1784,
+   "fvc_min": 0.0436,
+   "dfs": 0.0123,
+   "dyspnea": 0.0053,
+   "months_since_onset": 0.0045,
+   "bmi": 0.0036,
+   "slope_total": 0.0013,
+   "orthopnea": 0.0009,
+   "slope_resp12": 0.0004,
+   "gross": 0.0003,
+   "q3": 0.0003,
+   "weight_slope": 0.0003
+  }
+ },
+ "seconds": 63
+}
