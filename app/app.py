@@ -132,12 +132,15 @@ IS_PATIENT = auth["role"] == "paciente"
 iface = "paciente" if IS_PATIENT else st.session_state.setdefault("iface", "clinico")
 if st.session_state.get("page") not in PAGES:
     st.session_state["page"] = "Pacientes"   # pantalla inicial
-st.session_state["nav"] = {"Ficha": "Pacientes", "Nuevo paciente": "Pacientes"}.get(st.session_state["page"],
-                                                                                 st.session_state["page"])
+_nav = {"Ficha": "Pacientes", "Nuevo paciente": "Pacientes"}.get(st.session_state["page"], st.session_state["page"])
+_modelo = st.query_params.get("vista") == "modelo"   # «Modelo» no está en el menú: no se marca nada
+st.session_state["nav"] = _nav if _nav in NAV and not _modelo else None
 
 
 def _on_nav():
     v = st.session_state.get("nav")
+    if "vista" in st.query_params:      # salir de «Modelo» al pulsar el menú
+        del st.query_params["vista"]
     if v:
         if st.session_state.get("page") != v:
             st.session_state["came_from"] = st.session_state.get("page")
