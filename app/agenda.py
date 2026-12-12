@@ -234,3 +234,18 @@ def month_events(conn, first: date, last: date, patients: pd.DataFrame, today: d
     if ev.empty:
         return ev.assign(alias=[], traffic_light=[])
     return ev.merge(patients[["patient_id", "alias", "traffic_light"]], on="patient_id", how="left")
+
+
+def book_next(conn, patient_id: int, day: date, kind: str = "Revisión") -> tuple[date, str] | None:
+    """Cita en el primer hueco libre a partir de `day` (días laborables, de 9:00 a 13:30)."""
+    ensure_table(conn)
+    d = day
+    for _ in range(30):
+        if d.weekday() < 5:
+            taken = {r[0] for r in conn.execute("SELECT time FROM appointments WHERE day=?", (d.isoformat(),))}
+            free = [s for s in SLOTS if s not in taken]
+            if free:
+                add(conn, patient_id, d, free[0], kind)
+                return d, free[0]
+        d += timedelta(days=1)
+    return None

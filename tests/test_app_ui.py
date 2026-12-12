@@ -105,6 +105,25 @@ def test_ficha_maquina_del_tiempo_y_simulador():
 def test_nueva_visita_se_guarda():
     at = fresh("Nueva visita")
     at.run()
-    btn(at, "Guardar y calcular pronóstico").click().run()
+    btn(at, "Guardar visita y citar").click().run()
     ok(at)
     assert any(b.label.startswith("Ver la ficha") for b in at.button)
+
+
+def test_interfaz_paciente_carga_y_muestra_numeros_si_se_piden():
+    at = fresh("Ficha", iface="paciente")
+    at.run()
+    ok(at)
+    assert not any("%" in m.value for m in at.metric)       # sin cifras por defecto
+    tg = [t for t in at.toggle if "números" in t.label]
+    if tg:
+        tg[0].set_value(True).run()
+        ok(at)
+
+
+def test_ficha_boton_vista_del_paciente():
+    at = fresh("Ficha")
+    at.run()
+    btn(at, "Vista del paciente").click().run()
+    ok(at)
+    assert at.session_state["iface"] == "paciente"

@@ -22,11 +22,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import agenda  # noqa: E402
 import ui  # noqa: E402
+import vista_paciente  # noqa: E402
 from pegasus import config, db, explain, features, narrator, predict, registry, retrain, viz  # noqa: E402
 
 # Streamlit no recarga los módulos importados: así los cambios de la interfaz se ven sin reiniciar
 import importlib  # noqa: E402
-for _m in (ui, agenda, viz):
+from pegasus import events as _events  # noqa: E402
+for _m in (config, _events, predict, ui, agenda, viz, vista_paciente):
     importlib.reload(_m)
 
 DPM = config.DAYS_PER_MONTH
@@ -79,6 +81,8 @@ model, metrics, meta = bundle
 
 if "nav_to" in st.session_state:
     st.session_state["page"] = st.session_state.pop("nav_to")
+if "iface_to" in st.session_state:
+    st.session_state["iface"] = st.session_state.pop("iface_to")
 
 # Enlaces del calendario: ?d=AAAA-MM-DD (elegir día) · ?pid=N (abrir ficha)
 _qp = st.query_params
@@ -95,11 +99,54 @@ if "pid" in _qp:
 
 # ── Barra lateral ─────────────────────────────────────────────────────
 ui.brand()
-page = st.sidebar.radio("Navegación", PAGES, key="page", label_visibility="collapsed",
-                        format_func=lambda x: f"{PAGE_ICON[x]}   {x}")
 patients = db.list_patients(conn)
 if "patient_id" not in st.session_state and len(patients):
     st.session_state["patient_id"] = int(patients["patient_id"].iloc[0])
+st.session_state.setdefault("iface", "clinico")
+iface = st.sidebar.segmented_control(
+    "Interfaz", ["clinico", "paciente"], key="iface", label_visibility="collapsed",
+    format_func=lambda x: {"clinico": "Equipo clínico", "paciente": "Paciente"}[x]) or "clinico"
+
+# ── Interfaz del PACIENTE (se enseña en la consulta) ──────────────────
+if iface == "paciente":
+    st.sidebar.markdown("<div class='pg-note' style='margin-top:14px'>Vista para enseñar o entregar al paciente "
+                        "y a su familia en la consulta: lenguaje claro y sin cifras por defecto.</div>",
+                        unsafe_allow_html=True)
+    opts = patients.set_index("patient_id")["alias"].to_dict()
+    if not opts:
+        st.info("No hay pacientes todavía.")
+        st.stop()
+    h1, h2, h3 = st.columns([3, 1.4, 1.3])
+    ids = list(opts)
+    cur = st.session_state.get("patient_id")
+    pid_p = h2.selectbox("Paciente", ids, index=ids.index(cur) if cur in ids else 0, format_func=lambda i: opts[i])
+    st.session_state["patient_id"] = int(pid_p)
+    lang_p = h3.segmented_control("Idioma", config.LANGUAGES, default="es", key="pm_lang",
+                                  format_func=lambda x: {"es": "Castellano", "ca": "Català"}[x]) or "es"
+    hist_p = db.get_patient_history(conn, pid_p)
+    frames_p = db.history_to_frames(hist_p)
+    with h1:
+        ui.page_header(vista_paciente.TXT[lang_p]["kicker"], hist_p["patient"]["alias"])
+    if frames_p["alsfrs"].empty:
+        st.info("Este paciente aún no tiene visitas.")
+        st.stop()
+    res_p = predict.predict_from_frames(model, metrics, frames_p, None, config.SAFE_WINDOW_R_RISK)
+    res_p["model"] = {"version": meta["version"], "c_index_N": metrics["models"]["main"]["N"]["c_index"]}
+
+    def _narrate(audience, lang):
+        key = ("narr", int(pid_p), len(frames_p["dates"]) - 1, audience, lang, meta["version"])
+        if key not in st.session_state:
+            with st.spinner("Preparando…"):
+                st.session_state[key] = narrator.narrate(explain.build_payload(hist_p["patient"], res_p, audience, lang))
+        return st.session_state[key][0]
+
+    vista_paciente.render(pt=hist_p["patient"], res=res_p, lang=lang_p, narrate=_narrate)
+    st.stop()
+
+# ── Interfaz del EQUIPO CLÍNICO ───────────────────────────────────────
+st.sidebar.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
+page = st.sidebar.radio("Navegación", PAGES, key="page", label_visibility="collapsed",
+                        format_func=lambda x: f"{PAGE_ICON[x]}   {x}")
 st.sidebar.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
 st.sidebar.markdown(
     f"<div class='pg-side-card'><b style='color:#0F172A'>Modelo {meta['version']}</b> · {metrics.get('data_source')}<br>"
@@ -463,7 +510,6 @@ elif page == "Ficha":
     top1, top2 = st.columns([3, 2])
     with top2:
         pid = patient_selector()
-        patient_mode = False  # la vista del paciente se hará más adelante
     hist = db.get_patient_history(conn, pid)
     pt = hist["patient"]
     frames = db.history_to_frames(hist)
@@ -471,7 +517,7 @@ elif page == "Ficha":
         sexo = "Mujer" if pt["sex"] == "F" else "Hombre"
         ui.page_header("Ficha del paciente", pt["alias"],
                        f"{sexo} · inicio {pt['onset_site'] or '—'} · {'con' if pt['riluzole'] else 'sin'} riluzol")
-    a1, a2, a3, _sp = st.columns([1, 1.4, 1.4, 3])
+    a1, a2, a3, a4, _sp = st.columns([1, 1.4, 1.4, 1.5, 1.6])
     if a1.button("←  Pacientes", width="stretch"):
         go("Pacientes")
     if a2.button("＋  Nueva visita", type="primary", width="stretch"):
@@ -496,6 +542,9 @@ elif page == "Ficha":
 
     if a3.button("Registrar evento", width="stretch", help="Gastrostomía colocada, inicio de VNI…"):
         outcome_dialog()
+    if a4.button("Vista del paciente", width="stretch", help="Lo mismo en lenguaje claro, para enseñárselo"):
+        st.session_state["iface_to"] = "paciente"
+        st.rerun()
     if frames["alsfrs"].empty:
         st.info("Este paciente aún no tiene visitas.")
         if st.button("Añadir la primera visita", type="primary"):
@@ -504,7 +553,7 @@ elif page == "Ficha":
 
     dates = frames["dates"]
     idx = len(dates) - 1
-    if len(dates) > 1 and not patient_mode:
+    if len(dates) > 1:
         idx = st.select_slider("Máquina del tiempo · ver el pronóstico tal como salió en la visita",
                                options=list(range(len(dates))), value=len(dates) - 1,
                                format_func=lambda i: f"Visita {i + 1} · {dates[i]}")
@@ -516,35 +565,15 @@ elif page == "Ficha":
     a = frames["alsfrs"]
     light = pr["traffic_light"]
 
-    if patient_mode:
-        lang = st.segmented_control("Idioma", config.LANGUAGES, default="es", key="pm_lang",
-                                    format_func=lambda x: {"es": "Castellano", "ca": "Català"}[x]) or "es"
-        payload = explain.build_payload(pt, res, "paciente", lang)
-        key = ("narr", pid, idx, "paciente", lang, meta["version"])
-        if key not in st.session_state:
-            with st.spinner("Preparando…"):
-                st.session_state[key] = narrator.narrate(payload)
-        text, _used = st.session_state[key]
-        body = "<br><br>".join(ui.esc(x) for x in text.split("\n\n") if x.strip())
-        ui.patient_card(light, ui.PATIENT_TITLE[lang][light], body)
-        st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
-        if light != "gris":
-            with st.container(border=True):
-                st.markdown("### " + ("¿Cuándo conviene hablarlo?" if lang == "es" else "Quan convé parlar-ne?"))
-                ui.patient_steps(light, lang)
-        st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
-        with st.container(border=True):
-            st.markdown("### " + ("Preguntas para tu próxima visita" if lang == "es" else "Preguntes per a la propera visita"))
-            st.markdown(ui.questions(lang), unsafe_allow_html=True)
-        st.stop()
-
     if not is_last:
         st.info(f"Estás viendo la visita {idx + 1} de {len(dates)}. En «Evolución», lo que queda a la derecha "
                 "de la línea «hoy» es lo que pasó después: compáralo con lo que predecía el modelo.")
 
     # Hero: estado + frase clave + datos del paciente
     tot = a["total48"].iloc[idx]
+    delay = ui.months_between(pt.get("onset_date"), pt.get("diagnosis_date")) if pt.get("diagnosis_date") else None
     chips = [f"{f['age']:.0f} años" if pd.notna(f["age"]) else "edad —",
+             f"retraso diagnóstico {delay:.0f} meses" if delay is not None and delay >= 0 else "",
              f"ALSFRS-R {tot:.0f}/48" + ("" if idx == 0 else f" ({tot - a['total48'].iloc[idx - 1]:+.0f})"),
              f"{f['months_since_onset']:.0f} meses de evolución" if pd.notna(f["months_since_onset"]) else "",
              f"ΔFS {f['dfs']:.2f} puntos/mes" if pd.notna(f["dfs"]) else "",
@@ -579,7 +608,12 @@ elif page == "Ficha":
         if changes is None:
             changes = ui.changes_fallback(frames, idx)
         dq = res.get("data_quality") or ui.quality_fallback(frames, idx)
-        r1, r2 = st.columns([1.5, 1], gap="medium")
+        r1, r2, r3 = st.columns([1.45, 1, 1], gap="medium")
+        with r3:
+            fv_now = ui._nearest(frames["fvc"], "fvc_pct", a["day"].iloc[idx])
+            with st.container(border=True):
+                st.markdown("### Riesgo de la gastrostomía hoy")
+                st.markdown(ui.fvc_risk_card(fv_now[0] if fv_now else None), unsafe_allow_html=True)
         with r1:
             with st.container(border=True):
                 st.markdown("### Qué ha cambiado desde la última visita")
@@ -711,47 +745,81 @@ elif page == "Ficha":
 
 # ── Nueva visita ───────────────────────────────────────────────────
 elif page == "Nueva visita":
-    ui.page_header("Consulta", "Nueva visita", "Registra la ALSFRS-R, la FVC y el peso: el pronóstico se recalcula al guardar.")
-    pid = patient_selector()
+    DECISIONS = {"no_planteada": "No planteada todavía", "planteada": "Planteada (en conversación)",
+                 "aceptada": "Aceptada · pendiente de fecha", "pospuesta": "Pospuesta", "rechazada": "Rechazada por la persona",
+                 "realizada": "Gastrostomía realizada"}
+    REFERRALS = ["Nutrición", "Neumología", "Digestivo / endoscopia", "Logopedia", "Fisioterapia respiratoria",
+                 "Trabajo social", "Psicología", "Cuidados paliativos"]
+    h1, h2 = st.columns([3, 1.3])
+    with h2:
+        st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
+        pid = patient_selector()
     hist = db.get_patient_history(conn, pid)
+    pt = hist["patient"]
     v = hist["visits"]
     last = v.iloc[-1] if len(v) else None
+    with h1:
+        ui.page_header("Consulta de la unidad", f"Nueva visita · {pt['alias']}",
+                       (f"Precargada con la última visita ({last['visit_date']}): cambia solo lo que haya cambiado."
+                        if last is not None else "Primera visita del paciente."))
     dflt = lambda k, d=4: int(last[k]) if last is not None and pd.notna(last[k]) else d  # noqa: E731
-    if last is not None:
-        st.caption(f"Valores precargados de la última visita ({last['visit_date']}). Cambia lo que haya cambiado.")
+
+    def section(n, title, sub=None):
+        st.markdown(f"<div style='display:flex;align-items:center;gap:10px;margin-bottom:4px'>"
+                    f"<span style='width:26px;height:26px;border-radius:8px;background:#EEF2FF;color:#4F46E5;"
+                    f"font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85rem'>{n}</span>"
+                    f"<span style='font-weight:700;font-size:1.05rem;color:#0F172A'>{title}</span></div>"
+                    + (f"<div class='pg-note' style='margin:0 0 10px 36px'>{sub}</div>" if sub else ""),
+                    unsafe_allow_html=True)
 
     peg = st.toggle("Ya lleva gastrostomía (se puntúa el ítem 5b en lugar del 5a)",
                     value=bool(last is not None and pd.notna(last["q5b"])))
-    with st.form("nueva_visita"):
-        vdate = st.date_input("Fecha de la visita", value=date.today())
-        st.subheader("ALSFRS-R")
-        g = st.columns(4)
-        sel = lambda col, label, k: col.select_slider(label, options=[0, 1, 2, 3, 4], value=dflt(k))  # noqa: E731
-        g[0].markdown("**Bulbar**")
-        q1 = sel(g[0], "1 · Habla", "q1")
-        q2 = sel(g[0], "2 · Salivación", "q2")
-        q3 = sel(g[0], "3 · Deglución", "q3")
-        g[1].markdown("**Motor fino**")
-        q4 = sel(g[1], "4 · Escritura", "q4")
-        q5 = sel(g[1], "5b · Manejo de utensilios (con PEG)" if peg else "5a · Cortar comida",
-                 "q5b" if peg and last is not None and pd.notna(last["q5b"]) else "q5a")
-        q6 = sel(g[1], "6 · Vestido e higiene", "q6")
-        g[2].markdown("**Motor grueso**")
-        q7 = sel(g[2], "7 · Girarse en la cama", "q7")
-        q8 = sel(g[2], "8 · Caminar", "q8")
-        q9 = sel(g[2], "9 · Subir escaleras", "q9")
-        g[3].markdown("**Respiratorio**")
-        r1 = sel(g[3], "10 · Disnea", "r1_dyspnea")
-        r2 = sel(g[3], "11 · Ortopnea", "r2_orthopnea")
-        r3 = sel(g[3], "12 · Insuficiencia respiratoria", "r3_resp_insufficiency")
-        st.subheader("Respiración y nutrición")
-        n1, n2 = st.columns(2)
-        fvc = n1.number_input("FVC (% del teórico)", 0.0, 150.0,
-                              float(last["fvc_pct"]) if last is not None and pd.notna(last["fvc_pct"]) else 80.0, 1.0)
-        wkg = n2.number_input("Peso (kg)", 20.0, 200.0,
-                              float(last["weight_kg"]) if last is not None and pd.notna(last["weight_kg"]) else 70.0, 0.1)
-        notes = st.text_input("Notas (opcional, sin datos identificativos)")
-        submitted = st.form_submit_button("Guardar y calcular pronóstico", type="primary")
+    with st.form("nueva_visita", border=False):
+        with st.container(border=True):
+            section(1, "Escala funcional ALSFRS-R", "0 = sin función · 4 = normal")
+            vdate = st.date_input("Fecha de la visita", value=date.today())
+            g = st.columns(4, gap="medium")
+            sel = lambda col, label, k: col.select_slider(label, options=[0, 1, 2, 3, 4], value=dflt(k))  # noqa: E731
+            g[0].markdown("**Bulbar**")
+            q1 = sel(g[0], "1 · Habla", "q1")
+            q2 = sel(g[0], "2 · Salivación", "q2")
+            q3 = sel(g[0], "3 · Deglución", "q3")
+            g[1].markdown("**Motor fino**")
+            q4 = sel(g[1], "4 · Escritura", "q4")
+            q5 = sel(g[1], "5b · Manejo de utensilios (con PEG)" if peg else "5a · Cortar comida",
+                     "q5b" if peg and last is not None and pd.notna(last["q5b"]) else "q5a")
+            q6 = sel(g[1], "6 · Vestido e higiene", "q6")
+            g[2].markdown("**Motor grueso**")
+            q7 = sel(g[2], "7 · Girarse en la cama", "q7")
+            q8 = sel(g[2], "8 · Caminar", "q8")
+            q9 = sel(g[2], "9 · Subir escaleras", "q9")
+            g[3].markdown("**Respiratorio**")
+            r1 = sel(g[3], "10 · Disnea", "r1_dyspnea")
+            r2 = sel(g[3], "11 · Ortopnea", "r2_orthopnea")
+            r3 = sel(g[3], "12 · Insuficiencia respiratoria", "r3_resp_insufficiency")
+        st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
+        c2, c3 = st.columns(2, gap="medium")
+        with c2:
+            with st.container(border=True):
+                section(2, "Función respiratoria", "Por debajo del 50 %, criterio de VNI y más riesgo para la gastrostomía")
+                fvc = st.number_input("FVC (% del teórico)", 0.0, 150.0,
+                                      float(last["fvc_pct"]) if last is not None and pd.notna(last["fvc_pct"]) else 80.0, 1.0)
+        with c3:
+            with st.container(border=True):
+                section(3, "Nutrición", "Se calculan el IMC y el cambio de peso al guardar")
+                wkg = st.number_input("Peso (kg)", 20.0, 200.0,
+                                      float(last["weight_kg"]) if last is not None and pd.notna(last["weight_kg"]) else 70.0, 0.1)
+        st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
+        with st.container(border=True):
+            section(4, "Plan", "Decisión compartida, derivaciones y próxima revisión")
+            p1, p2c, p3 = st.columns([1.2, 1.4, 1.2], gap="medium")
+            decision = p1.selectbox("Gastrostomía", list(DECISIONS), format_func=lambda k: DECISIONS[k])
+            referrals = p2c.multiselect("Derivar a", REFERRALS)
+            review = p3.selectbox("Próxima revisión", ["auto", 4, 6, 8, 12],
+                                  format_func=lambda x: "La que recomiende PEGasus" if x == "auto" else f"En {x} semanas")
+            book = st.checkbox("Crear la cita en la agenda", value=True)
+            notes = st.text_input("Notas (opcional, sin datos identificativos)")
+        submitted = st.form_submit_button("Guardar visita y citar", type="primary")
 
     if submitted:
         warn = []
@@ -762,34 +830,58 @@ elif page == "Nueva visita":
         if q3 <= config.N_SWALLOW_MAX:
             warn.append("Ítem 3 ≤ 1: ya necesita sonda para alimentarse.")
         before = None if hist["predictions"].empty else hist["predictions"].iloc[-1]
+        extra = []
+        if decision != "no_planteada":
+            extra.append(f"[Gastrostomía: {DECISIONS[decision]}]")
+        if referrals:
+            extra.append(f"[Derivar a: {', '.join(referrals)}]")
+        full_notes = " ".join([notes] + extra).strip() or None
         try:
             vid = db.add_visit(conn, pid, visit_date=vdate, q1=q1, q2=q2, q3=q3, q4=q4,
                                q5a=None if peg else q5, q5b=q5 if peg else None, q6=q6, q7=q7, q8=q8, q9=q9,
                                r1_dyspnea=r1, r2_orthopnea=r2, r3_resp_insufficiency=r3,
-                               fvc_pct=fvc, weight_kg=wkg, notes=notes or None)
+                               fvc_pct=fvc, weight_kg=wkg, notes=full_notes)
         except ValueError as e:
             st.error(str(e))
             st.stop()
-        for w in warn:
-            st.warning(w)
+        if decision != "no_planteada" and hasattr(db, "add_decision"):   # tabla de decisiones de Guillem (#25)
+            try:
+                db.add_decision(conn, pid, decision, vdate, notes or None)
+            except Exception:  # noqa: BLE001
+                pass
         out = predict.predict_patient(conn, pid, model_bundle=bundle, safe_risk=safe_risk)
         p2 = out["prediction"]
-        st.success("Visita guardada y pronóstico recalculado con toda la historia del paciente.")
-        c = st.columns(3)
-        if before is not None:
-            c[0].metric("Semáforo", ui.LIGHT_LABEL[p2['traffic_light']],
-                        f"antes: {before['traffic_light']}", delta_color="off")
-            c[1].metric("Sonda a 6 m", f"{100 * p2['p_n_6m']:.0f} %", f"{100 * (p2['p_n_6m'] - before['p_n_6m']):+.0f} pp",
-                        delta_color="inverse")
-            c[2].metric("VNI a 6 m", f"{100 * p2['p_r_6m']:.0f} %", f"{100 * (p2['p_r_6m'] - before['p_r_6m']):+.0f} pp",
-                        delta_color="inverse")
-        else:
-            c[0].metric("Semáforo", ui.LIGHT_LABEL[p2['traffic_light']])
-            c[1].metric("Sonda a 6 m", f"{100 * p2['p_n_6m']:.0f} %")
-            c[2].metric("VNI a 6 m", f"{100 * p2['p_r_6m']:.0f} %")
-        st.info(p2["message"])
+        weeks = ui.next_review_weeks(p2["traffic_light"], p2.get("safe_window_months")) if review == "auto" else int(review)
+        booked = agenda.book_next(conn, pid, vdate + timedelta(weeks=weeks), "Revisión") if book else None
+
+        st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
+        ui.hero(p2["traffic_light"], p2["message"], [f"Visita del {vdate.day} de {MESES[vdate.month - 1]} guardada",
+                                                     "pronóstico recalculado con toda la historia"])
+        for w in warn:
+            st.warning(w)
+        st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+        h_cm = pt.get("height_cm")
+        bmi = wkg / (h_cm / 100) ** 2 if h_cm else None
+        w0 = v["weight_kg"].dropna().iloc[0] if len(v) and v["weight_kg"].notna().any() else None
+        wchg = 100 * (wkg - w0) / w0 if w0 else None
+        d6 = None if before is None else f"{100 * (p2['p_n_6m'] - before['p_n_6m']):+.0f} pp"
+        r6 = None if before is None else f"{100 * (p2['p_r_6m'] - before['p_r_6m']):+.0f} pp"
+        nxt_txt = (f"{booked[0].day} de {MESES[booked[0].month - 1]} · {booked[1]}" if booked
+                   else f"en {weeks} semanas")
+        ui.kpi_row([
+            ui.kpi("Necesitar sonda · 6 meses", f"{100 * p2['p_n_6m']:.0f}%", d6, color=ui.C_N),
+            ui.kpi("Criterios de VNI · 6 meses", f"{100 * p2['p_r_6m']:.0f}%", r6, color=ui.C_R),
+            ui.kpi("IMC", f"{bmi:.1f}" if bmi else "—",
+                   (f"peso {wchg:+.1f} % desde la 1.ª visita" if wchg is not None else "sin peso previo")
+                   + (" · < 18,5: criterio de guía" if bmi and bmi < 18.5 else "")),
+            ui.kpi("Próxima revisión", f"{weeks} semanas", nxt_txt + (" · en la agenda" if booked else "")),
+        ])
         st.session_state["patient_id"] = pid
-        st.button("Ver la ficha →", on_click=lambda: st.session_state.update(nav_to="Ficha"))
+        st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+        b1, b2, _ = st.columns([1, 1, 3])
+        b1.button("Ver la ficha →", type="primary", on_click=lambda: st.session_state.update(nav_to="Ficha"))
+        if booked:
+            b2.button("Ver en la agenda", on_click=lambda: st.session_state.update(nav_to="Agenda", agenda_day=booked[0]))
 
 # ── Nuevo paciente ─────────────────────────────────────────────────
 elif page == "Nuevo paciente":

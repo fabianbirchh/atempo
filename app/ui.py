@@ -259,8 +259,7 @@ def patient_card(light, title: str, text_html: str) -> None:
     st.markdown(
         f'<div style="background:linear-gradient(180deg,#FFFFFF 0%,#FBFAFF 100%);border:1px solid #E8EBF0;'
         f'border-radius:24px;padding:30px 32px;box-shadow:0 8px 30px rgba(15,23,42,.06)">'
-        f'<div style="display:flex;align-items:center;gap:10px">{dot(light, 12)}'
-        f'<span style="color:{c};font-weight:600;font-size:.85rem">{esc(LIGHT_LABEL.get(light, ""))}</span></div>'
+        f'<div style="display:flex;align-items:center;gap:10px">{dot(light, 12)}</div>'
         f'<div style="font-size:1.7rem;font-weight:800;letter-spacing:-0.025em;color:#0F172A;margin:12px 0 14px;'
         f'line-height:1.2">{esc(title)}</div>'
         f'<div style="font-size:1.08rem;line-height:1.65;color:#334155">{text_html}</div></div>',
@@ -456,3 +455,35 @@ def factor_rich(f: dict, fallback_text: str) -> str:
            f'color:{"#4F46E5" if up else "#64748B"}">{"↑ aumenta" if up else "↓ reduce"}</span>')
     return (f'<div class="pg-factor"><div><div>{esc(fallback_text)}</div>{sub}</div>'
             f'<div style="display:flex;gap:10px;align-items:center">{bar}{tag}</div></div>')
+
+
+def months_between(d0, d1):
+    try:
+        import pandas as _pd
+        return (_pd.to_datetime(d1) - _pd.to_datetime(d0)).days / 30.44
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def peg_risk_by_fvc(fvc) -> tuple[str, str, str]:
+    """Riesgo del procedimiento según la FVC actual (algoritmo de nutrición de las guías AAN):
+    > 50 % bajo · 30-50 % moderado (valoración de anestesia, endoscopista con experiencia) · < 30 % alto."""
+    if fvc is None or fvc != fvc:
+        return "—", "Sin FVC reciente", "#94A3B8"
+    if fvc > 50:
+        return "Bajo", "FVC > 50 %: buen momento para hacerla por endoscopia", "#CBD5E1"
+    if fvc >= 30:
+        return "Moderado", "FVC 30-50 %: valoración de anestesia y endoscopista con experiencia", "#A5B4FC"
+    return "Alto", "FVC < 30 %: considerar soporte respiratorio durante el procedimiento o la vía radiológica", "#4F46E5"
+
+
+def fvc_risk_card(fvc) -> str:
+    level, text, color = peg_risk_by_fvc(fvc)
+    scale = "".join(
+        f'<div style="flex:1;height:8px;border-radius:4px;background:{c if lv == level else "#EEF1F5"}"></div>'
+        for lv, c in [("Bajo", "#CBD5E1"), ("Moderado", "#A5B4FC"), ("Alto", "#4F46E5")])
+    val = "—" if fvc is None or fvc != fvc else f"{fvc:.0f} %"
+    return (f'<div class="pg-kpi-value" style="font-size:1.8rem">{esc(level)}</div>'
+            f'<div class="pg-kpi-sub" style="margin-bottom:10px">FVC actual {esc(val)}</div>'
+            f'<div style="display:flex;gap:4px;margin-bottom:10px">{scale}</div>'
+            f'<div class="pg-note">{esc(text)}</div>')
