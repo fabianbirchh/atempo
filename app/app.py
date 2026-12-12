@@ -159,8 +159,17 @@ with st.container(key="topbar"):
     if iface == "clinico":
         tb[1].segmented_control("Menú", NAV, key="nav", on_change=_on_nav, label_visibility="collapsed")
     safe_risk, harm_ratio = config.SAFE_WINDOW_R_RISK, HARM_DEFAULT   # supuestos clínicos por defecto
-    with tb[2].popover(auth["user"].capitalize()):
-        acceso.user_menu(auth)
+    with tb[2].container(horizontal=True, horizontal_alignment="right", vertical_alignment="center",
+                         gap="small", key="tb_right"):
+        if iface == "clinico":         # «Modelo»: métricas, umbrales y cómo aprende (para el equipo)
+            if st.button("Modelo", icon=":material/insights:", type="tertiary",
+                         key="tb_modelo_on" if _modelo else "tb_modelo",
+                         help="Cómo funciona el modelo, sus métricas y cómo aprende con este hospital"):
+                st.query_params["vista"] = "modelo"
+                st.rerun()
+            st.markdown("<span class='tb-sep'></span>", unsafe_allow_html=True)
+        with st.popover(auth["user"].capitalize()):
+            acceso.user_menu(auth)
 
 page = st.session_state["page"]
 if st.query_params.get("vista") == "modelo":   # solo para el equipo: métricas y versiones (no está en el menú)

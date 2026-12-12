@@ -276,6 +276,19 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"],
 .st-key-topbar [data-testid="stPopover"] button:hover { opacity:1; }
 .st-key-topbar [data-testid="stPopover"] button p { font-size:.86rem; }
 .st-key-topbar [data-testid="stColumn"]:last-child [data-testid="stVerticalBlock"] { align-items:flex-end; }
+/* derecha de la barra: «Modelo» · usuario */
+.st-key-tb_right { gap:4px !important; flex-wrap:nowrap !important; }
+.st-key-tb_right [data-testid="stElementContainer"] { width:auto !important; }
+.st-key-tb_modelo button, .st-key-tb_modelo_on button { border:none !important; background:transparent !important;
+  box-shadow:none !important; color:#1D1D1F !important; min-height:0 !important; padding:5px 12px 5px 10px !important;
+  border-radius:999px !important; opacity:.8; gap:6px; transition:background .15s ease, opacity .15s ease; }
+.st-key-tb_modelo button:hover { opacity:1; background:#EEF1F5 !important; }
+.st-key-tb_modelo button p, .st-key-tb_modelo_on button p { font-size:.86rem; font-weight:500; }
+.st-key-tb_modelo button [data-testid="stIconMaterial"], .st-key-tb_modelo_on button [data-testid="stIconMaterial"] {
+  font-size:17px !important; }
+.st-key-tb_modelo_on button { opacity:1; color:#A6322D !important; background:#FBEFEE !important; }
+.st-key-tb_modelo_on button p { font-weight:600; }
+.st-key-topbar .tb-sep { display:block; width:1px; height:18px; background:#E2E8F0; margin:0 4px; }
 </style>
 """
 
