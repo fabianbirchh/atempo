@@ -27,5 +27,5 @@ cd "$WORK"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONUNBUFFERED=1
 echo "▶ Modelo definitivo · $(hostname) · $(date)"
 "$BASE/.venv/bin/python" tools/experiments.py --data raw --jobs $((SLURM_CPUS_PER_TASK - 4)) 2>&1 \
-  | grep -v "Parallel(n_jobs\|Done .* tasks"
+  | grep --line-buffered -v "Parallel(n_jobs\|Done .* tasks"
 echo "✔ $(date)"
