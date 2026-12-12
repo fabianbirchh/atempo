@@ -11,7 +11,7 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
-from . import config, db, features, registry
+from . import config, db, features, insights, registry
 from .models import GRID_DAYS
 
 DPM = config.DAYS_PER_MONTH
@@ -86,6 +86,7 @@ def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = N
     feats = features.patient_features(a[a["day"] <= t], frames["fvc"][frames["fvc"]["day"] <= t],
                                       frames["weight"][frames["weight"]["day"] <= t], frames["patient"])
     row = feats.iloc[[-1]].reset_index(drop=True)
+    prev = feats.iloc[[-2]].reset_index(drop=True) if len(feats) > 1 else None
 
     recal = getattr(model, "recal_", {}) or {}
     curves = model.curves(row)
@@ -111,10 +112,13 @@ def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = N
               "message_key": _message_key(light, p_rf, has_r)})
     from .explain import MESSAGES
     p["message"] = MESSAGES["es"][p["message_key"]]
+    p.update(insights.r_first_info(model, row, p))                       # #21
     return {
         "prediction": p,
         "curves": {"months": MONTHS, "N": cif_n, "R": cif_r},
-        "top_factors": {"N": model.top_factors(row, 3, "N"), "R": model.top_factors(row, 3, "R")},
+        "top_factors": {ev: insights.clinical_factors(model, row, ev, 3) for ev in ("N", "R")},  # #22
+        "changes": insights.what_changed(model, prev, row),                # #23
+        "data_quality": insights.data_quality(model, row, metrics),        # #24
         "features": row.iloc[0].to_dict(),
         "visit_index": upto,
     }

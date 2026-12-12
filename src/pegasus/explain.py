@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from . import insights
+
 LIGHT_TEXT = {
     "es": {"rojo": "rojo", "amarillo": "amarillo", "verde": "verde", "gris": "no aplica"},
     "ca": {"rojo": "vermell", "amarillo": "groc", "verde": "verd", "gris": "no aplica"},
@@ -53,7 +55,14 @@ def factor_text(tf: dict, lang: str = "es") -> str:
         return BINARY_LABELS[tf["variable"]][int(round(v))][lang]
     if v is None:
         return tf["label"]
-    return f"{tf['label']} = {v:.0f}" if abs(v) >= 10 or float(v).is_integer() else f"{tf['label']} = {v:.1f}"
+    txt = f"{tf['label']} = {insights._fmt(v)}"
+    if tf.get("reference_text"):
+        ref = tf["reference_text"]
+        if lang == "ca":
+            ref = ref.replace("lo típico", "el típic").replace("a los", "als").replace(
+                "a partir de", "a partir de").replace("meses de evolución", "mesos d'evolució")
+        txt += f" ({ref})"
+    return txt
 
 
 def _pct(x) -> int:
@@ -72,6 +81,9 @@ def build_payload(patient: dict, result: dict, audience: str, language: str = "e
     """
     p = result["prediction"]
     f = result.get("features", {})
+    dq = result.get("data_quality") or {}
+    p_any = p.get("p_n_or_r_12m", 1.0)
+    show_rf = p.get("show_r_first", True)
     factors = []
     for ev in ["N", "R"]:
         for tf in result.get("top_factors", {}).get(ev, [])[:3]:
@@ -95,6 +107,8 @@ def build_payload(patient: dict, result: dict, audience: str, language: str = "e
             "p_r_6m_pct": _pct(p["p_r_6m"]),
             "p_r_12m_pct": _pct(p["p_r_12m"]),
             "p_r_before_n_pct": _pct(p["p_r_before_n"]),
+            "show_r_first": bool(show_rf),
+            "r_first_text": insights.r_first_text(p["p_r_before_n"], p_any, language),
             "safe_window_months": _months(p["safe_window_months"]),
             "traffic_light": p["traffic_light"],
             "already_tube": bool(p.get("has_n")),
@@ -102,6 +116,15 @@ def build_payload(patient: dict, result: dict, audience: str, language: str = "e
             "clinical_message": MESSAGES[language].get(p.get("message_key"), p.get("message")),
         },
         "top_factors": factors,
+        "changes": [{"factor": c["label"], "cambio": c["delta_text"],
+                     "evento": ("nutrición" if c["event"] == "N" else "respiración") if language == "es"
+                     else ("nutrició" if c["event"] == "N" else "respiració"),
+                     "efecto": ("aumenta" if c["direction"] == "+" else "reduce") if language == "es"
+                     else ("augmenta" if c["direction"] == "+" else "redueix")}
+                    for c in result.get("changes", [])[:3]],
+        "data_quality": {"confidence": dq.get("confidence", "alta"),
+                         "missing": [m["text"] for m in dq.get("missing", [])],
+                         "reasons": dq.get("reasons", [])},
         "model": {"version": result.get("model", {}).get("version"),
                   "c_index_N": round(float(result.get("model", {}).get("c_index_N") or 0), 2)},
     }
@@ -118,30 +141,45 @@ def _medico(pl: dict, lang: str) -> str:
             f"**Semàfor: {LIGHT_TEXT['ca'][p['traffic_light']]}.** {p['clinical_message']}",
             f"- Risc de necessitar sonda: {p['p_n_6m_pct']} % a 6 mesos, {p['p_n_12m_pct']} % a 12 mesos.",
             f"- Risc de complir criteris de VNI: {p['p_r_6m_pct']} % a 6 mesos, {p['p_r_12m_pct']} % a 12 mesos.",
-            f"- Probabilitat que la respiració arribi abans que la deglució: {p['p_r_before_n_pct']} %.",
+            f"- Quin arriba abans? {p['r_first_text']}.",
             "- Finestra segura: " + ("ja fa servir VNI." if p["already_niv"] else
                                      (f"≈ {w} mesos." if w is not None else "més de 12 mesos.")),
             f"- Factors principals: {fx}.",
             f"- Model {m['version']} (índex C nutrició {m['c_index_N']}). Suport a la decisió: decideix l'equip.",
         ]
+        if pl.get("changes"):
+            lines.insert(-1, "- Què ha canviat des de l'última visita: " + "; ".join(
+                f"{c['factor']} {c['cambio']} ({c['efecto']} risc de {c['evento']})" for c in pl["changes"]) + ".")
+        dq = pl.get("data_quality", {})
+        if dq.get("confidence") in ("media", "baja"):
+            conf = {"media": "mitjana", "baja": "baixa"}[dq["confidence"]]
+            lines.insert(-1, f"- ⚠️ Confiança {conf}: " + "; ".join(dq.get("missing", []) + dq.get("reasons", [])[:2]) + ".")
     else:
         lines = [
             f"**Semáforo: {LIGHT_TEXT['es'][p['traffic_light']]}.** {p['clinical_message']}",
             f"- Riesgo de necesitar sonda: {p['p_n_6m_pct']} % a 6 meses, {p['p_n_12m_pct']} % a 12 meses.",
             f"- Riesgo de cumplir criterios de VNI: {p['p_r_6m_pct']} % a 6 meses, {p['p_r_12m_pct']} % a 12 meses.",
-            f"- Probabilidad de que la respiración llegue antes que la deglución: {p['p_r_before_n_pct']} %.",
+            f"- ¿Cuál llega antes? {p['r_first_text']}.",
             "- Ventana segura: " + ("ya usa VNI." if p["already_niv"] else
                                     (f"≈ {w} meses." if w is not None else "más de 12 meses.")),
             f"- Factores principales: {fx}.",
             f"- Modelo {m['version']} (C-index nutrición {m['c_index_N']}). Apoyo a la decisión: decide el equipo.",
         ]
+        if pl.get("changes"):
+            lines.insert(-1, "- Qué ha cambiado desde la última visita: " + "; ".join(
+                f"{c['factor']} {c['cambio']} ({c['efecto']} riesgo de {c['evento']})" for c in pl["changes"]) + ".")
+        dq = pl.get("data_quality", {})
+        if dq.get("confidence") in ("media", "baja"):
+            lines.insert(-1, f"- ⚠️ Confianza {dq['confidence']}: " + "; ".join(
+                dq.get("missing", []) + dq.get("reasons", [])[:2]) + ".")
     return "\n".join(lines)
 
 
 def _paciente(pl: dict, lang: str) -> str:
     p = pl["prediction"]
     light = p["traffic_light"]
-    resp_first = p["p_r_before_n_pct"] >= 50
+    resp_first = p["p_r_before_n_pct"] >= 60 and p.get("show_r_first", True)
+    low_conf = pl.get("data_quality", {}).get("confidence") == "baja"
     if lang == "ca":
         if p["already_tube"]:
             body = "Ja t'alimentes per sonda, així que aquesta eina no et dona cap recomanació nova sobre la gastrostomia."
@@ -161,6 +199,8 @@ def _paciente(pl: dict, lang: str) -> str:
                 body += " En el teu cas, la respiració podria canviar abans que la deglució: fer-la amb temps és més segur."
         else:
             body = "Ara mateix no hi ha senyals que calgui decidir res sobre la gastrostomia. Seguirem revisant-ho a cada visita."
+        if low_conf:
+            body += " Falten algunes dades de les últimes visites, així que aquesta orientació és menys segura de l'habitual."
         return body + "\n\nAixò és una ajuda per a la conversa: la decisió la preneu tu i el teu equip mèdic."
     if p["already_tube"]:
         body = "Ya te alimentas por sonda, así que esta herramienta no te da ninguna recomendación nueva sobre la gastrostomía."
@@ -180,6 +220,8 @@ def _paciente(pl: dict, lang: str) -> str:
             body += " En tu caso, la respiración podría cambiar antes que la deglución: hacerla con tiempo es más segura."
     else:
         body = "Ahora mismo no hay señales de que haga falta decidir nada sobre la gastrostomía. Lo seguiremos revisando en cada visita."
+    if low_conf:
+        body += " Faltan algunos datos de las últimas visitas, así que esta orientación es menos segura de lo habitual."
     return body + "\n\nEsto es una ayuda para la conversación: la decisión la tomáis tú y tu equipo médico."
 
 
