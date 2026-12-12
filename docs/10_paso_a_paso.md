@@ -28,7 +28,9 @@ El código ya está en el repo (commit `d95226c`), pero **lo vamos a recorrer pa
 
 - [ ] **1.1 Entorno.** `pip install -r requirements.txt` y luego `pytest -q`. Hecho cuando: 11 tests en verde en cada portátil.
 - [ ] **1.2 Datos sintéticos.** Abrir `data/synthetic/` y ver las tablas (ALSFRS, FVC, peso, datos demográficos, historia, fallecimiento). Hecho cuando: sabemos qué es cada columna.
-- [ ] **1.3 🔒 Datos reales en local.** Descomprimir el zip de PRO-ACT en `data/raw/` y ejecutar `python tools/check_data.py`. Hecho cuando: las 7 tablas salen ✅. Si alguna sale ❌, se ajusta `src/pegasus/load.py` con el mensaje de error.
+- [x] **1.3 🔒 Datos reales en local.** ✅ 11/12: cargados en `data/raw/`; las 7 tablas ✅ tras corregir FVC en litros, SVC e inicio bulbar. Ver [11_datos_reales.md](11_datos_reales.md).
+- [x] **1.5 Decisiones sobre los datos reales.** ✅ 11/12: tomadas y justificadas, con análisis de sensibilidad donde había duda. Ver [11_datos_reales.md §6](11_datos_reales.md).
+- [x] **1.6 Revisar a mano pacientes reales.** ✅ 11/12: comprobaciones sobre todo el dataset + 8 pacientes de perfiles distintos. Se encontraron eventos falsos por valores aislados → regla de confirmación. Ver [11_datos_reales.md §7](11_datos_reales.md).
 - [ ] **1.4 Limpieza.** Leer `load.py`:
   - escala antigua frente a revisada;
   - FVC en % del teórico;
@@ -40,7 +42,7 @@ El código ya está en el repo (commit `d95226c`), pero **lo vamos a recorrer pa
 ## Paso 2 · Los eventos
 
 - [ ] **2.1 Detectar N, R y fallecimiento** con `src/pegasus/events.py`. Hecho cuando: `pytest tests/test_events.py` pasa. Ese test compara nuestra detección con la "verdad" de los sintéticos.
-- [ ] **2.2 🔒 Contar en datos reales.** ¿Cuántos pacientes tienen N, R, los dos o ninguno? ¿Cuántos ya lo tenían en la primera visita? Hecho cuando: tenemos esos números para la diapositiva.
+- [x] **2.2 🔒 Contar en datos reales.** ✅ 11/12: N nuevas 1.594, R nuevas 1.493, ambas 555 (la respiración antes en 250, la deglución en 150). Ver [11_datos_reales.md](11_datos_reales.md).
 - [ ] **2.3 Eventos de "necesidad"** (pérdida de peso ≥ 10 %, FVC < 50 %). Decidir si los usamos como análisis secundario. Hecho cuando: hay una decisión tomada.
 
 ## Paso 3 · Las variables (sin mirar al futuro)
@@ -62,11 +64,13 @@ El código ya está en el repo (commit `d95226c`), pero **lo vamos a recorrer pa
 
 ## Paso 5 · Evaluar como en medicina (no *accuracy*)
 
+> 🧠 **Antes de entrenar con datos reales:** decisiones M1-M12 y registro de experimentos en [15_decisiones_modelo.md](15_decisiones_modelo.md).
+
 - [ ] **5.1 Discriminación:** C-index y AUC a 3, 6 y 12 meses. Responde a: ¿ordena bien quién va antes?
 - [ ] **5.2 Calibración:** cuando dice 30 %, ¿pasa en el 30 % de los casos? Se mira con el gráfico de calibración.
 - [ ] **5.3 Utilidad clínica:** con la curva de decisión, ¿usar el modelo es mejor que intervenir a todos o a nadie?
 - [ ] **5.4 Umbral del semáforo:** se elige en entrenamiento para tener sensibilidad ≥ 85 % (preferimos no dejarnos a nadie) y se mide en prueba la sensibilidad, la especificidad y los valores predictivos (VPP y VPN).
-- [ ] **5.5 🔒 Entrenar con datos reales:** `python tools/train.py --data raw --tune --promote`. Hecho cuando: tenemos la tabla de resultados reales, que es agregada y se puede compartir.
+- [ ] **5.5 🔒 Entrenar con datos reales** (y la sensibilidad `--r-def item12_or_fvc`): `python tools/train.py --data raw --tune --promote`. Hecho cuando: tenemos la tabla de resultados reales, que es agregada y se puede compartir.
 
 ## Paso 6 · La app del médico (pantalla a pantalla)
 
@@ -80,6 +84,21 @@ El código ya está en el repo (commit `d95226c`), pero **lo vamos a recorrer pa
 
 Hecho cuando: cada pantalla se entiende y la hemos probado nosotros. Apuntad lo que haya que cambiar.
 
+### 6.b · Mejoras de producto y explicabilidad (revisión del 11/12)
+
+> 📅 Reparto por persona y horario del sábado: [14_plan_sabado.md](14_plan_sabado.md).
+
+Detalle y porqués en [13_producto_explicabilidad.md](13_producto_explicabilidad.md). Orden recomendado para el sábado por la tarde, después de entrenar con datos reales:
+
+- [ ] **6.4 Doble llave: criterios de las guías junto al modelo** ([#20](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/20)).
+- [ ] **6.5 «Respiración antes» sin malentendidos** ([#21](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/21)).
+- [ ] **6.6 Explicaciones clínicas** con referencia, por dominios y sin duplicados ([#22](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/22)).
+- [ ] **6.7 «¿Qué ha cambiado?»** ([#23](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/23)).
+- [ ] **6.8 Datos que faltan y confianza** ([#24](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/24)).
+- [ ] **6.9 Registrar la decisión y respetarla** ([#25](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/25)).
+- [ ] **6.10 Pestañas en la ficha y próxima revisión recomendada** ([#26](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/26)).
+- [ ] *Si sobra tiempo:* vista de unidad ([#27](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/27)), pacientes como este ([#28](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/28)), hoja para casa ([#29](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/29)), subgrupos ([#30](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/30)).
+
 ## Paso 7 · Explicar el resultado
 
 - [ ] **7.1 Plantillas** para médico, paciente y familia, en castellano o catalán. Dónde: `src/pegasus/explain.py`. Hecho cuando: los textos nos parecen correctos y humanos, idealmente revisados por el IDIBELL.
@@ -89,6 +108,7 @@ Hecho cuando: cada pantalla se entiende y la hemos probado nosotros. Apuntad lo 
 
 - [ ] **8.1 Máquina del tiempo:** en la ficha, ver qué habría dicho el modelo en una visita antigua.
 - [ ] **8.2 Simulador "¿y si…?":** cambiar el ítem 3, la FVC o el peso y ver cómo se mueve el pronóstico.
+- [x] **8.4 Voz (VOC-ALS):** ✅ 11/12: análisis hecho, ver [12_voz_voc_als.md](12_voz_voc_als.md). El cuestionario de voz detecta la afectación de la deglución (AUC 0,84) → idea de producto.
 - [ ] **8.3 Modelo adaptativo:** entrenar un candidato, pasar la puerta de calidad y promoverlo o volver atrás.
 
 ## Paso 9 · Demo y entrega (domingo antes de las 12:00)
@@ -106,12 +126,12 @@ Hecho cuando: cada pantalla se entiende y la hemos probado nosotros. Apuntad lo 
 | Paso | Código | Revisado por el equipo |
 |---|---|---|
 | 0 · Qué resolvemos | — | ⬜ |
-| 1 · Datos | ✅ | ⬜ |
-| 2 · Eventos | ✅ | ⬜ |
+| 1 · Datos | ✅ sintéticos y reales · decisiones · revisión a mano | ⬜ |
+| 2 · Eventos | ✅ contados en reales | ⬜ |
 | 3 · Variables | ✅ | ⬜ |
 | 4 · Modelos | ✅ | ⬜ |
 | 5 · Evaluación | ✅ (sintéticos) | ⬜ · 🔒 reales pendientes |
-| 6 · App | ✅ | ⬜ |
+| 6 · App | ✅ base · ⬜ mejoras 6.b (#20-#26) | ⬜ |
 | 7 · Explicación | ✅ plantillas | ⬜ · Gemini opcional |
-| 8 · Extras | ✅ | ⬜ |
+| 8 · Extras | ✅ (voz analizada) | ⬜ |
 | 9 · Demo y entrega | — | ⬜ |

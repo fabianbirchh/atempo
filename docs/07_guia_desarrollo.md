@@ -79,6 +79,16 @@ db ─────────────────────────�
 - Antes de subir: `pytest -q`.
 - **Nunca** `git add -f` en `data/raw` o `data/processed`. El `.gitignore` bloquea CSV/Excel fuera de `data/synthetic/`.
 
+## 4.b Datos reales en tu portátil
+
+Los datos reales (PRO-ACT, VOC-ALS) están en el repo **privado** [`bitsxmarato-pegasus-data`](https://github.com/fabianbirchh/bitsxmarato-pegasus-data) (pide acceso a Fabian):
+
+```bash
+python tools/setup_data.py --github
+```
+
+Lo clona en `data/_private/`, descomprime PRO-ACT en `data/raw/`, copia VOC-ALS a `data/voc/` y comprueba que se cargan. Todo eso está ignorado por git: **nunca** se copian al repo del código, que será público para Devpost.
+
 ## 5. Datos reales: protocolo
 
 1. Quien tiene acceso descarga de Slack (DM de djg) `2026_07_28_PROACT_ALL_FORMS.zip`, lo descomprime y copia los CSV a `data/raw/` **en su portátil**. Ni el zip ni los CSV se suben (el `.gitignore` bloquea `data/raw/` y los `.zip`).

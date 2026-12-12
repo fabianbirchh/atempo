@@ -34,17 +34,23 @@ def main() -> None:
     ap.add_argument("--penalizer", type=float, default=None)
     ap.add_argument("--no-cache", action="store_true", help="reconstruir el dataset de landmarks")
     ap.add_argument("--promote", action="store_true", help="activar esta versión aunque ya haya otra")
+    ap.add_argument("--r-def", default=config.R_DEFINITION, choices=["item12", "item12_or_fvc", "fvc"],
+                    help="definición de R (sensibilidad: item12_or_fvc incluye la escala antigua)")
     args = ap.parse_args()
+    config.R_DEFINITION = args.r_def
+    if args.r_def != "item12":
+        print(f"▶ Análisis de sensibilidad: R = {args.r_def} (no se promueve automáticamente)")
 
     print(f"▶ Datos: {args.data}")
     lm = retrain.landmarks_for_source(args.data, use_cache=not args.no_cache)
     print(f"  {lm['subject_id'].nunique()} pacientes · {len(lm)} visitas")
 
     model, metrics = retrain.train_and_evaluate(lm, args.data, penalizer=args.penalizer, tune=args.tune)
-    version = registry.save_version(model, metrics, {"data_source": args.data, "origin": "tools/train.py"})
-    if args.promote or registry.active_version() is None:
+    version = registry.save_version(model, metrics, {"data_source": args.data, "origin": "tools/train.py",
+                                                     "r_definition": args.r_def})
+    if (args.promote and args.r_def == "item12") or registry.active_version() is None:
         registry.promote(version)
-    report = ROOT / "reports" / f"resultados_{args.data}.md"
+    report = ROOT / "reports" / f"resultados_{args.data}{'' if args.r_def == 'item12' else '_' + args.r_def}.md"
     retrain.write_report(metrics, report)
 
     print(f"\n▶ Versión guardada: {version} (activa: {registry.active_version()})")

@@ -78,16 +78,34 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 │   ├── 08_arquitectura.md   ← app del médico, BD, modelo adaptativo, métricas, narrador LLM
 │   ├── 09_novedades_slack.md← datos recibidos, sesgos que pide el mentor, línea base de Lizio
 │   ├── 10_paso_a_paso.md    ← 👣 HOJA DE RUTA: lo recorremos paso a paso
-│   └── 11_datos_reales.md   ← 📊 PRO-ACT: qué contiene, problemas resueltos, pacientes y eventos
+│   ├── 11_datos_reales.md   ← 📊 PRO-ACT: qué contiene, problemas resueltos, pacientes y eventos
+│   ├── 12_voz_voc_als.md    ← 🎙️ VOC-ALS: ¿la voz avisa antes de que falle la deglución?
+│   ├── 13_producto_explicabilidad.md ← 🧭 revisión de la app: decisiones, propuestas P0/P1/P2
+│   ├── 14_plan_sabado.md    ← 📅 sábado: dos parejas (modelo y app), horario y contratos
+│   └── 15_decisiones_modelo.md ← 🧠 qué cambiamos en el modelo antes de entrenar y cómo lo medimos
 ├── data/                    ← ⚠ los datos reales NUNCA se suben (ver data/README.md)
 │   └── synthetic/           ← 3.000 pacientes sintéticos con formato PRO-ACT
 ├── src/pegasus/             ← código: datos → eventos → modelo → evaluación · BD · versiones/reentreno · predicción · explicación · narrador
 ├── app/app.py               ← la app del médico (Pacientes · Ficha · Nueva visita · Nuevo paciente · Modelo)
 ├── tests/                   ← eventos contra la "verdad" sintética + pipeline y app
 ├── notebooks/               ← exploración y experimentos
-├── tools/                   ← train.py (entrenar), check_data.py (comprobar datos reales), generador sintético
+├── tools/                   ← train.py (entrenar), check_data.py (comprobar datos), analyze_voc.py (voz), generador sintético
 └── reports/                 ← resultados agregados del entrenamiento (resultados_synthetic.md)
 ```
+
+## 📍 Dónde estamos (11/12, noche)
+
+| | Estado |
+|---|---|
+| Reto elegido | ✅ Reto 1 (IDIBELL): ¿cuándo poner la gastrostomía en la ELA? |
+| Código (modelo, evaluación, app, narrador) | ✅ Implementado y probado con sintéticos ([qué hay](#qué-hay-implementado)) |
+| Datos reales PRO-ACT | ✅ Cargados y analizados: 9.421 pacientes, 83.614 visitas ([docs/11](docs/11_datos_reales.md)) |
+| Voz VOC-ALS | ✅ Analizada ([docs/12](docs/12_voz_voc_als.md)) |
+| IA | ✅ La organización permite usarla para el código y para analizar los datos, revisando los resultados |
+| Decisiones sobre los datos | ✅ Tomadas y justificadas, con sensibilidad ([docs/11 §6](docs/11_datos_reales.md#6-decisiones-tomadas-1112)) |
+| Revisión de pacientes | ✅ Hecha: dataset entero + 8 casos a mano; corregidos los eventos falsos por valores aislados ([docs/11 §7](docs/11_datos_reales.md#7-revisión-de-pacientes-paso-16-1112)) |
+| Revisión de producto y explicabilidad | ✅ Hecha: 13 hallazgos, 12 decisiones, propuestas priorizadas en las issues #20-#31 ([docs/13](docs/13_producto_explicabilidad.md)) |
+| **Hoy (sábado)** | Reparto en [docs/14](docs/14_plan_sabado.md): **Fabian + Pau** modelo (y ampliarlo) · **Marc + Guillem** app. Congelar a las 17:00; la presentación se decide después |
 
 ## Cómo ejecutarlo
 
@@ -125,8 +143,8 @@ La app sigue mostrando pacientes **sintéticos** de demo; el modelo que predice 
 
 ## Datos
 
-- **PRO-ACT** (principal): ✅ recibido del IDIBELL tras registrarnos. **Los datos no se suben al repositorio.** Análisis descriptivo en [docs/11_datos_reales.md](docs/11_datos_reales.md).
-- **VOC-ALS** (extra opcional): voz de personas con ELA (Synapse); hoja clínica y acústica recibida.
+- **PRO-ACT** (principal): ✅ recibido de la organización. Para el equipo, en el repo **privado** `bitsxmarato-pegasus-data` (`python tools/setup_data.py --github`); **nunca en este repositorio**. Análisis descriptivo en [docs/11_datos_reales.md](docs/11_datos_reales.md).
+- **VOC-ALS** (extra): voz de 102 personas con ELA y 51 controles. Analizado en [docs/12_voz_voc_als.md](docs/12_voz_voc_als.md): el cuestionario de voz detecta la afectación de la deglución (AUC 0,84).
 - **Datos sintéticos** con el mismo formato (3.000 pacientes) en [`data/synthetic/`](data/synthetic/README.md), para desarrollar y para la demo pública.
 
 Más detalle en [docs/03_datos.md](docs/03_datos.md).
@@ -152,9 +170,11 @@ Prototipo de investigación hecho en 40 horas. **No es un producto sanitario ni 
 
 | Nombre | Rol |
 |---|---|
-| | Datos y eventos |
-| | Modelado y evaluación |
-| | Interfaz y producto |
-| | Clínica, comunicación y demo |
+| **Fabian** | 🧠 Modelo, evaluación y explicabilidad |
+| **Pau** | 🧠 Modelo: validación de eventos y variables nuevas |
+| **Marc** | 🖥️ Interfaz y producto |
+| **Guillem** | 🖥️ Flujo clínico en la app: criterios de las guías, decisiones y textos |
+
+Reparto del sábado: [docs/14_plan_sabado.md](docs/14_plan_sabado.md).
 
 Hecho con ❤️ para **La Marató de 3Cat**. [Haz tu donativo](https://www.migranodearena.org/ca/repte/bitsxlamarato-2026)

@@ -61,8 +61,13 @@ def _message_key(light: str, p_r_first: float, has_r: bool) -> str:
     return {"amarillo": "yellow", "verde": "green"}[light]
 
 
-def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = None) -> dict:
-    """Pronóstico en la visita `upto` (índice; por defecto la última) usando solo visitas <= upto."""
+def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = None,
+                        safe_risk: float | None = None) -> dict:
+    """Pronóstico en la visita `upto` (índice; por defecto la última) usando solo visitas <= upto.
+
+    `safe_risk`: riesgo de VNI que cierra la ventana segura (por defecto config.SAFE_WINDOW_R_RISK).
+    Es un supuesto clínico ajustable, no un resultado del modelo.
+    """
     a = frames["alsfrs"]
     if a.empty:
         raise ValueError("El paciente no tiene visitas")
@@ -82,7 +87,8 @@ def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = N
     r3 = row["r3"].iloc[0]
     has_r = bool(pd.notna(r3) and r3 <= config.R_RESP_INSUF_MAX)
 
-    reach = np.where(cif_r >= config.SAFE_WINDOW_R_RISK)[0]
+    safe_risk = config.SAFE_WINDOW_R_RISK if safe_risk is None else safe_risk
+    reach = np.where(cif_r >= safe_risk)[0]
     window = None if has_r else (float(MONTHS[reach[0]]) if len(reach) else None)
     if has_r:
         window = 0.0
@@ -105,14 +111,14 @@ def predict_from_frames(model, metrics: dict, frames: dict, upto: int | None = N
 
 
 def predict_patient(conn, patient_id: int, at_visit_id: int | None = None, save: bool = True,
-                    model_bundle=None) -> dict:
+                    model_bundle=None, safe_risk: float | None = None) -> dict:
     """Pronóstico en la última visita (o en `at_visit_id`: máquina del tiempo).
     Guarda la predicción en la BD con la versión del modelo (trazabilidad)."""
     model, metrics, meta = model_bundle or registry.load_active()
     h = db.get_patient_history(conn, patient_id)
     frames = db.history_to_frames(h)
     upto = frames["visit_ids"].index(at_visit_id) if at_visit_id is not None else None
-    out = predict_from_frames(model, metrics, frames, upto)
+    out = predict_from_frames(model, metrics, frames, upto, safe_risk)
     visit_id = frames["visit_ids"][out["visit_index"]]
     out["visit_id"] = visit_id
     out["visit_date"] = frames["dates"][out["visit_index"]]

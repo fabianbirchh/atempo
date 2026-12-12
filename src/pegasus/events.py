@@ -24,17 +24,33 @@ import pandas as pd
 from . import config
 
 
-def _first_day(df: pd.DataFrame, mask: pd.Series, index: pd.Index) -> pd.Series:
-    return df[mask].groupby("subject_id")["day"].min().reindex(index)
+def _first_day(df: pd.DataFrame, mask: pd.Series, index: pd.Index,
+               evaluable: pd.Series | None = None) -> pd.Series:
+    """Primer día en que se cumple `mask`, por paciente.
+
+    Con `config.EVENT_CONFIRM`, el criterio tiene que cumplirse también en la siguiente
+    medición *evaluable* del mismo paciente (o ser la última). Así un valor aislado
+    (un «5b» que desaparece, una FVC anómala) no crea un evento falso.
+    """
+    if not config.EVENT_CONFIRM:
+        return df[mask].groupby("subject_id")["day"].min().reindex(index)
+    ev_mask = mask.notna() if evaluable is None else evaluable
+    sub = df.loc[ev_mask, ["subject_id", "day"]].assign(hit=mask[ev_mask].fillna(False).astype(bool).values)
+    sub = sub.sort_values(["subject_id", "day"])
+    nxt = sub.groupby("subject_id")["hit"].shift(-1, fill_value=True)
+    confirmed = sub["hit"] & nxt.astype(bool)
+    return sub[confirmed].groupby("subject_id")["day"].min().reindex(index)
 
 
 def detect_nutrition_event(alsfrs: pd.DataFrame) -> pd.DataFrame:
     """Evento N. Salida: [subject_id, N_day, N_at_baseline]."""
     first = alsfrs.groupby("subject_id")["day"].min()
     mask = alsfrs["q3"] <= config.N_SWALLOW_MAX
+    evaluable = alsfrs["q3"].notna()
     if config.N_USE_Q5B:
         mask |= alsfrs["has_q5b"]
-    n_day = _first_day(alsfrs, mask, first.index)
+        evaluable |= alsfrs["has_q5b"] | alsfrs["q5a"].notna()
+    n_day = _first_day(alsfrs, mask, first.index, evaluable)
     return pd.DataFrame({
         "subject_id": first.index,
         "N_day": n_day.values,
@@ -43,21 +59,34 @@ def detect_nutrition_event(alsfrs: pd.DataFrame) -> pd.DataFrame:
 
 
 def detect_respiratory_event(alsfrs: pd.DataFrame, fvc: pd.DataFrame | None = None,
-                             use_fvc: bool = False) -> pd.DataFrame:
+                             use_fvc: bool = False, definition: str | None = None) -> pd.DataFrame:
     """Evento R. Salida: [subject_id, R_day, R_at_baseline, R_definable].
 
-    Por el ítem 12 solo es definible con la escala revisada. Con `use_fvc=True`
-    se usa en su lugar la primera FVC < R_FVC_PCT_MAX (definible si hay FVC).
+    `definition` (por defecto `config.R_DEFINITION`):
+      "item12"         ítem 12 ≤ 3 (ya usa VNI). Solo definible con la escala revisada.  ← principal
+      "item12_or_fvc"  lo primero de: ítem 12 ≤ 3 o FVC < 50 %. Definible con escala
+                       revisada o con FVC → incluye pacientes con escala antigua.  ← sensibilidad
+      "fvc"            solo FVC < 50 % (equivale a `use_fvc=True`).
     """
+    definition = "fvc" if use_fvc else (definition or config.R_DEFINITION)
     first = alsfrs.groupby("subject_id")["day"].min()
-    if use_fvc:
+    by_item = _first_day(alsfrs, alsfrs["r3"] <= config.R_RESP_INSUF_MAX, first.index,
+                         alsfrs["r3"].notna())
+    def_item = alsfrs.groupby("subject_id")["revised"].any().reindex(first.index).fillna(False)
+    if definition in ("fvc", "item12_or_fvc"):
         if fvc is None:
-            raise ValueError("use_fvc=True necesita la tabla de FVC")
-        r_day = _first_day(fvc, fvc["fvc_pct"] < config.R_FVC_PCT_MAX, first.index)
-        definable = fvc.groupby("subject_id").size().reindex(first.index).fillna(0) > 0
+            raise ValueError(f"La definición '{definition}' necesita la tabla de FVC")
+        by_fvc = _first_day(fvc, fvc["fvc_pct"] < config.R_FVC_PCT_MAX, first.index, fvc["fvc_pct"].notna())
+        def_fvc = fvc.groupby("subject_id").size().reindex(first.index).fillna(0) > 0
+    if definition == "item12":
+        r_day, definable = by_item, def_item
+    elif definition == "fvc":
+        r_day, definable = by_fvc, def_fvc
+    elif definition == "item12_or_fvc":
+        r_day = np.fmin(by_item.where(def_item), by_fvc.where(def_fvc))
+        definable = def_item | def_fvc
     else:
-        r_day = _first_day(alsfrs, alsfrs["r3"] <= config.R_RESP_INSUF_MAX, first.index)
-        definable = alsfrs.groupby("subject_id")["revised"].any().reindex(first.index).fillna(False)
+        raise ValueError(f"Definición de R desconocida: {definition}")
     r_day = r_day.where(definable)
     return pd.DataFrame({
         "subject_id": first.index,
@@ -74,8 +103,8 @@ def detect_need_events(alsfrs: pd.DataFrame, fvc: pd.DataFrame,
     w = weight.dropna(subset=["weight_kg"]).copy()
     w["w0"] = w.groupby("subject_id")["weight_kg"].transform("first")
     w["loss_pct"] = 100 * (w["w0"] - w["weight_kg"]) / w["w0"]
-    n_need = _first_day(w, w["loss_pct"] >= config.WEIGHT_LOSS_PCT, idx)
-    r_need = _first_day(fvc, fvc["fvc_pct"] < config.R_FVC_PCT_MAX, idx)
+    n_need = _first_day(w, w["loss_pct"] >= config.WEIGHT_LOSS_PCT, idx, w["loss_pct"].notna())
+    r_need = _first_day(fvc, fvc["fvc_pct"] < config.R_FVC_PCT_MAX, idx, fvc["fvc_pct"].notna())
     return pd.DataFrame({"subject_id": idx, "Nneed_day": n_need.values, "Rneed_day": r_need.values})
 
 
@@ -94,7 +123,7 @@ def build_event_table(alsfrs: pd.DataFrame, fvc: pd.DataFrame,
     days = alsfrs.groupby("subject_id")["day"].agg(first_day="min", last_day="max")
     ev = days.reset_index()
     ev = ev.merge(detect_nutrition_event(alsfrs), on="subject_id", how="left")
-    ev = ev.merge(detect_respiratory_event(alsfrs), on="subject_id", how="left")
+    ev = ev.merge(detect_respiratory_event(alsfrs, fvc), on="subject_id", how="left")
     ev = ev.merge(patients[["subject_id", "death_day"]], on="subject_id", how="left")
     if weight is not None:
         ev = ev.merge(detect_need_events(alsfrs, fvc, weight), on="subject_id", how="left")
