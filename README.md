@@ -93,7 +93,7 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 └── reports/                 ← resultados agregados del entrenamiento (resultados_synthetic.md)
 ```
 
-## 📍 Dónde estamos (11/12, noche)
+## 📍 Dónde estamos (12/12, mediodía)
 
 | | Estado |
 |---|---|
@@ -105,6 +105,8 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 | Decisiones sobre los datos | ✅ Tomadas y justificadas, con sensibilidad ([docs/11 §6](docs/11_datos_reales.md#6-decisiones-tomadas-1112)) |
 | Revisión de pacientes | ✅ Hecha: dataset entero + 8 casos a mano; corregidos los eventos falsos por valores aislados ([docs/11 §7](docs/11_datos_reales.md#7-revisión-de-pacientes-paso-16-1112)) |
 | Revisión de producto y explicabilidad | ✅ Hecha: 13 hallazgos, 12 decisiones, propuestas priorizadas en las issues #20-#31 ([docs/13](docs/13_producto_explicabilidad.md)) |
+| Decisiones del modelo | ✅ Implementadas (M1-M14) y lanzadas de una vez en MareNostrum 5; el modelo definitivo se elige con validación cruzada ([docs/15](docs/15_decisiones_modelo.md)) |
+| Validación con fechas reales | ✅ La regla de sonda detecta el 84 % de las gastrostomías reales (70 % en la misma visita). **El 51 % se hicieron con FVC < 50 %: tarde según las guías** ([informe](reports/validacion_eventos.md)) |
 | **Hoy (sábado)** | Reparto en [docs/14](docs/14_plan_sabado.md): **Fabian + Pau** modelo (y ampliarlo) · **Marc + Guillem** app. Congelar a las 17:00; la presentación se decide después |
 
 ## Cómo ejecutarlo

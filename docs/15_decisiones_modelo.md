@@ -57,7 +57,7 @@
 | # | Decisión | Tarea |
 |---|---|---|
 | **M10** | ✅ Implementado (Fabian, para lanzarlo todo de una vez; Pau lo revisa). Analíticas: **bicarbonato** y **cloro** (la hipoventilación retiene CO₂; el riñón compensa subiendo el bicarbonato y bajando el cloro), **albúmina** (nutrición), **creatinina** (masa muscular). Último valor en los 6 meses previos a la visita + indicador de "sin analítica". Unidades unificadas (creatinina mg/dL → µmol/L, CO₂ total = bicarbonato) y valores imposibles fuera. El Escorial queda para Pau | [#33](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/33) |
-| **M11** | Fechas reales de gastrostomía y de fallo respiratorio para **validar** los eventos (no para entrenar) | [#32](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/32) |
+| **M11** | ✅ Hecho: fechas reales de gastrostomía y de fallo respiratorio para **validar** los eventos (no para entrenar). Resultado en [reports/validacion_eventos.md](../reports/validacion_eventos.md): de 278 gastrostomías reales durante el seguimiento, nuestra regla detecta el **84 %**, el **70 % en la misma visita**; el **95 %** se hicieron cuando el paciente aún comía por boca (ítem 3 ≥ 2) y el **51 % con FVC < 50 %** (tarde según las guías). `tools/validate_events.py` | [#32](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/32) |
 | **M12** | Rendimiento por subgrupos (sexo, edad, inicio) | [#30](https://github.com/fabianbirchh/bitsxmarato-pegasus/issues/30) |
 
 ## Lo que NO hacemos (y por qué)
