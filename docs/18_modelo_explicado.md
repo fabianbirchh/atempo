@@ -143,6 +143,28 @@ la app se puede cambiar la relación de daños con un número.
 
 Informe completo: [validacion_modelo_proact.md](../reports/validacion_modelo_proact.md).
 
+## 7 bis · Cómo aprende con los pacientes del hospital (sin engañarse a sí mismo)
+
+En la página **Modelo** de la app:
+
+1. **En cada visita** el pronóstico se recalcula con toda la historia. Automático.
+2. **Recalibrar** con los resultados del hospital: ajusta los números para que «20 %» sea 20 de cada
+   100 *en ese hospital*. No cambia el orden de los pacientes ni las explicaciones y **no necesita
+   PRO-ACT**. Se activa con al menos 30 pacientes seguidos y 10 con el evento; enseña el antes y el
+   después (medido con validación cruzada) antes de aplicarlo.
+3. **Reentrenar** un candidato con **la misma receta** que el modelo vigente, con PRO-ACT + los
+   pacientes del hospital. Solo se activa si pasa una **puerta de calidad doble**: no empeora en los
+   pacientes de prueba de PRO-ACT **ni** en pacientes del hospital apartados.
+
+**Nada cambia solo**: cada cambio necesita aprobación humana y siempre se puede volver atrás (es lo
+que piden el Reglamento europeo de IA y el de productos sanitarios para los modelos que aprenden).
+
+**La trampa que evitamos: la profecía autocumplida.** Si Atempo avisa y por eso se adelanta la
+gastrostomía, esa fecha refleja nuestra decisión, no cuándo la necesitaba el paciente. Si el modelo
+aprendiera de ella, se daría la razón a sí mismo y avisaría cada vez antes. Por eso, para aprender,
+la sonda y la VNI se definen **solo por criterios clínicos** (deglución, FVC, disnea), y si la
+intervención llegó antes, el paciente cuenta como «seguido hasta ese día», no como evento.
+
 ## 8 · Límites (lo decimos nosotros antes de que nos lo pregunten)
 
 - **Datos de ensayos clínicos**: pacientes algo más sanos y mejor seguidos que en la consulta.
