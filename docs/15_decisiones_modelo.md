@@ -2,7 +2,7 @@
 
 > "Más inteligente" no es más complejo: es que el modelo aprenda **lo que importa clínicamente**, **sin hacer trampas** y **sin dejar de ser explicable**. Este documento fija qué cambiamos antes del primer entrenamiento con PRO-ACT, por qué, y cómo medimos si cada cambio ayuda.
 >
-> Estado: **implementado y lanzado en MareNostrum 5** (12/12). Todo se ejecuta de una vez con `tools/experiments.py` (ver [§ Cómo se ejecuta](#cómo-se-ejecuta)). Responsables: Fabian + Pau ([docs/14](14_plan_sabado.md)).
+> Estado: **implementado y lanzado en MareNostrum 5** (12/12). Todo se ejecuta de una vez con `tools/experiments.py` (ver [§ Cómo se ejecuta](#cómo-se-ejecuta)). Responsables: Fabian + Pau.
 > Tareas: M1-M5 [#35](https://github.com/fabianbirchh/atempo/issues/35) · M6 [#36](https://github.com/fabianbirchh/atempo/issues/36) · M7-M8 [#37](https://github.com/fabianbirchh/atempo/issues/37) · M9 [#38](https://github.com/fabianbirchh/atempo/issues/38) · M10 [#33](https://github.com/fabianbirchh/atempo/issues/33) · M11 [#32](https://github.com/fabianbirchh/atempo/issues/32) · M12 [#30](https://github.com/fabianbirchh/atempo/issues/30)
 
 ## Punto de partida (lo que hay ahora)

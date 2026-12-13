@@ -90,7 +90,6 @@ Los modelos publicados (p. ej. Lizio et al., 2026) usan **pocos pacientes**, hac
 │   ├── 11_datos_reales.md   ← 📊 PRO-ACT: qué contiene, problemas resueltos, pacientes y eventos
 │   ├── 12_voz_voc_als.md    ← 🎙️ VOC-ALS: ¿la voz avisa antes de que falle la deglución?
 │   ├── 13_producto_explicabilidad.md ← 🧭 revisión de la app: decisiones, propuestas P0/P1/P2
-│   ├── 14_plan_sabado.md    ← 📅 sábado: dos parejas (modelo y app), horario y contratos
 │   ├── 15_decisiones_modelo.md ← 🧠 las 37 decisiones del modelo, cómo se midieron y qué salió
 │   ├── 16_identidad.md      ← marca, colores y tono
 │   ├── 17_interfaces_app.md ← las dos interfaces y el recorrido de la consulta
@@ -199,6 +198,6 @@ Prototipo de investigación hecho en 40 horas. **No es un producto sanitario ni 
 | **Marc** | 🖥️ Interfaz y producto |
 | **Guillem** | 🖥️ Flujo clínico en la app: interfaz del paciente, decisiones y textos |
 
-Revisión clínica del paper: **Jaime Aboal** y **Virginia Piñol** (Hospital Universitari de Girona Doctor Josep Trueta). Reparto del sábado: [docs/14_plan_sabado.md](docs/14_plan_sabado.md).
+Revisión clínica del paper: **Jaime Aboal** y **Virginia Piñol** (Hospital Universitari de Girona Doctor Josep Trueta).
 
 Hecho con ❤️ para **La Marató de 3Cat**. [Haz tu donativo](https://www.migranodearena.org/ca/repte/bitsxlamarato-2026)

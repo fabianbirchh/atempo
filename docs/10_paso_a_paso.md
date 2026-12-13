@@ -86,7 +86,6 @@ Hecho cuando: cada pantalla se entiende y la hemos probado nosotros. Apuntad lo 
 
 ### 6.b · Mejoras de producto y explicabilidad (revisión del 11/12)
 
-> 📅 Reparto por persona y horario del sábado: [14_plan_sabado.md](14_plan_sabado.md).
 
 Detalle y porqués en [13_producto_explicabilidad.md](13_producto_explicabilidad.md). Orden recomendado para el sábado por la tarde, después de entrenar con datos reales:
 
